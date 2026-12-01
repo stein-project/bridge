@@ -65,17 +65,8 @@ public interface HookSink {
     }
 
     /**
-     * Chat message from the server, before the chat.
-     *
-     * @return the message (the same or another), or null to discard it
-     */
-    default Object chat(Object message) {
-        return message;
-    }
-
-    /**
      * Any message about to enter the chat (from the server, the game or a mod), after {@link
-     * #chat}; id is the game's line id (0, or the one a message replaced in place carries).
+     * #chatReceived}; id is the game's line id (0, or the one a message replaced in place carries).
      *
      * @return the message (the same or another IChatComponent), or null to keep it out
      */
@@ -266,36 +257,11 @@ public interface HookSink {
     }
 
     /**
-     * Should this entity not be drawn? Called in place of RenderGlobal.renderEntities'
-     * renderEntityStatic (and in our own passes, such as the entity shadow): true means the whole
-     * draw does not happen — body, armor, name and shadow. It is what a mod uses to hide players
-     * (its own clan, for example).
-     */
-    default boolean hideEntity(Object entity) {
-        return false;
-    }
-
-    /**
      * How the entity looks in this frame: asked once per entity per frame, only while {@link
      * EntityLooks#active} (the listener turns that on), and kept for every renderer path of the
      * frame. {@code out} starts at the game's look; the listener changes what it wants.
-     *
-     * <p>The default answers with the older per-entity questions ({@link #hideEntity}, {@link
-     * #ghostEntity}, {@link #entityColor}), for a listener that only implements those.
      */
-    default void entityLook(Object entity, EntityLook out) {
-        if (hideEntity(entity)) {
-            out.visibility = EntityLook.HIDDEN;
-            return;
-        }
-        if (ghostEntity(entity)) {
-            out.visibility = EntityLook.GHOST;
-        }
-        int tint = entityColor(entity, 0);
-        if (tint >>> 24 != 0) {
-            out.tint = tint;
-        }
-    }
+    default void entityLook(Object entity, EntityLook out) {}
 
     /**
      * How an item stack looks in this frame and context ({@link ItemLook}): asked once per stack,
@@ -325,37 +291,12 @@ public interface HookSink {
     }
 
     /**
-     * Should this entity be drawn as a <b>ghost</b>? It is the same drawing the game already does
-     * for the invisible and for your team (15% opacity, without writing depth), except that armor
-     * and the held item are also left out — in the game they stay solid, and that is why an
-     * invisible player in armor becomes "walking armor".
-     *
-     * <p>Whoever is hidden ({@link #hideEntity}) does not get here: vanishing beats becoming a
-     * ghost.
-     */
-    default boolean ghostEntity(Object entity) {
-        return false;
-    }
-
-    /**
      * The Tab list, in place of the game's (GuiIngame.renderGameOverlay).
      *
      * @return true so the game does not draw its own
      */
     default boolean playerList(Object overlay, int width, Object scoreboard, Object objective) {
         return false;
-    }
-
-    /**
-     * The color a living entity is tinted with this frame (ARGB; the alpha is how strong), the one
-     * the game uses for the damage red and the creeper's flash. Asked for every living entity every
-     * frame: answer quickly, without allocating.
-     *
-     * @param color the game's own (0: none)
-     * @return the color to use (0: none)
-     */
-    default int entityColor(Object entity, int color) {
-        return color;
     }
 
     /**
@@ -366,12 +307,6 @@ public interface HookSink {
     default Object nametag(Object entity, Object name) {
         return name;
     }
-
-    /**
-     * End of the drawn world, before the upper clouds and the hand, with the camera matrix
-     * (RenderWorldLastEvent).
-     */
-    default void renderWorld(float partialTicks) {}
 
     /**
      * Server plugin packet (S3FPacketCustomPayload), on the game thread: the channel is a copy of
@@ -524,12 +459,11 @@ public interface HookSink {
 
     /**
      * A chat packet's message before it reaches the chat (type 0 or 1) or the action bar (type 2).
-     * The default asks {@link #chat} for types 0 and 1.
      *
      * @return the message, or null to drop it
      */
     default Object chatReceived(Object message, int type) {
-        return type == 2 ? message : chat(message);
+        return message;
     }
 
     /**

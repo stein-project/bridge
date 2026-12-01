@@ -156,18 +156,6 @@ final class Sinks implements HookSink {
     }
 
     @Override
-    public Object chat(Object message) {
-        for (int i = 0; i < sinks.length && message != null; i++) {
-            try {
-                message = sinks[i].chat(message);
-            } catch (Throwable e) {
-                fail(i, "chat", e);
-            }
-        }
-        return message;
-    }
-
-    @Override
     public Object chatLine(Object message, int id) {
         for (int i = 0; i < sinks.length && message != null; i++) {
             try {
@@ -481,20 +469,6 @@ final class Sinks implements HookSink {
     }
 
     @Override
-    public boolean hideEntity(Object entity) {
-        for (int i = 0; i < sinks.length; i++) {
-            try {
-                if (sinks[i].hideEntity(entity)) {
-                    return true;
-                }
-            } catch (Throwable e) {
-                fail(i, "hideEntity", e);
-            }
-        }
-        return false;
-    }
-
-    @Override
     public void entityLook(Object entity, EntityLook out) {
         for (int i = 0; i < sinks.length && out.visibility != EntityLook.HIDDEN; i++) {
             try {
@@ -553,20 +527,6 @@ final class Sinks implements HookSink {
     }
 
     @Override
-    public boolean ghostEntity(Object entity) {
-        for (int i = 0; i < sinks.length; i++) {
-            try {
-                if (sinks[i].ghostEntity(entity)) {
-                    return true;
-                }
-            } catch (Throwable e) {
-                fail(i, "ghostEntity", e);
-            }
-        }
-        return false;
-    }
-
-    @Override
     public boolean playerList(Object overlay, int width, Object scoreboard, Object objective) {
         for (int i = 0; i < sinks.length; i++) {
             try {
@@ -593,18 +553,6 @@ final class Sinks implements HookSink {
     }
 
     @Override
-    public int entityColor(Object entity, int color) {
-        for (int i = 0; i < sinks.length; i++) {
-            try {
-                color = sinks[i].entityColor(entity, color);
-            } catch (Throwable e) {
-                fail(i, "entityColor", e);
-            }
-        }
-        return color;
-    }
-
-    @Override
     public Object nametag(Object entity, Object name) {
         for (int i = 0; i < sinks.length; i++) {
             try {
@@ -614,17 +562,6 @@ final class Sinks implements HookSink {
             }
         }
         return name;
-    }
-
-    @Override
-    public void renderWorld(float partialTicks) {
-        for (int i = 0; i < sinks.length; i++) {
-            try {
-                sinks[i].renderWorld(partialTicks);
-            } catch (Throwable e) {
-                fail(i, "renderWorld", e);
-            }
-        }
     }
 
     @Override

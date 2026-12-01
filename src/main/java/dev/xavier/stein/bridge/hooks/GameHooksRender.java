@@ -182,11 +182,6 @@ final class GameHooksRender {
         // the showcase's world is not the game's: mods draw nothing in it
         if (GameHooks.SINK != null && !Showcase.active()) {
             BenchZones.begin(BenchZones.MODS_WORLD);
-            try {
-                GameHooks.SINK.renderWorld(partialTicks());
-            } catch (Throwable e) {
-                GameHooks.fail("renderWorld", e);
-            }
             WorldLayers.afterTranslucent();
             BenchZones.end(BenchZones.MODS_WORLD);
         }
