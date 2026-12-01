@@ -293,6 +293,23 @@ public final class Visuals {
     }
 
     /**
+     * The position of the label about to be asked for, as its entity's doRender got it: names
+     * stored during the entity pass are drawn after it, outside {@link #doRender}, so the drain
+     * gives the distance that {@link #canRenderName} checks. Returns the distance it replaces, for
+     * {@link #labelDone}.
+     */
+    public static double labelAt(double x, double y, double z) {
+        double outer = entityDistSquared;
+        entityDistSquared = x * x + y * y + z * z;
+        return outer;
+    }
+
+    /** Puts back the distance {@link #labelAt} replaced. */
+    public static void labelDone(double outer) {
+        entityDistSquared = outer;
+    }
+
+    /**
      * RendererLivingEntity.canRenderName, in renderName: no name beyond the chosen distance.
      *
      * <p>If a mod ever needs to touch the name, its question goes <b>in here</b>, and not in a rule

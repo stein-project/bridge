@@ -11,6 +11,7 @@ package dev.xavier.stein.gfx;
 import static dev.xavier.stein.gfx.SteinEntityDeferred.*;
 
 import dev.xavier.stein.bridge.engine.NameStyle;
+import dev.xavier.stein.bridge.engine.Visuals;
 import dev.xavier.stein.bridge.hooks.EntityLooks;
 
 import net.minecraft.client.renderer.GlStateManager;
@@ -92,24 +93,15 @@ final class SteinDeferredNames {
             try {
                 for (int i = 0; i < n; i++) {
                     SteinGameState.setLightmap(nameLight[i * 2], nameLight[i * 2 + 1]);
-                    if (labels
-                            && SteinNameLabels.draw(
-                                    nameRender[i],
-                                    nameEntity[i],
-                                    nameXyz[i * 3],
-                                    nameXyz[i * 3 + 1],
-                                    nameXyz[i * 3 + 2])) {
-                        continue;
+                    // the name is asked for after the pass: its distance, for the nametag
+                    // distance option, as during the entity's own doRender
+                    double outer =
+                            Visuals.labelAt(nameXyz[i * 3], nameXyz[i * 3 + 1], nameXyz[i * 3 + 2]);
+                    try {
+                        drainOne(labels, i);
+                    } finally {
+                        Visuals.labelDone(outer);
                     }
-                    if (labels) {
-                        SteinNameLabels.slow();
-                    }
-                    ((Render) nameRender[i])
-                            .renderName(
-                                    (Entity) nameEntity[i],
-                                    nameXyz[i * 3],
-                                    nameXyz[i * 3 + 1],
-                                    nameXyz[i * 3 + 2]);
                 }
             } finally {
                 if (labels) {
@@ -129,6 +121,20 @@ final class SteinDeferredNames {
             Arrays.fill(nameRender, 0, n, null);
             Arrays.fill(nameEntity, 0, n, null);
         }
+    }
+
+    /** Name {@code i} of the drain: the direct label, or the game's renderName. */
+    private static void drainOne(boolean labels, int i) throws Throwable {
+        double x = nameXyz[i * 3];
+        double y = nameXyz[i * 3 + 1];
+        double z = nameXyz[i * 3 + 2];
+        if (labels && SteinNameLabels.draw(nameRender[i], nameEntity[i], x, y, z)) {
+            return;
+        }
+        if (labels) {
+            SteinNameLabels.slow();
+        }
+        ((Render) nameRender[i]).renderName((Entity) nameEntity[i], x, y, z);
     }
 
     /**
