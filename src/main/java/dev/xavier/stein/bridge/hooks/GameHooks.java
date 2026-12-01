@@ -391,17 +391,6 @@ public final class GameHooks {
         GameHooksNet.sendChat(player, message);
     }
 
-    /**
-     * Whoever can keep a chest's screen instead of it being shown (the Loader: the virtual
-     * container).
-     */
-    public interface ChestScreenFilter {
-        /** true: the screen was handled (do not show). */
-        boolean consume(Object screen);
-    }
-
-    public static volatile ChestScreenFilter chestScreen;
-
     /** See {@link GameHooksNet#openChestScreen}. */
     public static void openChestScreen(Object mc, Object screen) throws Throwable {
         GameHooksNet.openChestScreen(mc, screen);
@@ -508,16 +497,6 @@ public final class GameHooks {
         GameHooksHud.setInventoryEffectsHidden(hide);
     }
 
-    /** See {@link GameHooksHud#replaceCrosshair}. */
-    public static void replaceCrosshair() {
-        GameHooksHud.replaceCrosshair();
-    }
-
-    /** See {@link GameHooksHud#crosshairAllowed}. */
-    public static boolean crosshairAllowed() {
-        return GameHooksHud.crosshairAllowed();
-    }
-
     /** See {@link GameHooksHud#crosshair}. */
     public static boolean crosshair(Object gui) throws Throwable {
         return GameHooksHud.crosshair(gui);
@@ -531,11 +510,6 @@ public final class GameHooks {
     /** See {@link GameHooksRender#partialTicks}. */
     public static float partialTicks() {
         return GameHooksRender.partialTicks();
-    }
-
-    /** See {@link GameHooksNet#setMissPenalty}. */
-    public static void setMissPenalty(boolean on) {
-        GameHooksNet.setMissPenalty(on);
     }
 
     /** See {@link GameHooksNet#missedClicks}. */
@@ -899,6 +873,11 @@ public final class GameHooks {
     /** See {@link GameHooksInput#livingUpdate}. */
     public static void livingUpdate(Object entity) {
         GameHooksInput.livingUpdate(entity);
+    }
+
+    /** See {@link GameHooksInput#playerMove}. */
+    public static void playerMove() {
+        GameHooksInput.playerMove();
     }
 
     /** See {@link GameHooksInput#hitSlowdown}: bits, 1 keeps the sprint, 2 keeps the speed. */

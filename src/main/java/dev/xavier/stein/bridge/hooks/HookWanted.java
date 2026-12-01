@@ -47,6 +47,7 @@ public final class HookWanted {
     public static boolean livingUpdate;
     public static boolean missPenalty;
     public static boolean hitSlowdown;
+    public static boolean playerMove;
 
     private HookWanted() {}
 }

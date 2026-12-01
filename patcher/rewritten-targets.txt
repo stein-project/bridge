@@ -211,3 +211,4 @@ use	dev/xavier/stein/bridge/hooks/GameHooks.clickBlock	Use the InteractBlock eve
 use	dev/xavier/stein/bridge/hooks/GameHooks.rightClickBlock	Use the InteractBlock event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.useItem	Use the UseItem event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.livingUpdate	Use the LivingUpdate event (or SprintChange).
+use	dev/xavier/stein/bridge/engine/Sprint.sprintOnHit	Use the HitSlowdown event.

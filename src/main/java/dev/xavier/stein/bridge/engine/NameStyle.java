@@ -8,22 +8,16 @@
 
 package dev.xavier.stein.bridge.engine;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.scoreboard.Team;
-
 import java.nio.ByteOrder;
 
 /**
- * The look of the name labels above heads, set by a mod through the Loader API: the background
- * (color, padding, rounded corners, or none), the text (shadow, color, the formatting codes left
- * out), the size and the height, and whether the player's own label shows in third person.
+ * The look of the name labels above heads, set by a mod through the Loader API ({@code
+ * NameLabelDecor}): the background (color, padding, rounded corners, or none), the text (shadow,
+ * color, the formatting codes left out), the size and the height.
  *
  * <p>It only changes the picture. Who gets a label is still the game's question (canRenderName:
  * sneaking, invisible, teams, the GUI hidden with F1, riding) and so is the distance (64 blocks, 32
- * sneaking); the own label, when asked for, follows the same rules a teammate's would.
+ * sneaking).
  *
  * <p><b>Slots.</b> Slot 0 is the style of every label ({@link #set}); slots 1 to {@link #SLOTS}-1
  * are styles a mod gives to some entities only ({@link #define}, chosen per entity by its {@code
@@ -98,8 +92,6 @@ public final class NameStyle {
 
     /** Whether any slot is something other than the game's look. */
     private static boolean anyCustom;
-
-    private static boolean showOwn;
 
     static {
         VALUES[0] = new Values();
@@ -236,15 +228,9 @@ public final class NameStyle {
         anyCustom = any;
     }
 
-    /** Back to the game's look (the own label too); the per-entity slots stay. */
+    /** Back to the game's look; the per-entity slots stay. */
     public static void reset() {
         set(true, VANILLA_BACKGROUND, 0, 0, 0, false, 0xFFFFFF, false, 1.0F, 0.0F);
-        showOwn = false;
-    }
-
-    /** The player's own label in third person (the game never draws it). */
-    public static void setShowOwn(boolean on) {
-        showOwn = on;
     }
 
     /**
@@ -381,36 +367,5 @@ public final class NameStyle {
 
     public static float offset() {
         return cur.offset;
-    }
-
-    // ---- the own label ----
-
-    /**
-     * Whether the player's own label shows (asked only when the game said no): in third person, in
-     * the world (not the inventory's player, drawn with the shadow turned off), with the GUI on,
-     * not invisible, not ridden, and the team's rule read as a teammate would see it (never, or
-     * hidden for the own team: no label).
-     */
-    static boolean ownShown(Entity entity) {
-        if (!showOwn) {
-            return false;
-        }
-        Minecraft mc = Minecraft.getMinecraft();
-        RenderManager rm = mc.getRenderManager();
-        if (entity != rm.livingPlayer
-                || entity != mc.thePlayer
-                || mc.gameSettings.thirdPersonView == 0
-                || !rm.isRenderShadow()
-                || !Minecraft.isGuiEnabled()
-                || entity.isInvisibleToPlayer(mc.thePlayer)
-                || entity.riddenByEntity != null) {
-            return false;
-        }
-        Team team = ((EntityLivingBase) entity).getTeam();
-        if (team == null) {
-            return true;
-        }
-        Team.EnumVisible v = team.getNameTagVisibility();
-        return v != Team.EnumVisible.NEVER && v != Team.EnumVisible.HIDE_FOR_OWN_TEAM;
     }
 }

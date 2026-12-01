@@ -616,6 +616,12 @@ public interface HookSink {
     default void livingUpdate(Object player, boolean post) {}
 
     /**
+     * The local player's input, sprint and flight for this tick are decided, and the game is about
+     * to move the player (before super.onLivingUpdate in EntityPlayerSP.onLivingUpdate).
+     */
+    default void playerMove(Object player) {}
+
+    /**
      * A missed swing is about to arm the game's click penalty.
      *
      * @return true to skip the penalty

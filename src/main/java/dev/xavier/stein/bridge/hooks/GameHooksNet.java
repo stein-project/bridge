@@ -94,21 +94,11 @@ final class GameHooksNet {
 
     /**
      * In place of Minecraft.displayGuiScreen(screen) in EntityPlayerSP.displayGUIChest: the chest
-     * the server opens becomes a screen — or, if the Loader asked for a virtual container, just the
-     * container, with no screen at all.
+     * the server opens goes through the ScreenOpen event like every other screen (a listener can
+     * keep the container open without its screen).
      */
     static void openChestScreen(Object mc, Object screen) {
-        GameHooks.ChestScreenFilter f = GameHooks.chestScreen;
-        if (f != null) {
-            try {
-                if (f.consume(screen)) {
-                    return;
-                }
-            } catch (Throwable e) {
-                GameHooks.fail("openChestScreen", e);
-            }
-        }
-        GameHooksInput.displayScreen(mc, screen); // the ScreenOpen event too
+        GameHooksInput.displayScreen(mc, screen);
     }
 
     /**
@@ -131,25 +121,6 @@ final class GameHooksNet {
         ((SoundManager) manager).playSound((ISound) s);
     }
 
-    /** Penalty for missing a swing: on, as in the game, until a mod turns it off. */
-    private static boolean missPenalty = true;
-
-    /**
-     * The 1.8 penalty for missing a swing. When a click hits nothing (aiming at the sky, at the
-     * air, beyond reach), {@code Minecraft.clickMouse} sets {@code leftClickCounter = 10} — ten
-     * ticks, half a second — and until the counter reaches zero it returns on the first line:
-     * during that time, aiming at someone is useless and the arm does not even swing. Whoever
-     * clicks very fast spends half the time inside that window (measured: ~230 ms average wait at
-     * 100 clicks per second, 500 ms in the worst case).
-     *
-     * <p>Turned off, each click counts again immediately. In exchange, every click that misses
-     * sends the arm animation to the server — at 100 clicks per second that is 100 packets per
-     * second, which draw anticheat's attention.
-     */
-    static void setMissPenalty(boolean on) {
-        missPenalty = on;
-    }
-
     /**
      * Clicks that missed and passed the first line of clickMouse — the penalty counter is only
      * consulted when the click got through. The {@code clickTestAtSec} scene reads from here: it is
@@ -165,13 +136,15 @@ final class GameHooksNet {
 
     /**
      * In place of PlayerControllerMP.isNotCreative() inside Minecraft.clickMouse: it is the
-     * condition for setting the ten penalty ticks on a miss. With the penalty off we answer as
-     * creative answers — it does not set them — and the rest of the method stays the same. Outside
-     * clickMouse the game's method stays untouched (the rule is scoped).
+     * condition for setting the ten penalty ticks on a miss (the 1.8 penalty for missing a swing:
+     * {@code leftClickCounter = 10}, half a second in which clickMouse returns on its first line).
+     * When a MissPenalty listener cancels, we answer as creative answers — it does not set them —
+     * and the rest of the method stays the same. Outside clickMouse the game's method stays
+     * untouched (the rule is scoped).
      */
     static boolean armMissPenalty(Object controller) {
         missedClicks++;
-        if (!missPenalty || !((PlayerControllerMP) controller).isNotCreative()) {
+        if (!((PlayerControllerMP) controller).isNotCreative()) {
             return false;
         }
         if (HookWanted.missPenalty && GameHooks.SINK != null) {

@@ -372,41 +372,15 @@ final class GameHooksHud {
     }
 
     /**
-     * A mod drew its own crosshair in the previous frame (Hud.replaceCrosshair): the game's stays
-     * out of this one. One frame and no more, so a mod that stops calling (turned off, suspended by
-     * the server, failed) gives the game's crosshair back by itself on the next frame.
-     */
-    private static boolean crosshairReplaced;
-
-    /** What the game's showCrosshair answered in this frame. */
-    private static boolean crosshairAllowed;
-
-    /** Leaves the game's crosshair out of the next frame. Game thread. */
-    static void replaceCrosshair() {
-        crosshairReplaced = true;
-    }
-
-    /**
-     * Whether the game draws its crosshair in this frame, mods aside: not with the F3 screen, and
-     * in spectator only over an entity or a container (GuiIngame.showCrosshair).
-     */
-    static boolean crosshairAllowed() {
-        return crosshairAllowed;
-    }
-
-    /**
-     * In place of showCrosshair() in GuiIngame.renderGameOverlay: the game's answer is kept for the
-     * mods, and the game's crosshair is left out when a mod drew its own in the previous frame.
+     * In place of showCrosshair() in GuiIngame.renderGameOverlay: where the game shows its
+     * crosshair, the HudElementDraw listeners may leave it out (a mod that draws its own).
      */
     static boolean crosshair(Object gui) {
-        boolean replaced = crosshairReplaced;
-        crosshairReplaced = false;
         boolean shown = ((GuiIngame) gui).showCrosshair();
-        crosshairAllowed = shown;
-        if (shown && !replaced && HudParts.wanted() && HudParts.crosshairPre()) {
+        if (shown && HudParts.wanted() && HudParts.crosshairPre()) {
             return false;
         }
-        return shown && !replaced;
+        return shown;
     }
 
     /**

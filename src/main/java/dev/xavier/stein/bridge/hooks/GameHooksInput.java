@@ -225,6 +225,23 @@ final class GameHooksInput {
         }
     }
 
+    /**
+     * Before super.onLivingUpdate in EntityPlayerSP.onLivingUpdate (engine.Sprint, patcher rule):
+     * the player's decisions for the tick are made and the game is about to move it.
+     */
+    static void playerMove() {
+        if (HookWanted.playerMove && GameHooks.SINK != null) {
+            EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+            if (p != null) {
+                try {
+                    GameHooks.SINK.playerMove(p);
+                } catch (Throwable e) {
+                    GameHooks.fail("playerMove", e);
+                }
+            }
+        }
+    }
+
     /** The player's hit is stopping the sprint (engine.Sprint): what the listeners keep. */
     static int hitSlowdown() {
         if (HookWanted.hitSlowdown && GameHooks.SINK != null) {

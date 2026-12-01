@@ -309,10 +309,9 @@ public final class Visuals {
         if (!GameHooks.nameShown(entity)) {
             return false;
         }
-        // the own label (NameStyle, a mod's option): only where the game said no
+        // the game's own rule (a mod that shows the own label in third person changes it there)
         return ((RendererLivingEntity<EntityLivingBase>) renderer)
-                        .canRenderName((EntityLivingBase) entity)
-                || NameStyle.ownShown((Entity) entity);
+                .canRenderName((EntityLivingBase) entity);
     }
 
     /** LayerArmorBase.renderLayer, one worn piece: hidden, no piece at all (nor its glint). */

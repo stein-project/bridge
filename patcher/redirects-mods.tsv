@@ -87,7 +87,7 @@ avt	a	(IIIII)V	chatBackground	dev/xavier/stein/bridge/hooks/VanillaHud	static	av
 # API 8: the click's hit (PlayerControllerMP.attackEntity in Minecraft.clickMouse) goes through the mods,
 # which can cancel it (allies); the name in the Tab list (GuiPlayerTabOverlay.getPlayerName in renderPlayerlist) and the name above
 # the head (getDisplayName in RendererLivingEntity.renderName) too; and, before the super.onLivingUpdate of
-# EntityPlayerSP (which moves the player), sprinting in all directions (engine/Sprint).
+# EntityPlayerSP (which moves the player), the PlayerMove event (engine/Sprint).
 bda	a	(Lwn;Lpk;)V	attackEntity	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.aw()V
 # API 0.1.15 (Inventory, Targeting): the entity interaction of rightClickMouse (both calls), which mods can
 # cancel; every PlayerControllerMP.windowClick in the game (no scope: it is the path of every slot click), which mods
@@ -106,7 +106,7 @@ pz	a	(Ljava/util/List;)V	entityMetadata	dev/xavier/stein/bridge/hooks/GameHooks	
 bew	n	(F)V	playerHealth	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lhp;)V
 # ... and the miss penalty (API 14): missing a click sets ten ticks (half a second) during which clickMouse returns at the
 # first line, so aiming at someone in the middle of an autoclick does not hit. The condition that sets it (isNotCreative) goes
-# through the Bridge, which answers as creative when the mod turns the penalty off; only inside clickMouse.
+# through the Bridge, which answers as creative when a listener cancels MissPenalty; only inside clickMouse.
 bda	g	()Z	armMissPenalty	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.aw()V
 awh	a	(Lbdc;)Ljava/lang/String;	playerListName	dev/xavier/stein/bridge/hooks/GameHooks	static	awh.a(ILauo;Lauk;)V
 pr	f_	()Leu;	nametag	dev/xavier/stein/bridge/hooks/GameHooks	static	bjl.b(Lpr;DDD)V
@@ -229,7 +229,7 @@ biu	b	(Lpk;F)V	renderMultipass	dev/xavier/stein/bridge/hooks/GameHooks	static	bf
 # RenderManager.doRenderEntity (biu.a(Lpk;DDDFFZ)Z): the F3+B box (renderDebugBoundingBox, biu.b(Lpk;DDDFF)V, only
 # called while F3+B is on) goes through the mods, which can leave it out when they draw hit boxes of their own (API 0.1.36).
 biu	b	(Lpk;DDDFF)V	gameHitbox	dev/xavier/stein/bridge/hooks/GameHooks	static	biu.a(Lpk;DDDFFZ)Z
-# Sprint that survives a hit (engine/Sprint, a mod option, off by default): the
+# Sprint that survives a hit (engine/Sprint, the HitSlowdown event): the
 # EntityPlayer.attackTargetEntityWithCurrentItem drops sprinting right after the knockback
 # (setSprinting(false), the 1.8 "sprint reset"). Only this call, and only inside the hit:
 # outside it the game keeps toggling sprint as usual.
