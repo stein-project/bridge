@@ -11,6 +11,8 @@ package dev.xavier.stein.gfx;
 import dev.xavier.stein.bridge.engine.FontBatch;
 import dev.xavier.stein.bridge.engine.NameStyle;
 import dev.xavier.stein.bridge.engine.Visuals;
+import dev.xavier.stein.bridge.hooks.EntityLook;
+import dev.xavier.stein.bridge.hooks.EntityLooks;
 import dev.xavier.stein.bridge.hooks.GameHooks;
 import dev.xavier.stein.gfx.SteinLabelSlots.Slot;
 import dev.xavier.stein.gfx.SteinLabelSlots.Text;
@@ -64,17 +66,20 @@ import net.minecraft.util.IChatComponent;
  * background shape ({@link SteinLabelShape}), text color and shadow, size and height; the game path
  * it learns from is {@link SteinLabelTail}'s styled copy of the game's calls. Where the direct
  * label cannot be used (Stein's font, bidi, no resident text on this driver) and outside the
- * deferred pass (the fixed-function pipeline), the styled game path draws the label ({@link
- * #drawImmediate}), so the style looks the same everywhere. Only renderers that change the name
- * themselves (kind 0) keep the game's label.
+ * deferred pass, the styled game path draws the label ({@link #drawImmediate}), so the style looks
+ * the same everywhere. Only renderers that change the name themselves (kind 0) keep the game's
+ * label.
+ *
+ * <p><b>Per entity</b> (a mod's {@link EntityLook}): the label's style slot ({@link
+ * NameStyle#select}, with templates and backgrounds kept per style), a text before and after the
+ * name (part of the name's text, kept per entity in {@link SteinLabelSlots}) and a second line
+ * above the name (one more label, standing only).
  *
  * <p>{@code -Dsteinbridge.gfx.gpuLabel=false} turns it off (the whole name through the game, as
  * before; a style still goes through the styled game path). Check: {@code
  * -Dsteinbridge.gfx.gpuLabelCheck=true} generates the direct label without recording it and
  * compares it with what the game path records (keys, runs, records byte by byte), drawing through
  * the game; the result is output every 5 s.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinNameLabels {
 
@@ -115,7 +120,8 @@ public final class SteinNameLabels {
         long[][] keys = {new long[4], new long[4], new long[4]};
     }
 
-    static final Label[] labels = {new Label(), new Label()};
+    /** The scoreboard line, the name and a mod's second line. */
+    static final Label[] labels = {new Label(), new Label(), new Label()};
 
     /**
      * The font and the last assembly drawn directly: the font is left as the last renderString
@@ -164,7 +170,25 @@ public final class SteinNameLabels {
      */
     static boolean draw(Object render, Object entity, double x, double y, double z)
             throws Throwable {
-        boolean styled = NameStyle.custom();
+        EntityLook look = EntityLooks.of(entity);
+        NameStyle.select(look.labelStyle);
+        try {
+            return drawStyled(render, entity, x, y, z, decorated(look));
+        } finally {
+            NameStyle.select(0);
+        }
+    }
+
+    /** Does a mod add text to this entity's label? */
+    private static boolean decorated(EntityLook look) {
+        return look.labelBefore != null || look.labelAfter != null || look.labelLine2 != null;
+    }
+
+    /** {@link #draw} with the entity's style selected. */
+    private static boolean drawStyled(
+            Object render, Object entity, double x, double y, double z, boolean decor)
+            throws Throwable {
+        boolean styled = NameStyle.custom() || decor;
         boolean gpu = REQUESTED && SteinTextGpu.REQUESTED && SteinTextGpu.active();
         if (!gpu && !styled) {
             return false;
@@ -193,7 +217,7 @@ public final class SteinNameLabels {
             return true;
         }
         int n = prepare(slot);
-        Template t = SteinLabelTemplates.templates[sneak ? SNEAK : LABEL];
+        Template t = SteinLabelTemplates.of(sneak ? SNEAK : LABEL);
         if (CHECK) {
             SteinLabelCheck.check(n, t);
             return true;
@@ -262,20 +286,38 @@ public final class SteinNameLabels {
                             ? SteinLabelSlots.plainName(slot, name)
                             : EnumChatFormatting.getTextWithoutFormattingCodes(name);
         }
+        EntityLook look = EntityLooks.of(entity);
+        if (look.labelBefore != null || look.labelAfter != null) {
+            name = SteinLabelSlots.decorated(slot, look.labelBefore, name, look.labelAfter);
+        }
         boolean unicode = SteinTextCache.unicode(font);
         SteinLabelContext.set(kind, sneak, render, entity, rm, font, unicode, name, x, y, z, d);
         SteinLabelContext.slot = slot;
+        SteinLabelContext.line2 = sneak ? null : look.labelLine2;
         return true;
     }
 
     /**
-     * Render.renderName outside the deferred pass (the fixed-function pipeline, or a name drawn
-     * outside the world's entities) with a style: the styled game path. False = the game's own
-     * renderName (no style, or a renderer that changes the name itself).
+     * Render.renderName outside the deferred pass (a name drawn outside the world's entities) with
+     * a style: the styled game path. False = the game's own renderName (no style, or a renderer
+     * that changes the name itself).
      */
     static boolean drawImmediate(Object render, Object entity, double x, double y, double z)
             throws Throwable {
-        if (!NameStyle.custom()) {
+        EntityLook look = EntityLooks.of(entity);
+        NameStyle.select(look.labelStyle);
+        try {
+            return immediate(render, entity, x, y, z, decorated(look));
+        } finally {
+            NameStyle.select(0);
+        }
+    }
+
+    /** {@link #drawImmediate} with the entity's style selected. */
+    private static boolean immediate(
+            Object render, Object entity, double x, double y, double z, boolean decor)
+            throws Throwable {
+        if (!NameStyle.custom() && !decor) {
             return false;
         }
         int kind = SteinLabelKinds.of(render.getClass());
@@ -361,6 +403,22 @@ public final class SteinNameLabels {
                 yy,
                 z)) {
             return 0;
+        }
+        String line2 = SteinLabelContext.line2;
+        if (line2 != null) {
+            // a mod's second line, one line above the name (as the scoreboard line is below it)
+            yy += SteinLabelGeometry.scoreStep(font);
+            if (!label(
+                    labels[n++],
+                    SteinLabelSlots.text(slot.line2, line2, font, unicode),
+                    tm,
+                    bg,
+                    h,
+                    x,
+                    yy,
+                    z)) {
+                return 0;
+            }
         }
         return n;
     }

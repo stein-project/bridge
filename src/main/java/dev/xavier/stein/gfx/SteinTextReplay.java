@@ -22,8 +22,6 @@ import java.nio.ByteBuffer;
  * Repeats a text kept by {@link SteinTextCache}: each batch with its texture and color (through the
  * runs resident on the GPU, or copying the vertices), and the font left as the assembly would leave
  * it.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTextReplay {
 

@@ -34,6 +34,7 @@ import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.Slot;
+import net.minecraft.network.play.server.S02PacketChat;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.util.IChatComponent;
@@ -99,16 +100,19 @@ final class GameHooksHud {
 
     /** In place of currentScreen.drawScreen(x, y, pt) in updateCameraAndRender. */
     static void drawScreen(Object screen, int mouseX, int mouseY, float partialTicks) {
+        boolean skip = false;
         if (GameHooks.SINK != null) {
             BenchZones.begin(BenchZones.MODS_SCREEN);
             try {
-                GameHooks.SINK.beforeDrawScreen(screen, mouseX, mouseY, partialTicks);
+                skip = GameHooks.SINK.screenDrawPre(screen, mouseX, mouseY, partialTicks);
             } catch (Throwable e) {
                 GameHooks.fail("beforeDrawScreen", e);
             }
             BenchZones.end(BenchZones.MODS_SCREEN);
         }
-        ((GuiScreen) screen).drawScreen(mouseX, mouseY, partialTicks);
+        if (!skip) {
+            ((GuiScreen) screen).drawScreen(mouseX, mouseY, partialTicks);
+        }
         if (screen instanceof GuiInventory || screen instanceof GuiContainerCreative) {
             // Stein's mark, where the loading screen has it
             LoadingScreen.inventoryLogo(
@@ -138,6 +142,13 @@ final class GameHooksHud {
             }
         }
         ((GuiScreen) screen).handleMouseInput();
+        if (HookWanted.screenPost && GameHooks.SINK != null) {
+            try {
+                GameHooks.SINK.guiMouseInputPost(screen);
+            } catch (Throwable e) {
+                GameHooks.fail("guiMouseInputPost", e);
+            }
+        }
     }
 
     /** In place of printChatMessage(msg) in handleChat (S02PacketChat, types 0 and 1). */
@@ -145,7 +156,7 @@ final class GameHooksHud {
         Object msg = message;
         if (GameHooks.SINK != null) {
             try {
-                msg = GameHooks.SINK.chat(message);
+                msg = GameHooks.SINK.chatReceived(message, chatType);
             } catch (Throwable e) {
                 GameHooks.fail("chat", e);
                 msg = message;
@@ -159,8 +170,7 @@ final class GameHooksHud {
 
     /**
      * In place of getDebugInfoRight() in GuiOverlayDebug.renderDebugInfoRight: the SteinBridge (and
-     * the listener) come after the system lines and before the targeted block's, where Forge puts
-     * its own.
+     * the listener) come after the system lines and before the targeted block's.
      */
     @SuppressWarnings("unchecked")
     static Object debugInfoRight(Object overlay) {
@@ -178,9 +188,8 @@ final class GameHooksHud {
         ours.add("");
         ours.add(SteinBridge.NAME + " v" + SteinBridge.VERSION);
         ours.add(SteinGfxOptions.describe());
-        if (SteinGfxOptions.ENABLED) {
-            ours.add(SteinRenderScale.describe());
-        }
+        ours.add(SteinRenderScale.describe());
+
         ours.add(FrameTime.describe());
         if (GameHooks.SINK != null) {
             try {
@@ -195,9 +204,9 @@ final class GameHooksHud {
 
     /**
      * In place of the drawString calls in GuiMainMenu.drawScreen: the "Minecraft 1.8.9" line (x =
-     * 2, at the foot of the screen) becomes the version block in the bottom left corner, like
-     * Forge's — the game, the SteinBridge and whatever the listener adds —, from top to bottom up
-     * to where it was. The others (copyright) stay the same.
+     * 2, at the foot of the screen) becomes the version block in the bottom left corner: the game,
+     * the SteinBridge and whatever the listener adds —, from top to bottom up to where it was. The
+     * others (copyright) stay the same.
      */
     static void mainMenuString(Object gui, Object font, Object text, int x, int y, int color) {
         if (x != 2 || !(text instanceof String s) || !s.startsWith("Minecraft")) {
@@ -228,12 +237,18 @@ final class GameHooksHud {
 
     /**
      * In place of initGui() in GuiScreen.setWorldAndResolution: after it, the listener can add
-     * buttons to the screen, as in Forge's InitGuiEvent.Post. Applies to every screen, including
-     * when the window is resized.
+     * buttons to the screen. Applies to every screen, including when the window is resized.
      */
     @SuppressWarnings("unchecked")
     static void initGui(Object screen) {
         GuiScreen guiScreen = (GuiScreen) screen;
+        if (HookWanted.screenInitPre && GameHooks.SINK != null) {
+            try {
+                GameHooks.SINK.screenInitPre(screen);
+            } catch (Throwable e) {
+                GameHooks.fail("screenInitPre", e);
+            }
+        }
         guiScreen.initGui();
         if (GameHooks.SINK != null) {
             try {
@@ -247,8 +262,7 @@ final class GameHooksHud {
 
     /**
      * In place of actionPerformed(button) in GuiScreen.mouseClicked: the listener sees the click
-     * before the screen and can keep it (the buttons it placed itself), as in Forge's
-     * ActionPerformedEvent.Pre.
+     * before the screen and can keep it (the buttons it placed itself).
      */
     static void actionPerformed(Object screen, Object button) {
         if (GameHooks.SINK != null) {
@@ -261,6 +275,82 @@ final class GameHooksHud {
             }
         }
         ((GuiScreen) screen).actionPerformed((GuiButton) button);
+        if (HookWanted.screenPost && GameHooks.SINK != null) {
+            try {
+                GameHooks.SINK.guiActionPost(screen, button);
+            } catch (Throwable e) {
+                GameHooks.fail("guiActionPost", e);
+            }
+        }
+    }
+
+    /** The background in GuiScreen.drawWorldBackground: before (true skips it). */
+    static boolean backgroundPre(Object screen) {
+        if (HookWanted.screenBackground && GameHooks.SINK != null) {
+            try {
+                return GameHooks.SINK.screenBackground(screen, false);
+            } catch (Throwable e) {
+                GameHooks.fail("screenBackground", e);
+            }
+        }
+        return false;
+    }
+
+    /** The background's after. */
+    static void backgroundPost(Object screen) {
+        if (HookWanted.screenBackground && GameHooks.SINK != null) {
+            try {
+                GameHooks.SINK.screenBackground(screen, true);
+            } catch (Throwable e) {
+                GameHooks.fail("screenBackground", e);
+            }
+        }
+    }
+
+    /** In place of drawGradientRect in GuiScreen.drawWorldBackground (in a world). */
+    static void backgroundGradient(
+            Object screen, int left, int top, int right, int bottom, int from, int to) {
+        if (backgroundPre(screen)) {
+            return;
+        }
+        ((Gui) screen).drawGradientRect(left, top, right, bottom, from, to);
+        backgroundPost(screen);
+    }
+
+    /** In place of drawBackground(tint) in GuiScreen.drawWorldBackground (no world: the dirt). */
+    static void backgroundDirt(Object screen, int tint) {
+        if (backgroundPre(screen)) {
+            return;
+        }
+        ((GuiScreen) screen).drawBackground(tint);
+        backgroundPost(screen);
+    }
+
+    /** In place of drawHoveringText in GuiScreen.renderToolTip (an item's tooltip). */
+    @SuppressWarnings("unchecked")
+    static void itemTooltip(Object screen, Object lines, int x, int y) {
+        tooltipDraw(screen, null, (List<String>) lines, x, y);
+    }
+
+    /** Draws a tooltip through the listeners (stack null: a text tooltip). */
+    static void tooltipDraw(Object screen, Object stack, List<String> lines, int x, int y) {
+        if (HookWanted.tooltipDraw && GameHooks.SINK != null) {
+            try {
+                if (GameHooks.SINK.tooltipDraw(stack, lines, x, y, false)) {
+                    return;
+                }
+            } catch (Throwable e) {
+                GameHooks.fail("tooltipDraw", e);
+            }
+            ((GuiScreen) screen).drawHoveringText(lines, x, y);
+            try {
+                GameHooks.SINK.tooltipDraw(stack, lines, x, y, true);
+            } catch (Throwable e) {
+                GameHooks.fail("tooltipDraw", e);
+            }
+            return;
+        }
+        ((GuiScreen) screen).drawHoveringText(lines, x, y);
     }
 
     private static volatile boolean hideInventoryEffects;
@@ -313,6 +403,9 @@ final class GameHooksHud {
         crosshairReplaced = false;
         boolean shown = ((GuiIngame) gui).showCrosshair();
         crosshairAllowed = shown;
+        if (shown && !replaced && HudParts.wanted() && HudParts.crosshairPre()) {
+            return false;
+        }
         return shown && !replaced;
     }
 
@@ -343,8 +436,121 @@ final class GameHooksHud {
                 GameHooks.fail("playerList", e);
             }
         }
+        if (HudParts.wanted()) {
+            HudParts.size(null);
+            int w = HudParts.width;
+            if (HudParts.pre(HudParts.PLAYER_LIST, 0, 10, w, HudParts.height / 2)) {
+                return;
+            }
+            ((GuiPlayerTabOverlay) overlay)
+                    .renderPlayerlist(width, (Scoreboard) scoreboard, (ScoreObjective) objective);
+            HudParts.post(HudParts.PLAYER_LIST, 0, 10, w, HudParts.height / 2);
+            return;
+        }
         ((GuiPlayerTabOverlay) overlay)
                 .renderPlayerlist(width, (Scoreboard) scoreboard, (ScoreObjective) objective);
+    }
+
+    /** In place of renderPortal in renderGameOverlay: a HUD part like the others. */
+    static void portal(Object gui, float timeInPortal, Object resolution) {
+        if (HudParts.wanted()) {
+            HudParts.size(resolution);
+            int w = HudParts.width;
+            int h = HudParts.height;
+            if (HudParts.pre(HudParts.PORTAL, 0, 0, w, h)) {
+                return;
+            }
+            ((GuiIngame) gui).renderPortal(timeInPortal, (ScaledResolution) resolution);
+            HudParts.post(HudParts.PORTAL, 0, 0, w, h);
+            return;
+        }
+        ((GuiIngame) gui).renderPortal(timeInPortal, (ScaledResolution) resolution);
+    }
+
+    /** In place of the F3 screen's renderDebugInfo in renderGameOverlay. */
+    static void debugScreen(Object overlay, Object resolution) {
+        if (HudParts.wanted()) {
+            HudParts.size(resolution);
+            int w = HudParts.width;
+            int h = HudParts.height;
+            if (HudParts.pre(HudParts.DEBUG, 0, 0, w, h)) {
+                return;
+            }
+            ((GuiOverlayDebug) overlay).renderDebugInfo((ScaledResolution) resolution);
+            HudParts.post(HudParts.DEBUG, 0, 0, w, h);
+            return;
+        }
+        ((GuiOverlayDebug) overlay).renderDebugInfo((ScaledResolution) resolution);
+    }
+
+    /** In place of call() in GuiOverlayDebug.renderDebugInfoLeft: the left lines of F3. */
+    @SuppressWarnings("unchecked")
+    static Object debugInfoLeft(Object overlay) {
+        List<String> lines = ((GuiOverlayDebug) overlay).call();
+        if (HookWanted.debugLeft && GameHooks.SINK != null) {
+            try {
+                GameHooks.SINK.debugInfoLeft(lines);
+            } catch (Throwable e) {
+                GameHooks.fail("debugInfoLeft", e);
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * The chat packet's type (S02PacketChat.getType in handleChat), kept for {@link #printChat}.
+     */
+    private static int chatType;
+
+    /** In place of S02PacketChat.getType in NetHandlerPlayClient.handleChat. */
+    static byte chatType(Object packet) {
+        byte t = ((S02PacketChat) packet).getType();
+        chatType = t;
+        return t;
+    }
+
+    /**
+     * In place of setRecordPlaying(component, false) in handleChat: a type 2 message (the action
+     * bar) goes through the listeners like the chat's.
+     */
+    static void actionBar(Object gui, Object message, boolean playing) {
+        Object msg = message;
+        if (GameHooks.SINK != null) {
+            try {
+                msg = GameHooks.SINK.chatReceived(message, 2);
+            } catch (Throwable e) {
+                GameHooks.fail("chatReceived", e);
+                msg = message;
+            }
+            if (msg == null) {
+                return;
+            }
+        }
+        ((GuiIngame) gui).setRecordPlaying((IChatComponent) msg, playing);
+    }
+
+    private static final TitleText TITLE = new TitleText();
+
+    /** In place of displayTitle in NetHandlerPlayClient.handleTitle (S45PacketTitle). */
+    static void title(Object gui, Object title, Object subtitle, int in, int stay, int out) {
+        if (HookWanted.title && GameHooks.SINK != null) {
+            TitleText t = TITLE;
+            t.title = (String) title;
+            t.subtitle = (String) subtitle;
+            t.fadeIn = in;
+            t.stay = stay;
+            t.fadeOut = out;
+            try {
+                if (GameHooks.SINK.titleReceived(t)) {
+                    return;
+                }
+                ((GuiIngame) gui).displayTitle(t.title, t.subtitle, t.fadeIn, t.stay, t.fadeOut);
+                return;
+            } catch (Throwable e) {
+                GameHooks.fail("titleReceived", e);
+            }
+        }
+        ((GuiIngame) gui).displayTitle((String) title, (String) subtitle, in, stay, out);
     }
 
     /**

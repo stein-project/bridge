@@ -26,8 +26,8 @@ import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 
 /**
- * Fixed points in the game through which the events pass — the same ones where Forge 1.8.9 fires
- * the equivalents (patcher/redirects-mods.tsv).
+ * Fixed points in the game through which the events pass — the places where mods most often need to
+ * act (patcher/redirects-mods.tsv).
  *
  * <p>Each hook hands the event to a {@link HookSink}, if there is one on the classpath (the Stein
  * Loader). Without it, each hook goes straight to what the game would do: nothing changes.
@@ -84,6 +84,23 @@ public final class GameHooks {
         } catch (ServiceConfigurationError | LinkageError e) {
             Log.error("hooks", "listener failed to load, the game goes on without it", e);
         }
+        // A dispatcher (the Stein Loader) that accepts becomes the only listener, with the others
+        // (the Lens) handed to it: it calls them through the same dispatcher as the mods, at a
+        // fixed priority, so the order between them is defined (D23).
+        for (HookSink s : found) {
+            if (s instanceof HookDispatcher d) {
+                List<HookSink> others = new ArrayList<>(found);
+                others.remove(s);
+                try {
+                    if (d.adopt(others.toArray(new HookSink[0]))) {
+                        Log.info("hooks", "every listener through " + s.getClass().getName());
+                        return d;
+                    }
+                } catch (Throwable e) {
+                    Log.error("hooks", "the dispatcher failed to take the listeners", e);
+                }
+            }
+        }
         return found.isEmpty() ? null : found.size() == 1 ? found.get(0) : new Sinks(found);
     }
 
@@ -120,6 +137,28 @@ public final class GameHooks {
         }
     }
 
+    /** Before each runTick (ave.s), in runGameLoop. */
+    public static void tickStart() {
+        if (HookWanted.tickStart && SINK != null) {
+            try {
+                SINK.tickStart();
+            } catch (Throwable e) {
+                fail("tickStart", e);
+            }
+        }
+    }
+
+    /** Before each updateCameraAndRender (bfk.a(FJ)V), in runGameLoop. */
+    public static void frameStart() {
+        if (HookWanted.frameStart && SINK != null) {
+            try {
+                SINK.frameStart();
+            } catch (Throwable e) {
+                fail("frameStart", e);
+            }
+        }
+    }
+
     /** After each runTick (ave.s), in runGameLoop. */
     public static void tickEnd() {
         FrameTime.ticked();
@@ -139,6 +178,10 @@ public final class GameHooks {
 
     /** At the end of Display.update, every frame (org.lwjgl.opengl.Display). */
     public static void frameEnd() {
+        GameHooksEntity.endDrawnEntities();
+        EntityLooks.frameEnd();
+        ItemLooks.frameEnd();
+        FrameLook.frameEnd();
         if (SINK != null) {
             try {
                 SINK.frameEnd();
@@ -150,8 +193,7 @@ public final class GameHooks {
 
     /**
      * In place of Keyboard.next() in runTick's keyboard loop. The loop calls next() at the end of
-     * each handled event: that is where Forge fires KeyInputEvent, so the previous event is
-     * announced before fetching the next one.
+     * each handled event, so the previous event is announced before fetching the next one.
      */
     public static boolean keyboardNext() {
         if (keyEvent) {
@@ -163,6 +205,10 @@ public final class GameHooks {
             }
         }
         boolean next = Keyboard.next();
+        // A key a listener takes before the game never reaches the loop's body (nor the "after").
+        while (next && HookWanted.keyPre && SINK != null && keyPre()) {
+            next = Keyboard.next();
+        }
         keyEvent = next && SINK != null;
         if (DEBUG && next) {
             Log.info(
@@ -172,6 +218,24 @@ public final class GameHooks {
                             + (Keyboard.getEventKeyState() ? " down" : " up"));
         }
         return next;
+    }
+
+    private static boolean keyPre() {
+        try {
+            return SINK.keyInputPre();
+        } catch (Throwable e) {
+            fail("keyInputPre", e);
+            return false;
+        }
+    }
+
+    private static boolean mousePre() {
+        try {
+            return SINK.mouseInputPre();
+        } catch (Throwable e) {
+            fail("mouseInputPre", e);
+            return false;
+        }
     }
 
     /** Likewise for runTick's mouse loop (MouseInputEvent). */
@@ -185,6 +249,9 @@ public final class GameHooks {
             }
         }
         boolean next = Mouse.next();
+        while (next && HookWanted.mousePre && SINK != null && mousePre()) {
+            next = Mouse.next();
+        }
         mouseEvent = next && SINK != null;
         if (DEBUG && next && Mouse.getEventButton() >= 0) {
             Log.info(
@@ -686,4 +753,254 @@ public final class GameHooks {
     public static Object nametag(Object entity) throws Throwable {
         return GameHooksEntity.nametag(entity);
     }
+
+    // ---- world layers, item looks and frame values (GameHooksDraw) ----
+
+    /** See {@link WorldLayers#terrainSetup}. */
+    public static void layerTerrainSetup() {
+        WorldLayers.terrainSetup();
+    }
+
+    /** See {@link WorldLayers#afterSky}. */
+    public static void layerAfterSky() {
+        WorldLayers.afterSky();
+    }
+
+    /** See {@link WorldLayers#afterBlockLayer}. */
+    public static void layerAfterBlockLayer() {
+        WorldLayers.afterBlockLayer();
+    }
+
+    /** See {@link WorldLayers#afterEntities}. */
+    public static void layerAfterEntities() {
+        WorldLayers.afterEntities();
+    }
+
+    /** See {@link WorldLayers#beforeClear}. */
+    public static void layerBeforeClear() {
+        WorldLayers.beforeClear();
+    }
+
+    /** See {@link WorldLayers#afterHand}. */
+    public static void layerAfterHand() {
+        WorldLayers.afterHand();
+    }
+
+    /** See {@link GameHooksDraw#itemModelGui}. */
+    public static Object itemModelGui(Object mesher, Object stack) {
+        return GameHooksDraw.itemModelGui(mesher, stack);
+    }
+
+    /** See {@link GameHooksDraw#itemModelGround}. */
+    public static Object itemModelGround(Object mesher, Object stack) {
+        return GameHooksDraw.itemModelGround(mesher, stack);
+    }
+
+    /** See {@link GameHooksDraw#itemForEntity}. */
+    public static void itemForEntity(Object renderItem, Object stack, Object entity, Object type) {
+        GameHooksDraw.itemForEntity(renderItem, stack, entity, type);
+    }
+
+    /** See {@link ItemLooks#hasEffect}. */
+    public static boolean itemHasEffect(Object stack) {
+        return ItemLooks.hasEffect(stack);
+    }
+
+    /** See {@link FrameLook#skyColor}. */
+    public static Object skyColor(Object world, Object entity, float partialTicks) {
+        return FrameLook.skyColor(world, entity, partialTicks);
+    }
+
+    /** See {@link FrameLook#afterFogColor}. */
+    public static void afterFogColor() {
+        FrameLook.afterFogColor();
+    }
+
+    /** See {@link GameHooksDraw#blockHighlight}. */
+    public static void blockHighlight(
+            Object renderGlobal, Object player, Object hit, int pass, float partialTicks) {
+        GameHooksDraw.blockHighlight(renderGlobal, player, hit, pass, partialTicks);
+    }
+
+    /** See {@link GameHooksDraw#highlightColor}. */
+    public static void highlightColor(float r, float g, float b, float a) {
+        GameHooksDraw.highlightColor(r, g, b, a);
+    }
+
+    /** See {@link GameHooksDraw#highlightWidth}. */
+    public static void highlightWidth(float width) {
+        GameHooksDraw.highlightWidth(width);
+    }
+
+    // ---- the points added for the typed events (HookWanted; patcher/redirects-mods.tsv) ----
+
+    /** See {@link GameHooksWorld#worldChanged}. */
+    public static void worldChanged() {
+        GameHooksWorld.worldChanged();
+    }
+
+    /** See {@link GameHooksWorld#chunkFilled}. */
+    public static void chunkFilled(Object chunk) {
+        GameHooksWorld.chunkFilled(chunk);
+    }
+
+    /** See {@link GameHooksWorld#chunkUnload}. */
+    public static void chunkUnload(Object chunk) {
+        GameHooksWorld.chunkUnload(chunk);
+    }
+
+    /** See {@link GameHooksWorld#addEffect}. */
+    public static void addEffect(Object renderer, Object particle) {
+        GameHooksWorld.addEffect(renderer, particle);
+    }
+
+    /** See {@link GameHooksInput#packetIn}. */
+    public static boolean packetIn(Object packet, Object handler) {
+        return GameHooksInput.packetIn(packet, handler);
+    }
+
+    /** See {@link GameHooksInput#packetOut}. */
+    public static void packetOut(Object manager, Object packet) {
+        GameHooksInput.packetOut(manager, packet);
+    }
+
+    /** See {@link GameHooksInput#clickBlock}. */
+    public static boolean clickBlock(Object controller, Object pos, Object face) {
+        return GameHooksInput.clickBlock(controller, pos, face);
+    }
+
+    /** See {@link GameHooksInput#rightClickBlock}. */
+    public static boolean rightClickBlock(
+            Object controller,
+            Object player,
+            Object world,
+            Object stack,
+            Object pos,
+            Object face,
+            Object hit) {
+        return GameHooksInput.rightClickBlock(controller, player, world, stack, pos, face, hit);
+    }
+
+    /** See {@link GameHooksInput#useItem}. */
+    public static boolean useItem(Object controller, Object player, Object world, Object stack) {
+        return GameHooksInput.useItem(controller, player, world, stack);
+    }
+
+    /** See {@link GameHooksInput#hotbarSync}. */
+    public static void hotbarSync() {
+        GameHooksInput.hotbarSync();
+    }
+
+    /** See {@link GameHooksInput#movementInput}. */
+    public static void movementInput() {
+        GameHooksInput.movementInput();
+    }
+
+    /** See {@link GameHooksInput#livingUpdate}. */
+    public static void livingUpdate(Object entity) {
+        GameHooksInput.livingUpdate(entity);
+    }
+
+    /** See {@link GameHooksInput#hitSlowdown}: bits, 1 keeps the sprint, 2 keeps the speed. */
+    public static int hitSlowdown() {
+        return GameHooksInput.hitSlowdown();
+    }
+
+    /** See {@link GameHooksInput#displayScreen}. */
+    public static void displayScreen(Object mc, Object screen) {
+        GameHooksInput.displayScreen(mc, screen);
+    }
+
+    /** See {@link GameHooksInput#tooltip}. */
+    public static Object tooltip(Object stack, Object player, boolean advanced) {
+        return GameHooksInput.tooltip(stack, player, advanced);
+    }
+
+    /** See {@link GameHooksHud#itemTooltip}. */
+    public static void itemTooltip(Object screen, Object lines, int x, int y) {
+        GameHooksHud.itemTooltip(screen, lines, x, y);
+    }
+
+    /** See {@link GameHooksHud#backgroundGradient}. */
+    public static void backgroundGradient(
+            Object screen, int left, int top, int right, int bottom, int from, int to) {
+        GameHooksHud.backgroundGradient(screen, left, top, right, bottom, from, to);
+    }
+
+    /** See {@link GameHooksHud#backgroundDirt}. */
+    public static void backgroundDirt(Object screen, int tint) {
+        GameHooksHud.backgroundDirt(screen, tint);
+    }
+
+    /** See {@link GameHooksHud#portal}. */
+    public static void portal(Object gui, float timeInPortal, Object resolution) {
+        GameHooksHud.portal(gui, timeInPortal, resolution);
+    }
+
+    /** See {@link GameHooksHud#debugScreen}. */
+    public static void debugScreen(Object overlay, Object resolution) {
+        GameHooksHud.debugScreen(overlay, resolution);
+    }
+
+    /** See {@link GameHooksHud#debugInfoLeft}. */
+    public static Object debugInfoLeft(Object overlay) {
+        return GameHooksHud.debugInfoLeft(overlay);
+    }
+
+    /** See {@link GameHooksHud#chatType}. */
+    public static byte chatType(Object packet) {
+        return GameHooksHud.chatType(packet);
+    }
+
+    /** See {@link GameHooksHud#actionBar}. */
+    public static void actionBar(Object gui, Object message, boolean playing) {
+        GameHooksHud.actionBar(gui, message, playing);
+    }
+
+    /** See {@link GameHooksHud#title}. */
+    public static void title(Object gui, Object title, Object subtitle, int in, int stay, int out) {
+        GameHooksHud.title(gui, title, subtitle, in, stay, out);
+    }
+
+    /** See {@link GameHooksCamera#orientCamera}. */
+    public static void orientCamera(Object renderer, float partialTicks) {
+        GameHooksCamera.orientCamera(renderer, partialTicks);
+    }
+
+    /** See {@link GameHooksCamera#hurtCamera}. */
+    public static void hurtCamera(Object renderer, float partialTicks) {
+        GameHooksCamera.hurtCamera(renderer, partialTicks);
+    }
+
+    /** See {@link GameHooksCamera#hurtRoll}. */
+    public static float hurtRoll(float angle) {
+        return GameHooksCamera.hurtRoll(angle);
+    }
+
+    /** See {@link GameHooksCamera#viewBobbing}. */
+    public static void viewBobbing(Object renderer, float partialTicks) {
+        GameHooksCamera.viewBobbing(renderer, partialTicks);
+    }
+
+    /** See {@link HudParts}: the pumpkin overlay, around the Bridge's own drawing of it. */
+    public static boolean pumpkinPre(Object resolution) {
+        if (!HudParts.wanted()) {
+            return false;
+        }
+        HudParts.size(resolution);
+        return HudParts.pre(HudParts.PUMPKIN, 0, 0, HudParts.width, HudParts.height);
+    }
+
+    /** See {@link #pumpkinPre}. */
+    public static void pumpkinPost() {
+        if (HudParts.wanted()) {
+            HudParts.post(HudParts.PUMPKIN, 0, 0, HudParts.width, HudParts.height);
+        }
+    }
+
+    /**
+     * What a listener's {@link HookSink#blockModel} returns to leave the block out of the chunk
+     * mesh: its model is not drawn at all.
+     */
+    public static final Object NO_BLOCK_MODEL = new Object();
 }

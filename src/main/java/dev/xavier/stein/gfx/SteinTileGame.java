@@ -23,8 +23,6 @@ import net.minecraft.tileentity.TileEntitySkull;
 /**
  * The game classes the retained tile entities tell apart (the exact tile entity classes and their
  * exact renderers); loaded only when retention acts, which is when it logs that it is on.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTileGame {
     private SteinTileGame() {}

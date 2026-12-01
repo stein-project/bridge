@@ -84,7 +84,6 @@ bht	b	(I)Lbmt;	uploadBuffer	dev/xavier/stein/bridge/engine/ChunkArena	static	bho
 # ones are opaque at every mipmap level (SteinOpaqueCutout), then uploads as before.
 bml	a	([[IIIIIZZ)V	uploadMipmap	dev/xavier/stein/gfx/SteinOpaqueCutout	static	bmh.b(Lbni;)V
 bmt	sbRegion	Ljava/lang/Object;	-	-	field
-bmt	sbFirst	I	-	-	field
 bmt	sbCount	I	-	-	field
 # Chunks adjacent to the player marked dirty only because the data arrived (ChunkSync): on the threads,
 # not on the render thread. The marking in the chunk handlers opens the "arrival" mode; the
@@ -98,7 +97,7 @@ bho	b	(Lbht;)Z	buildNear	dev/xavier/stein/bridge/engine/ChunkSync	static	bfr.a(L
 bht	sbArrival	Z	-	-	field
 
 # GlStateManager: the MODELVIEW and TEXTURE stacks are kept in Java (GLMatrix); Stein GFX reads the finished
-# matrices from there, and the fixed-function fallback sends only the finished MODELVIEW to the driver. Every matrix operation of the game goes through
+# matrices from there, and nothing is sent to the driver. Every matrix operation of the game goes through
 # one of these methods — each with a single GL11 call site.
 bfl	n	(I)V	matrixMode	dev/xavier/stein/bridge/engine/GLMatrix
 bfl	D	()V	loadIdentity	dev/xavier/stein/bridge/engine/GLMatrix
@@ -112,14 +111,7 @@ bfl	a	(DDD)V	scaled	dev/xavier/stein/bridge/engine/GLMatrix
 bfl	b	(FFF)V	translate	dev/xavier/stein/bridge/engine/GLMatrix
 bfl	b	(DDD)V	translated	dev/xavier/stein/bridge/engine/GLMatrix
 bfl	a	(Ljava/nio/FloatBuffer;)V	multMatrix	dev/xavier/stein/bridge/engine/GLMatrix
-# Before each use of MODELVIEW by the driver, the pending matrix goes in a glLoadMatrixf.
-# Names from the original jar (LWJGL 2); the renaming to LWJGL 3 still applies.
-org/lwjgl/opengl/GL11	glCallList	(I)V	flush	dev/xavier/stein/bridge/engine/GLMatrix	before
-org/lwjgl/opengl/GL11	glDrawArrays	(III)V	flush	dev/xavier/stein/bridge/engine/GLMatrix	before
-org/lwjgl/opengl/GL11	glBegin	(I)V	flush	dev/xavier/stein/bridge/engine/GLMatrix	before
-org/lwjgl/opengl/GL11	glLight	(IILjava/nio/FloatBuffer;)V	flush	dev/xavier/stein/bridge/engine/GLMatrix	before
-org/lwjgl/opengl/GL11	glTexGen	(IILjava/nio/FloatBuffer;)V	flush	dev/xavier/stein/bridge/engine/GLMatrix	before
-# Display list compilation: nothing is deferred in there.
+# Display list compilation: nothing is kept in Java in there (names from the original jar, LWJGL 2).
 org/lwjgl/opengl/GL11	glNewList	(II)V	beginList	dev/xavier/stein/bridge/engine/GLMatrix	before
 org/lwjgl/opengl/GL11	glEndList	()V	endList	dev/xavier/stein/bridge/engine/GLMatrix	before
 
@@ -506,8 +498,6 @@ org/lwjgl/opengl/GL11	glNormal3f	(FFF)V	glNormal3f	dev/xavier/stein/gfx/SteinLaz
 # restores the earlier ones): the pending draw goes out with the lights from when it was recorded.
 org/lwjgl/opengl/GL11	glLightModel	(ILjava/nio/FloatBuffer;)V	lightsChanged	dev/xavier/stein/gfx/SteinEntityDeferred	after
 org/lwjgl/opengl/GL11	glPopAttrib	()V	lightsChanged	dev/xavier/stein/gfx/SteinEntityDeferred	after
-# Enchanted leather: the glint re-emits only the first draw of each piece (the base), not the leather overlay.
-bbo	a	(Lpk;FFFFFF)V	baseDrawn	dev/xavier/stein/bridge/engine/ArmorGlint	after	bkn.a(Lpr;FFFFFFFI)V
 # New renderer: the round shadow's draw (Render.renderShadow) marked — black texture, light irrelevant, recordable.
 bfx	b	()V	shadowBegin	dev/xavier/stein/gfx/SteinTessCapture	before	biv.c(Lpk;DDDFF)V
 bfx	b	()V	shadowEnd	dev/xavier/stein/gfx/SteinTessCapture	after	biv.c(Lpk;DDDFF)V
@@ -571,8 +561,8 @@ bnj	a	(Lbni;)V	clear	dev/xavier/stein/gfx/SteinTextCache	after
 # does not store (the eye one through the inverse of the modelview from when it was given). The End portal uses it.
 org/lwjgl/opengl/GL11	glTexGen	(IILjava/nio/FloatBuffer;)V	glTexGenfv	dev/xavier/stein/gfx/SteinGlTrack		bfl.a(Lbfl$o;ILjava/nio/FloatBuffer;)V
 
-# New renderer, step 7: the game's fixed-function pipeline goes through gfx/SteinCoreGl (in the usual context it goes to the driver
-# as before; with Stein GFX, in a core context, it does not reach the driver or is tracked in Java).
+# New renderer, step 7: the game's fixed-function calls go through gfx/SteinCoreGl (they do not reach the driver, or are tracked
+# in Java).
 org/lwjgl/opengl/ARBMultitexture	glClientActiveTextureARB	(I)V	glClientActiveTextureARB	dev/xavier/stein/gfx/gl/SteinCoreGl
 org/lwjgl/opengl/ARBMultitexture	glMultiTexCoord2fARB	(IFF)V	glMultiTexCoord2fARB	dev/xavier/stein/gfx/gl/SteinCoreGl
 org/lwjgl/opengl/GL11	glCallList	(I)V	glCallList	dev/xavier/stein/gfx/gl/SteinCoreGl

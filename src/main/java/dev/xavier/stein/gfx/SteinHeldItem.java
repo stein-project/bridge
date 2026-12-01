@@ -15,6 +15,8 @@ import dev.xavier.stein.bridge.engine.Mat4;
 import dev.xavier.stein.bridge.engine.ModelFixes;
 import dev.xavier.stein.bridge.engine.Visuals;
 import dev.xavier.stein.bridge.hooks.GameHooks;
+import dev.xavier.stein.bridge.hooks.ItemLook;
+import dev.xavier.stein.bridge.hooks.ItemLooks;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -59,8 +61,6 @@ import java.util.Map;
  * layer). {@code -Dsteinbridge.gfx.gpuHeldItemCheck=true}: every item that would be ours goes
  * through the game and is compared with the prediction (template and matrix from the pose math);
  * logged every 5 s.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinHeldItem {
 
@@ -183,6 +183,7 @@ public final class SteinHeldItem {
             m = Minecraft.getMinecraft().getItemRenderer().itemRenderer.itemModelMesher;
             mesher = m;
         }
+        ItemLooks.expect(ItemLook.CTX_THIRD_PERSON);
         Object modelObject = GameHooks.itemModel(m, stack);
         if (modelObject == null) {
             return null;
@@ -199,7 +200,7 @@ public final class SteinHeldItem {
         if (!ItemModelCache.plainList(model, stack)) {
             return null;
         }
-        boolean glint = itemStack.hasEffect() && !Visuals.glintSkipped();
+        boolean glint = ItemLooks.hasEffect(itemStack) && !Visuals.glintSkipped();
         int ctx =
                 (SteinGameState.texture2D(1) ? 1 : 0)
                         | (SteinGameState.fog() ? 2 : 0)

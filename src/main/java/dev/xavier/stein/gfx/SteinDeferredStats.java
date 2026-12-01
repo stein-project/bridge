@@ -18,8 +18,6 @@ import dev.xavier.stein.bridge.core.Log;
 /**
  * Counters and the periodic report of {@link SteinEntityDeferred} ({@code
  * -Dsteinbridge.gfx.deferredStats=true}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredStats {
 
@@ -34,7 +32,6 @@ final class SteinDeferredStats {
     static long draws;
     static long flushes;
     static long rejected;
-    static long lostGlint;
     static long dynDraws;
     static long dynVerts;
     static long dynRejected;
@@ -69,8 +66,7 @@ final class SteinDeferredStats {
                         + " models immediate, "
                         + groups.size()
                         + " groups, texture copies "
-                        + SteinTextureArrays.takeCopies()
-                        + (lostGlint > 0 ? ", glint lost " + lostGlint : ""));
+                        + SteinTextureArrays.takeCopies());
         if (dynamicReady) {
             Log.info(
                     "gfx",
@@ -92,7 +88,6 @@ final class SteinDeferredStats {
         draws = 0;
         flushes = 0;
         rejected = 0;
-        lostGlint = 0;
         frames = 0;
     }
 }

@@ -15,8 +15,6 @@ import org.lwjgl.system.MemoryUtil;
 /**
  * The template of each kind of direct label (standing, sneaking): the group keys of each pass and
  * the matrix-less record, learned from the first name of the kind drawn by the game's own path.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelTemplates {
 
@@ -37,14 +35,30 @@ final class SteinLabelTemplates {
         final long record = MemoryUtil.nmemAlloc(SteinEntityDeferred.RECORD_BYTES);
     }
 
-    static final Template[] templates = {new Template(), new Template()};
+    /**
+     * Two per style slot ({@link NameStyle#selected}): standing and sneaking. Labels of entities
+     * with different styles alternate in the same drain, so each style keeps its own.
+     */
+    private static final Template[] templates = new Template[NameStyle.SLOTS * 2];
+
+    static {
+        for (int i = 0; i < templates.length; i++) {
+            templates[i] = new Template();
+        }
+    }
 
     private SteinLabelTemplates() {}
 
+    /** The template of kind {@code kind} for the selected style. */
+    static Template of(int kind) {
+        return templates[NameStyle.selected() * 2 + kind];
+    }
+
     /** The templates are valid again only after a name goes through the game and teaches them. */
     static void invalidate() {
-        templates[SteinNameLabels.LABEL].valid = false;
-        templates[SteinNameLabels.SNEAK].valid = false;
+        for (Template t : templates) {
+            t.valid = false;
+        }
     }
 
     /**
@@ -111,7 +125,7 @@ final class SteinLabelTemplates {
         if (phase != passes || kind == SteinNameLabels.LABEL && base[0] == base[1]) {
             return;
         }
-        Template t = templates[kind];
+        Template t = of(kind);
         t.style = NameStyle.version();
         t.bgKey = bg;
         t.textBase[0] = base[0];

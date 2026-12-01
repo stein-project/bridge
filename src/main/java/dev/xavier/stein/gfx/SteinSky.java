@@ -25,8 +25,6 @@ import java.util.Map;
  * void below the horizon) are registered in the recording's fixed geometry when the game fills them
  * ({@link #stars}, {@link #sky}, {@link #sky2}), one range per role; at draw time ({@link #draw})
  * they become an instance with the current matrix, with no per-frame conversion.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinSky {
 

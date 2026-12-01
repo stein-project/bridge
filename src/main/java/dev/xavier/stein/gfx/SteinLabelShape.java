@@ -25,8 +25,6 @@ import org.lwjgl.system.MemoryUtil;
  * order of the game's quad, (left, top), (left, bottom), (right, bottom), (right, top).
  *
  * <p>Results in static arrays: one label at a time, on the game thread.
- *
- * <p>Pipeline: both (the game path also runs on the fixed-function pipeline).
  */
 final class SteinLabelShape {
 

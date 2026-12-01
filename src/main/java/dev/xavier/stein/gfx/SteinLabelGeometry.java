@@ -26,8 +26,6 @@ import net.minecraft.util.EnumChatFormatting;
  * one place for the expressions that the direct label ({@link SteinNameLabels}, {@link
  * SteinLabelEmit}) and the game path ({@link SteinLabelTail}) must compute to the same floats. With
  * the game's look they are the game's own expressions, unchanged.
- *
- * <p>Pipeline: both (the styled game path also runs on the fixed-function pipeline).
  */
 final class SteinLabelGeometry {
 

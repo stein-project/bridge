@@ -93,7 +93,7 @@ import java.util.TreeMap;
  * the shaders ({@code .res}). The slot of each sampler and block comes from the description by
  * name, as in OpenGL; here the name leads to the shader's binding.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkPipeline extends SteinPipeline {
     private static final int PUSH_DESCRIPTOR_LAYOUT_FLAG =

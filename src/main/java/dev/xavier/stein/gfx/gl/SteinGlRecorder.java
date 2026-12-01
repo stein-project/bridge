@@ -22,8 +22,6 @@ import dev.xavier.stein.gfx.SteinTexture;
  * delete also goes into the list), and {@link SteinGlCommands} executes them at replay. The errors
  * the immediate pass would give (binding out of range, draw with compute bound, indexed without an
  * index, a resource the device does not have) come out here, at recording, as they would there.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlRecorder extends SteinCommands {
 

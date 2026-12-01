@@ -659,9 +659,8 @@ final class VideoModel implements VideoSettings.Source {
     // ---- building blocks ----
 
     /**
-     * What a switch shows: off where it cannot act (an option of Stein GFX on the fixed-function
-     * fallback, HDR without a screen for it), while the saved choice stays as it is for when it
-     * can.
+     * What a switch shows: off where it cannot act (an image effect that failed to start, HDR
+     * without a screen for it), while the saved choice stays as it is for when it can.
      */
     private static BooleanSupplier shown(BooleanSupplier value, BooleanSupplier can) {
         return () -> value.getAsBoolean() && can.getAsBoolean();

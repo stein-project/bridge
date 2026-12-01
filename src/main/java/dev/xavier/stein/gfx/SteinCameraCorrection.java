@@ -18,8 +18,6 @@ import java.util.Arrays;
  * The 3x4 correction that takes matrices recorded with one camera to the current camera, so a
  * retained tile entity can be re-emitted without running its renderer; one computation per pass is
  * cached.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinCameraCorrection {
     private SteinCameraCorrection() {}

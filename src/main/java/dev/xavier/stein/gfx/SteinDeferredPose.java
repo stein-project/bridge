@@ -23,8 +23,6 @@ import java.util.Arrays;
  * API of {@link SteinEntityDeferred} for the player pose ({@link SteinPlayerPose}, {@link
  * SteinPoseGpu}): reserving instances, commands written by the GPU, and the part and held-item
  * commands.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredPose {
 

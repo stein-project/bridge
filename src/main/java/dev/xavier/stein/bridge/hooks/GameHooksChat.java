@@ -56,6 +56,13 @@ final class GameHooksChat {
             }
         }
         ((GuiScreen) screen).keyTyped(c, key);
+        if (HookWanted.screenPost && GameHooks.SINK != null) {
+            try {
+                GameHooks.SINK.guiKeyPost(screen, c, key);
+            } catch (Throwable e) {
+                GameHooks.fail("guiKeyPost", e);
+            }
+        }
     }
 
     /** In place of handleComponentClick(component) in GuiChat.mouseClicked. */

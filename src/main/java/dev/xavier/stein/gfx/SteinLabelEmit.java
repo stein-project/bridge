@@ -19,8 +19,6 @@ import net.minecraft.client.renderer.entity.RenderManager;
 /**
  * Writes the direct label: the record (template + matrix and lightmap) and the commands of the
  * background and the passes — or, in the check, only describes them.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelEmit {
 

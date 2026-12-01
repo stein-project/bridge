@@ -53,8 +53,6 @@ import java.nio.LongBuffer;
  * waiting, only for frames whose last timestamp is already available; a query of that frame not yet
  * available reads as 0 (an impossible result, counted). Ticks become nanoseconds with the GPU's
  * timestampPeriod, masked to the queue's valid bits.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinVkGpuTiming {
 

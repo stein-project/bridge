@@ -32,8 +32,6 @@ import java.util.Map;
  * <p>Reading as in {@link SteinGlGpuTiming}: ring, complete frames, never waits. Every 5 s, the 30
  * labels that cost the most (us per frame and how many per frame), and the total measured. Made to
  * find the ~130 us hole before the terrain's translucent pass.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlOpTiming {
 

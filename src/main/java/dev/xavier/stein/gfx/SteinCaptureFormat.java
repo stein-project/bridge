@@ -20,8 +20,6 @@ import java.util.Map;
 /**
  * What is read from a game VertexFormat (offsets, -1 = absent, and the format bits), cached per
  * format object, for the Tessellator capture.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinCaptureFormat {
     private SteinCaptureFormat() {}

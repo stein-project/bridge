@@ -47,9 +47,6 @@ import java.util.Properties;
  * <p>The picture is a grid of three by two squares — the bottom, the top and the south in the first
  * row, the west, the north and the east in the second — each laid on its side of the box the way
  * the bottom is laid on the floor, and the box turned to put it there.
- *
- * <p>Pipeline: both — the layers are drawn through the Tessellator and the GlStateManager, which
- * both pipelines take.
  */
 public final class CustomSky {
 

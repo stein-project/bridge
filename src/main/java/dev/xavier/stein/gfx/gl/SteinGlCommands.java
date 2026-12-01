@@ -71,8 +71,6 @@ import java.util.Arrays;
  * and storage points already bound in {@link SteinGlBindPoints}, the opening and closing times in
  * {@link SteinGlPassTiming}. It is one cohesive class: the pass state is read by those helpers and
  * by {@link SteinGlPassCheck}, so it stays in one place.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlCommands extends SteinCommands {
 

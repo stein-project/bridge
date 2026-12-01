@@ -35,7 +35,7 @@ import java.nio.ByteBuffer;
  * the game's name, binding it binds the current backing with its sampler, and {@link #destroy()}
  * does nothing — only the game's glDeleteTextures releases it.
  *
- * <p>Pipeline: Stein GFX only (the game's textures in the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 public final class SteinGameTexture extends SteinTexture {
 

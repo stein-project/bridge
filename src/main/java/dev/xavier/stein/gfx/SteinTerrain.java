@@ -54,11 +54,8 @@ import java.util.Map;
  * </ul>
  *
  * <p>Without indirect drawing (4.1, Mac) one indexed draw per chunk goes out, with the origin
- * through the base instance. Without Stein GFX (no core context, or {@code
- * -Dsteinbridge.gfx=false}) it does not start and ChunkArena's region terrain takes over. With this
- * on, Lens effects on the terrain do not run (Lens is redone on top of the API later).
- *
- * <p>Pipeline: Stein GFX only.
+ * through the base instance. With this on, Lens effects on the terrain do not run (Lens is redone
+ * on top of the API later).
  */
 public final class SteinTerrain {
 
@@ -132,9 +129,6 @@ public final class SteinTerrain {
             return ready;
         }
         initDone = true;
-        if (!SteinGfxOptions.ENABLED) {
-            return false;
-        }
         SteinDevice dev = SteinDevice.get();
         indirect = dev.caps().multiDrawIndirect && !SteinGfxOptions.TERRAIN_DIRECT_DRAWS;
         origins =

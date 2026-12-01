@@ -16,8 +16,6 @@ import java.util.Arrays;
  * The recorded frame's command list ({@link SteinGlFrame}): the arguments of the commands in three
  * parallel arrays (ints, longs, objects), in the order they were recorded, plus the arena with the
  * data of the uploads. {@link SteinGlReplay} reads them back in the same order.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlOpList {
 

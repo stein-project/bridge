@@ -50,7 +50,7 @@ import java.nio.ByteBuffer;
  * which wait for the GPU. Recorded into the device's command buffer, outside any pass, in the order
  * they are asked for.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 final class SteinVkTransfers {
 

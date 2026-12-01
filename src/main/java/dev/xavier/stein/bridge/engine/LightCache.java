@@ -9,7 +9,6 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.gfx.SteinGfxOptions;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.util.BlockPos;
@@ -37,8 +36,6 @@ import java.lang.invoke.VarHandle;
  * <p>{@code -Dsteinbridge.opt.vanillaLight=true}: the game's computation on every frame. {@code
  * -Dsteinbridge.opt.checkLight=true}: uses the stored value and checks it against the game's
  * computation.
- *
- * <p>Pipeline: both — the entity brightness shortcut runs only in Stein GFX; the rest is shared.
  */
 public final class LightCache {
 
@@ -196,7 +193,7 @@ public final class LightCache {
      */
     public static float entityBrightness(Object entity, float partialTicks) {
         Entity e = (Entity) entity;
-        if (VANILLA || !SteinGfxOptions.ENABLED || !plain(entity.getClass())) {
+        if (VANILLA || !plain(entity.getClass())) {
             return e.getBrightness(partialTicks);
         }
         World world = e.worldObj;

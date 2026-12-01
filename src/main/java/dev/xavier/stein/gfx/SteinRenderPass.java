@@ -12,8 +12,6 @@ package dev.xavier.stein.gfx;
  * A render pass: the target, what to do with what was already in it at the start ({@link Load}) and
  * the area. Every draw in the API happens inside one (the {@link SteinCommands} that {@link
  * SteinDevice#beginPass} returns).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinRenderPass {
 

@@ -15,7 +15,7 @@ import org.lwjgl.vulkan.VkCommandBuffer;
  * draw re-emits only what changed. It lives as long as one command buffer: a new one starts with
  * nothing known.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkDynamic {
 

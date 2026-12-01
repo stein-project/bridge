@@ -33,8 +33,6 @@ import java.util.Set;
  * are summed by name; the other ones repeated in the same frame get a number in order: "terrain",
  * "terrain#2"... (one per layer). An impossible result (zero, end before start, more than 1 s)
  * stays out of the average and is counted.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGpuPassTiming {
 

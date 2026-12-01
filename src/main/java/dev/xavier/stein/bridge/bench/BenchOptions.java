@@ -89,11 +89,10 @@ public final class BenchOptions {
     public static final boolean GPU = Opt.flag("steinbridge.bench.gpu", true);
 
     /**
-     * {@code -Dsteinbridge.bench.modes=auto|current|vulkan,opengl,fixed}: the graphics modes to
-     * run, one run each, the game reopening itself between them and joining the reports at the end:
-     * {@code auto}, every mode this machine has (Stein GFX on Vulkan and on OpenGL, the
-     * fixed-function pipeline); {@code current}, only the mode the game started in; or a list
-     * (default: auto).
+     * {@code -Dsteinbridge.bench.modes=auto|current|vulkan,opengl}: the graphics modes to run, one
+     * run each, the game reopening itself between them and joining the reports at the end: {@code
+     * auto}, every mode this machine has (Stein GFX on Vulkan and on OpenGL); {@code current}, only
+     * the mode the game started in; or a list (default: auto).
      */
     public static final String MODES = Opt.text("steinbridge.bench.modes", "auto");
 

@@ -117,19 +117,6 @@ public final class EngineOptions {
     static final boolean VANILLA_CHUNK_HASH = Opt.flag("steinbridge.opt.vanillaChunkHash");
 
     /**
-     * {@code -Dsteinbridge.opt.vanillaChunkArena=true}: one buffer per chunk, as in the game,
-     * instead of terrain per region; only matters without Stein GFX (default: regions).
-     */
-    static final boolean VANILLA_CHUNK_ARENA = Opt.flag("steinbridge.opt.vanillaChunkArena");
-
-    /**
-     * {@code -Dsteinbridge.opt.arenaPointers=true}: redoes the buffer bind and the 4 pointers on
-     * each terrain run instead of using the region's VAO; only matters without Stein GFX (default:
-     * the VAO).
-     */
-    static final boolean ARENA_POINTERS = Opt.flag("steinbridge.opt.arenaPointers");
-
-    /**
      * {@code -Dsteinbridge.opt.vanillaInfoFilter=true}: loops over the whole render-info list
      * instead of the filtered copy (default: filtered copy).
      */
@@ -230,12 +217,6 @@ public final class EngineOptions {
     static final boolean VANILLA_ARMOR_GLINT = Opt.flag("steinbridge.opt.vanillaArmorGlint");
 
     /**
-     * {@code -Dsteinbridge.gfx.debugGlint=true}: prints the armor glint replay diagnostic (default:
-     * off).
-     */
-    static final boolean DEBUG_GLINT = Opt.flag("steinbridge.gfx.debugGlint");
-
-    /**
      * {@code -Dsteinbridge.opt.vanillaArmorTexture=true}: computes the armor texture on every
      * piece, as the game does (default: cached).
      */
@@ -313,25 +294,6 @@ public final class EngineOptions {
     // ---- matrices / text / models ----
 
     /**
-     * {@code -Dsteinbridge.opt.vanillaMatrix=true}: every matrix operation straight to the driver,
-     * as in 1.8.9; only in the fixed-function fallback (default: matrices kept in Java).
-     */
-    static final boolean VANILLA_MATRIX = Opt.flag("steinbridge.opt.vanillaMatrix");
-
-    /**
-     * {@code -Dsteinbridge.opt.checkMatrix=true}: everything straight to the driver and the Java
-     * stacks in parallel, compared every 64 draws; only in the fixed-function fallback (default:
-     * off).
-     */
-    static final boolean CHECK_MATRIX = Opt.flag("steinbridge.opt.checkMatrix");
-
-    /**
-     * {@code -Dsteinbridge.opt.vanillaTextureMatrix=true}: TEXTURE straight to the driver, only
-     * MODELVIEW in Java; only in the fixed-function fallback (default: both in Java).
-     */
-    static final boolean VANILLA_TEXTURE_MATRIX = Opt.flag("steinbridge.opt.vanillaTextureMatrix");
-
-    /**
      * {@code -Dsteinbridge.opt.vanillaClouds=true}: rebuilds the clouds every frame, as in 1.8.9
      * (default: Stein's cache).
      */
@@ -403,13 +365,6 @@ public final class EngineOptions {
      * ItemEdges).
      */
     static final boolean VANILLA_ITEM_EDGES = Opt.flag("steinbridge.opt.vanillaItemEdges");
-
-    /**
-     * {@code -Dsteinbridge.opt.vanillaModelBatch=true}: draws each model part with its own
-     * glLoadMatrixf + glCallList in the fixed-function fallback (default: batched from a persistent
-     * buffer).
-     */
-    static final boolean VANILLA_MODEL_BATCH = Opt.flag("steinbridge.opt.vanillaModelBatch");
 
     /**
      * {@code -Dsteinbridge.opt.vanillaItemTint=true}: a tinted item always takes the original path

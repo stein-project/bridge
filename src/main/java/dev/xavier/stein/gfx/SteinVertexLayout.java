@@ -16,8 +16,6 @@ import java.util.Objects;
  * How vertices reach the shader: the bindings (each one a buffer, with its stride and whether it
  * advances per vertex or per instance) and the attributes (shader location, binding, format,
  * offset). Immutable; part of the pipeline key.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinVertexLayout {
 

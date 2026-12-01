@@ -10,14 +10,10 @@ package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
 import dev.xavier.stein.gfx.SteinGameState;
-import dev.xavier.stein.gfx.SteinGfxOptions;
-import dev.xavier.stein.gfx.SteinLazyGl;
 import dev.xavier.stein.gfx.SteinTessCapture;
 import dev.xavier.stein.gfx.SteinTextCache;
 import dev.xavier.stein.gfx.SteinTextureArrays;
 import dev.xavier.stein.gfx.gl.SteinCoreGl;
-import dev.xavier.stein.gfx.gl.SteinGlAudit;
-import dev.xavier.stein.gfx.gl.SteinGlFrame;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -30,8 +26,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Batched text: a text's characters go into a buffer and are drawn with a single glDrawArrays,
- * instead of one glBegin/glEnd block per character.
+ * Batched text: a text's characters go into a buffer and are drawn at once, instead of one
+ * glBegin/glEnd block per character.
  *
  * <p>1.8.9's FontRenderer draws each character in immediate mode: glBegin(TRIANGLE_STRIP), 4 x
  * (glTexCoord2f, glVertex3f), glEnd — ten calls per letter. With 400 nametags (each drawn twice),
@@ -45,8 +41,7 @@ import java.nio.ByteOrder;
  *
  * <p>{@code -Dsteinbridge.opt.vanillaFont=true}: immediate mode, as in 1.8.9.
  *
- * <p>Pipeline: both — the fixed pipeline draws each batch with one glDrawArrays; Stein GFX feeds
- * the batches to its text cache and recorded passes.
+ * <p>Stein GFX feeds the batches to its text cache and recorded passes.
  */
 public final class FontBatch {
 
@@ -99,7 +94,6 @@ public final class FontBatch {
             }
             flush();
             immediate = true;
-            GLMatrix.flush();
             SteinCoreGl.glBegin(mode);
             return;
         }
@@ -257,53 +251,9 @@ public final class FontBatch {
             count = 0;
             return;
         }
-        if (SteinGfxOptions.VULKAN) {
-            // no direct draw without OpenGL: what the capture refused does not show up (as in the
-            // core context, where it would not either)
-            SteinTessCapture.droppedDirect("font batch");
-            count = 0;
-            return;
-        }
-        // the recorded frame goes before binding arrays and state: the replay changes those
-        // bindings
-        SteinGlFrame.sync("direct draw of the font batch");
-        // Client arrays here must not see the VBO/arrays of the parts batch.
-        ModelBatch.restore();
-        GLMatrix.flush();
-        SteinCoreGl.glEnableClientState(GL11.GL_VERTEX_ARRAY);
-        SteinCoreGl.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
-        GL11.nglVertexPointer(3, GL11.GL_FLOAT, STRIDE, ADDR);
-        GL11.nglTexCoordPointer(2, GL11.GL_FLOAT, STRIDE, ADDR + 12);
-        if (boundLocation == OWN) {
-            // The other font is smoothed: the edge of each letter is the coverage in alpha, and
-            // without blending it comes out hard (only the game's alpha test, all or nothing). The
-            // HUD arrives here with blending off. Turn it on for this batch and restore it as it
-            // was.
-            // The driver must have the game's state before the read.
-            SteinLazyGl.sync();
-            boolean was = GL11.glIsEnabled(GL11.GL_BLEND);
-            if (!was) {
-                GlStateManager.enableBlend();
-            }
-            GlStateManager.tryBlendFuncSeparate(
-                    GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-            SteinLazyGl.sync();
-            if (SteinGlAudit.ON) {
-                SteinGlAudit.draw("drawArrays");
-            }
-            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, count);
-            if (!was) {
-                GlStateManager.disableBlend();
-            }
-        } else {
-            SteinLazyGl.sync();
-            if (SteinGlAudit.ON) {
-                SteinGlAudit.draw("drawArrays");
-            }
-            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, count);
-        }
-        SteinCoreGl.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
-        SteinCoreGl.glDisableClientState(GL11.GL_VERTEX_ARRAY);
+        // no direct draw: what the capture refused does not show up (Stein GFX has no
+        // fixed-function draw to send it to)
+        SteinTessCapture.droppedDirect("font batch");
         count = 0;
     }
 

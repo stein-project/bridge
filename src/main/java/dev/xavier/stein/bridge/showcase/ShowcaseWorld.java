@@ -40,8 +40,6 @@ import java.util.List;
  * own chunk-building threads, which 1.8.9 has no way to stop. The scene sits {@link #OFFSET} blocks
  * away from the origin, so its chunks never share a position with the real world's (the chunk
  * fade-in remembers chunks by position).
- *
- * <p>Pipeline: both.
  */
 final class ShowcaseWorld {
 

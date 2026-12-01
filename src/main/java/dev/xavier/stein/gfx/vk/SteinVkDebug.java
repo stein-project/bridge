@@ -21,7 +21,7 @@ import java.util.Arrays;
  * The Vulkan backend's draw log ({@code -Dsteinbridge.gfx.vkDebugDrawsAtSec}): the first frame
  * presented after that many seconds, once, one line per draw.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend, diagnostics).
+ * <p>Vulkan backend only.
  */
 final class SteinVkDebug {
 

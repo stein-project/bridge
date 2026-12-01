@@ -17,8 +17,6 @@ package dev.xavier.stein.gfx;
  * <p>Indirect drawing: the buffer holds 16-byte commands {@code (count, instanceCount, first,
  * baseInstance)} for {@link #drawIndirect}, or 20-byte commands {@code (count, instanceCount,
  * firstIndex, baseVertex, baseInstance)} for {@link #drawIndexedIndirect}.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinCommands {
 

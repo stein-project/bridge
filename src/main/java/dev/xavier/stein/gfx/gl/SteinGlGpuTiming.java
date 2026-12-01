@@ -33,8 +33,6 @@ import java.util.Set;
  * GL_QUERY_RESULT_NO_WAIT}, which leaves the value untouched instead of waiting when a query is not
  * there yet: such a timestamp reads as 0 (an impossible result, counted) and the CPU can never
  * stall on it, even if a driver completes queries out of order.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlGpuTiming {
 

@@ -33,7 +33,7 @@ import java.util.List;
  * <p>The queued blocks read the heap copy of the recorded instances ({@code SteinTileEntry#data}),
  * never its native blob, which a re-recording of the same tile may free before the flush.
  *
- * <p>Pipeline: Stein GFX only (Vulkan).
+ * <p>Vulkan backend only.
  */
 final class SteinParallelWrites {
 

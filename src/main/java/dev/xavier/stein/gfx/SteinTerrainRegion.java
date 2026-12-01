@@ -21,8 +21,6 @@ import java.util.TreeMap;
  * A vertex buffer of the terrain and the free-list allocator over it: where the chunks' geometry
  * lives. It grows by copying on the GPU; ranges are returned (coalesced) after the GPU is done with
  * them.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTerrainRegion {
     /**

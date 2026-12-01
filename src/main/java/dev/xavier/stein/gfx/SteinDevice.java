@@ -22,8 +22,6 @@ import java.nio.ByteBuffer;
  * buffers and textures, sampler separate from texture, drawing only inside a pass ({@link
  * SteinRenderPass}), and declared synchronization ({@link SteinFence}). Everything on the game
  * thread (the graphics context's).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinDevice {
 

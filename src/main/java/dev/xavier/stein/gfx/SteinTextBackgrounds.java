@@ -21,8 +21,6 @@ import java.util.Arrays;
  * background as the key (the game's quad: 6 vertices, 192 bytes; a styled one, {@link
  * SteinLabelShape}, up to {@value #MAX_VERTS}), the resident run as the value. A background is
  * uploaded on its second use.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTextBackgrounds {
 
@@ -69,10 +67,11 @@ final class SteinTextBackgrounds {
     private static final SteinTextGpu.Alloc[] sizeRun = new SteinTextGpu.Alloc[SIZE_SLOTS];
 
     /**
-     * The {@link NameStyle} version the sizes were remembered for: a new style changes the shape
-     * and color behind the same size, so it starts a new epoch.
+     * The {@link NameStyle} version each size was remembered for: a style changes the shape and
+     * color behind the same size. Kept per entry (and mixed into the slot) so labels of different
+     * styles in the same frame do not evict each other.
      */
-    private static int styleVersion = NameStyle.version();
+    private static final int[] sizeStyle = new int[SIZE_SLOTS];
 
     private SteinTextBackgrounds() {}
 
@@ -89,18 +88,16 @@ final class SteinTextBackgrounds {
      * game path, which uploads it).
      */
     static SteinTextGpu.Alloc labelBackground(int j, int top, int bottom) {
-        if (styleVersion != NameStyle.version()) {
-            styleVersion = NameStyle.version();
-            epoch++;
-        }
         if (!BY_SIZE) {
             return quadBackground(j, top, bottom);
         }
-        int s = (j * 0x9E3779B9 + top * 31 + bottom) >>> 23 & SIZE_SLOTS - 1;
+        int style = NameStyle.version();
+        int s = (j * 0x9E3779B9 + top * 31 + bottom + style * 0x632BE5AB) >>> 23 & SIZE_SLOTS - 1;
         SteinTextGpu.Alloc a = sizeRun[s];
         if (a != null
                 && a.valid
                 && sizeEpoch[s] == epoch
+                && sizeStyle[s] == style
                 && sizeJ[s] == j
                 && sizeTop[s] == top
                 && sizeBottom[s] == bottom) {
@@ -120,6 +117,7 @@ final class SteinTextBackgrounds {
             sizeTop[s] = top;
             sizeBottom[s] = bottom;
             sizeEpoch[s] = epoch;
+            sizeStyle[s] = style;
         }
         return a;
     }

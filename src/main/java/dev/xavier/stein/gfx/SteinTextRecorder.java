@@ -23,8 +23,6 @@ import java.util.Arrays;
  * FontRenderer assembles a text with {@link FontBatch#textRecording} on, each {@link FontBatch}
  * batch arrives in {@link #segment} (vertices already in the {@link SteinTessCapture} format,
  * texture and color), and anything that did not go through the batch marks the recording as bad.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTextRecorder {
 

@@ -55,8 +55,6 @@ import java.util.Arrays;
  *
  * <p>Only acts inside the deferred pass (Stein GFX, the default); {@code
  * -Dsteinbridge.gfx.textCache=false} turns off just this.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinTextCache {
 

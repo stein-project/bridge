@@ -11,7 +11,6 @@ package dev.xavier.stein.gfx;
 import dev.xavier.stein.bridge.core.Log;
 import dev.xavier.stein.bridge.engine.FontBatch;
 import dev.xavier.stein.bridge.engine.GLMatrix;
-import dev.xavier.stein.gfx.gl.SteinCoreGl;
 import dev.xavier.stein.gfx.gl.SteinGlAudit;
 
 import net.minecraft.client.renderer.GlStateManager;
@@ -50,9 +49,6 @@ import java.nio.ByteBuffer;
  * <p>Item models already come as display lists (ItemModelCache): when the list is recorded, the
  * vertices going into it are converted once into a fixed buffer on the GPU, and each call of the
  * list becomes just an instance pointing there — like the model parts.
- *
- * <p>Pipeline: both — the fixed pipeline draws the Tessellator as the game does; Stein GFX captures
- * it as data.
  */
 public final class SteinTessCapture {
 
@@ -73,18 +69,18 @@ public final class SteinTessCapture {
     /** Warnings about immediate draws in the core (nothing is output). */
     private static int coreWarned;
 
-    /** Warnings about direct draws dropped with Vulkan. */
+    /** Warnings about direct draws dropped. */
     private static int droppedWarned;
 
     /**
-     * Vulkan: a direct draw the capture refused (the font batch outside a recorded pass), dropped
-     * because there is no OpenGL to draw it — as in the core, it does not show up. Logged like the
-     * core's immediate draws, with where it came from.
+     * A direct draw the capture refused (the font batch outside a recorded pass), dropped because
+     * Stein GFX has no fixed-function draw for it: it does not show up. Logged like the immediate
+     * draws, with where it came from.
      */
     public static void droppedDirect(String what) {
         if (droppedWarned++ < 8) {
             StackTraceElement[] st = new Throwable().getStackTrace();
-            StringBuilder b = new StringBuilder("vulkan: direct draw dropped (" + what + ")");
+            StringBuilder b = new StringBuilder("direct draw dropped (" + what + ")");
             for (int i = 1; i < Math.min(8, st.length); i++) {
                 b.append("\n[gfx]     ").append(st[i]);
             }
@@ -104,22 +100,12 @@ public final class SteinTessCapture {
         wr.reset();
     }
 
-    /** In the core context the Tessellator only finishes and clears; otherwise the game draws. */
-    private static void drawOrDiscard(Object tess) {
-        if (SteinCoreGl.CORE) {
-            discard(tess);
-        } else {
-            ((Tessellator) tess).draw();
-        }
-    }
-
     /** In place of Tessellator.draw. */
     public static void draw(Object tess) {
         if (SteinStaticGeometry.recordList == 0 && !SteinEntityDeferred.capturingDynamic()) {
             if (GLMatrix.compiling()) {
-                // into a display list (does not go to the screen): in the core it only finishes and
-                // clears; in the regular context it goes to the list
-                drawOrDiscard(tess);
+                // into a display list (does not go to the screen): it only finishes and clears
+                discard(tess);
                 return;
             }
             // Outside the pass (F3, loading screens, panorama): a one-draw pass for this draw only.
@@ -139,7 +125,7 @@ public final class SteinTessCapture {
         }
         if (SteinStaticGeometry.recordList != 0) {
             SteinStaticGeometry.record(tess);
-            drawOrDiscard(tess);
+            discard(tess);
             return;
         }
         if (FontBatch.textRecording) {
@@ -148,15 +134,15 @@ public final class SteinTessCapture {
             SteinTextCache.markBad();
         }
         if (GLMatrix.compiling()) {
-            // game display list (model part): goes to the list, as always
-            drawOrDiscard(tess);
+            // game display list (model part): its geometry is already captured
+            discard(tess);
             return;
         }
         if (!capture(tess)) {
             if (SteinGlAudit.ON) {
                 SteinGlAudit.why = "refused: " + refused;
             }
-            if (SteinCoreGl.CORE && coreWarned++ < 8) {
+            if (coreWarned++ < 8) {
                 StackTraceElement[] st = new Throwable().getStackTrace();
                 StringBuilder b = new StringBuilder("core: immediate draw (does not show up)");
                 for (int i = 1; i < Math.min(8, st.length); i++) {

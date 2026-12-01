@@ -8,6 +8,8 @@
 
 package dev.xavier.stein.bridge.engine;
 
+import dev.xavier.stein.bridge.hooks.GameHooks;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.network.INetHandler;
@@ -185,6 +187,7 @@ public final class ChunkPrepare {
                 || p.sky != hasSky()) {
             chunk.fillChunk(data, mask, full);
             ChunkKeep.filled(chunk, full);
+            GameHooks.chunkFilled(chunk);
             return;
         }
         for (int i = 0; i < SECTIONS; i++) {
@@ -203,5 +206,6 @@ public final class ChunkPrepare {
         for (TileEntity te : chunk.chunkTileEntityMap.values()) {
             te.updateContainingBlockInfo();
         }
+        GameHooks.chunkFilled(chunk);
     }
 }

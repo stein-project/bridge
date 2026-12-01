@@ -10,7 +10,8 @@ package dev.xavier.stein.bridge.launch;
 
 /**
  * Game entry point into SteinBridge: checks the Java version before loading anything from the game
- * or from SteinBridge.
+ * or from SteinBridge, then starts the game, through the Stein Loader's class loader when the
+ * Loader is installed (it applies the mods' mixins before the game's classes load).
  *
  * <p>Deliberately compiled with {@code --release 8} (the rest of SteinBridge is Java 25): when
  * opened by a launcher or profile with an old Java, this class still loads and explains what is
@@ -39,23 +40,69 @@ public final class Main {
             refuse(feature);
             return;
         }
+        // With the Stein Loader on the class path, the game runs in the Loader's class loader,
+        // which
+        // applies the mods' mixins (D8); the Bridge alone runs the game in this one.
+        Class<?> launch = loaderLaunch();
+        ClassLoader game = Main.class.getClassLoader();
+        if (launch != null) {
+            try {
+                game =
+                        (ClassLoader)
+                                launch.getMethod("classLoader", String[].class)
+                                        .invoke(null, (Object) args);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                System.err.println(
+                        "[steinbridge] the Loader's launch failed, starting without it: " + e);
+                launch = null;
+            }
+        }
+        Thread.currentThread().setContextClassLoader(game);
         // Before the game's first log line: no ${...} lookups from what the server sends.
         // The session log first: the copy of the output has to be in place before the game's log
         // system takes System.out for its console.
         try {
-            Class.forName("dev.xavier.stein.bridge.core.SessionLog")
+            Class.forName("dev.xavier.stein.bridge.core.SessionLog", true, game)
                     .getMethod("start", String[].class)
                     .invoke(null, (Object) args);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             System.err.println("[log] the session log is off: " + e);
         }
-        Class.forName("dev.xavier.stein.bridge.core.LogLookups").getMethod("install").invoke(null);
-        Class<?> game = Class.forName("net.minecraft.client.main.Main");
-        java.lang.reflect.Method main = game.getMethod("main", String[].class);
+        Class.forName("dev.xavier.stein.bridge.core.LogLookups", true, game)
+                .getMethod("install")
+                .invoke(null);
+        if (launch != null) {
+            // The mods and their mixins, before the first game class loads. Whatever fails there,
+            // the game still starts (without the mods' mixins).
+            try {
+                launch.getMethod("beforeGame", String[].class).invoke(null, (Object) args);
+            } catch (Throwable e) {
+                Throwable cause =
+                        e instanceof java.lang.reflect.InvocationTargetException
+                                        && e.getCause() != null
+                                ? e.getCause()
+                                : e;
+                System.err.println(
+                        "[steinbridge] the mods' launch failed, starting without their mixins: "
+                                + cause);
+                cause.printStackTrace();
+            }
+        }
+        Class<?> mc = Class.forName("net.minecraft.client.main.Main", true, game);
+        java.lang.reflect.Method main = mc.getMethod("main", String[].class);
         try {
             main.invoke(null, (Object) args);
         } catch (java.lang.reflect.InvocationTargetException e) {
             throw e.getCause();
+        }
+    }
+
+    /** The Stein Loader's launch, when the Loader is on the class path; otherwise null. */
+    private static Class<?> loaderLaunch() {
+        try {
+            return Class.forName("dev.xavier.stein.loader.launch.Launch");
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
         }
     }
 

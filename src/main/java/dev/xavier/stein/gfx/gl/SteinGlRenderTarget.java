@@ -24,8 +24,6 @@ import java.util.Arrays;
 /**
  * OpenGL render target: a framebuffer with our textures, or the framebuffer the game is drawing to
  * ({@link #game()}, which is not ours and is never deleted from here).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlRenderTarget extends SteinRenderTarget {
 

@@ -20,7 +20,7 @@ import java.util.ArrayDeque;
  * current chunk; a full chunk is only reused once the GPU has finished the last submission that
  * read from it. An upload bigger than half a chunk gets its own buffer, released by the timeline.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkStaging {
     private final SteinVkDevice dev;

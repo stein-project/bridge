@@ -21,7 +21,7 @@ import java.util.Map;
  * API sampler, one per combination, shared by every texture that has it. The game uses a handful
  * (pixel by pixel, linear, the atlas's mipmaps, clamped or repeating), so the cache stays tiny.
  *
- * <p>Pipeline: Stein GFX only (the game's textures in the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 final class SteinGameSamplers {
 

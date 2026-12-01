@@ -35,8 +35,6 @@ import java.nio.FloatBuffer;
  * compiled on its own (not inlined into a large caller such as the pose collection). A shared
  * helper taking the handle as a parameter only folds when inlined, and otherwise pays a generic
  * method-handle call per read, which the crowd profile showed in the pose's colour reads.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGameState {
 

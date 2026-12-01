@@ -31,8 +31,6 @@ import java.util.Objects;
  * <p>{@link #program} is the OpenGL shortcut used before the complete API (the {@link
  * SteinModelInstancer}): it accepts only the vertex stage, and then, in the compatibility profile,
  * the fragment stage stays the game's.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinShader {
 

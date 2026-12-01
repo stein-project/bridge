@@ -30,8 +30,6 @@ import java.util.TreeMap;
  *       ring of fenced regions: the CPU writes straight into {@link #address}, frame after frame,
  *       with no copy and without the GPU reading what is being written.
  * </ul>
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinBuffer {
 

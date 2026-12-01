@@ -143,7 +143,7 @@ import java.util.Set;
  * in one submission at {@link #present} ({@link SteinVkSwapchain}). Without one (the self-test) it
  * only draws offscreen.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 public final class SteinVkDevice extends SteinDevice {
 

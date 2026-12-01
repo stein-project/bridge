@@ -17,8 +17,6 @@ import java.util.Arrays;
 /**
  * The retainTilesCheck mode: compares what is retained with what the game's renderer generates now
  * and counts the divergences.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTileCheck {
     private SteinTileCheck() {}

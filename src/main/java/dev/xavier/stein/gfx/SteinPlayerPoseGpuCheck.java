@@ -25,8 +25,6 @@ import java.util.Arrays;
  * CPU computation gives for every part (matrix rows, instance, command slot, rest of the state,
  * geometry), and after the flush reads back what the compute shader wrote and compares the two.
  * Diagnostics only: it waits for the GPU on every flush.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseGpuCheck {
     private SteinPlayerPoseGpuCheck() {}

@@ -23,7 +23,7 @@ import java.nio.ByteBuffer;
  * texture 0 returns) and a buffer of zeros for an empty uniform or storage block — so no descriptor
  * is ever left unwritten.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 final class SteinVkDefaults {
 

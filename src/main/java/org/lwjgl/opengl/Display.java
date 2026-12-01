@@ -15,7 +15,6 @@ import static org.lwjgl.glfw.GLFW.GLFW_DONT_CARE;
 import static org.lwjgl.glfw.GLFW.GLFW_FALSE;
 import static org.lwjgl.glfw.GLFW.GLFW_FOCUSED;
 import static org.lwjgl.glfw.GLFW.GLFW_FOCUS_ON_SHOW;
-import static org.lwjgl.glfw.GLFW.GLFW_OPENGL_ANY_PROFILE;
 import static org.lwjgl.glfw.GLFW.GLFW_OPENGL_CORE_PROFILE;
 import static org.lwjgl.glfw.GLFW.GLFW_OPENGL_DEBUG_CONTEXT;
 import static org.lwjgl.glfw.GLFW.GLFW_OPENGL_FORWARD_COMPAT;
@@ -70,7 +69,6 @@ import dev.xavier.stein.bridge.engine.DirectRender;
 import dev.xavier.stein.bridge.engine.FrameTime;
 import dev.xavier.stein.bridge.engine.IdleLimit;
 import dev.xavier.stein.bridge.engine.ItemModelCache;
-import dev.xavier.stein.bridge.engine.ModelBatch;
 import dev.xavier.stein.bridge.engine.ServerWatch;
 import dev.xavier.stein.bridge.engine.Watchdog;
 import dev.xavier.stein.bridge.hooks.GameHooks;
@@ -78,6 +76,7 @@ import dev.xavier.stein.gfx.SteinBackend;
 import dev.xavier.stein.gfx.SteinDevice;
 import dev.xavier.stein.gfx.SteinGfxOptions;
 import dev.xavier.stein.gfx.SteinHdr;
+import dev.xavier.stein.gfx.SteinNoGraphics;
 import dev.xavier.stein.gfx.game.SteinGameFramebuffers;
 import dev.xavier.stein.gfx.gl.SteinGlDebug;
 import dev.xavier.stein.gfx.gl.SteinGlFrame;
@@ -93,13 +92,15 @@ import org.lwjgl.glfw.GLFWWindowPosCallback;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * LWJGL 2 window API implemented over GLFW.
  *
- * <p>Pipeline: both — creates a core context for Stein GFX, or the compatibility context for the
- * fixed pipeline, and ends the frame in each. With Vulkan ({@link SteinBackend}) the window has no
- * OpenGL context and the frame ends by presenting the game's screen.
+ * <p>The window is created for Stein GFX's backend ({@link SteinBackend}): with Vulkan it has no
+ * OpenGL context and the frame ends by presenting the game's screen; with OpenGL it has a core
+ * context (4.6, else 4.1). When the computer runs neither, the player gets a message ({@link
+ * SteinNoGraphics}) and the game closes.
  */
 public final class Display {
 
@@ -157,19 +158,32 @@ public final class Display {
         }
 
         boolean background = CoreOptions.DIAG_BACKGROUND;
+        // The API asked for first; when it cannot run, the other one.
+        boolean vulkanFirst = SteinBackend.requested() == SteinBackend.VULKAN;
         long win = NULL;
-        if (CoreOptions.GFX && SteinBackend.requested() == SteinBackend.VULKAN) {
-            applyWindowHints(pf, background);
-            win = SteinVkWindow.create(mode.getWidth(), mode.getHeight(), title);
+        if (vulkanFirst) {
+            win = vulkanWindow(pf, background);
         }
         if (win == NULL) {
             applyWindowHints(pf, background);
             win = createWindow();
         }
+        if (win == NULL && !vulkanFirst) {
+            Log.warn("gfx", "no OpenGL 4.1 core context: trying Vulkan");
+            win = vulkanWindow(pf, background);
+        }
+        if (win == NULL) {
+            SteinNoGraphics.exit(
+                    "Vulkan: "
+                            + (SteinBackend.fallback() == null
+                                    ? "not tried"
+                                    : SteinBackend.fallback().name().toLowerCase(Locale.ROOT))
+                            + "; OpenGL: no 4.1 core context");
+        }
         SteinBackend.started(Win.vulkan ? SteinBackend.VULKAN : SteinBackend.OPENGL);
-        // Stein GFX reads Win.coreContext and Win.vulkan once, when SteinGfxOptions loads: it must
-        // load after the window exists, or it would see neither and stay off.
-        if ((Win.coreContext || Win.vulkan) && !SteinGfxOptions.ENABLED) {
+        // Stein GFX reads Win.vulkan once, when SteinGfxOptions loads: it must load after the
+        // window exists.
+        if (Win.vulkan && !SteinGfxOptions.VULKAN) {
             throw new IllegalStateException("SteinGfxOptions was loaded before the window");
         }
         Win.handle = win;
@@ -226,37 +240,33 @@ public final class Display {
         }
     }
 
+    /** A window presenting through Vulkan, or NULL when Vulkan cannot run here. */
+    private static long vulkanWindow(PixelFormat pf, boolean background) {
+        if (CoreOptions.DIAG_NO_GRAPHICS) {
+            SteinBackend.fellBack(SteinBackend.Fallback.NO_DRIVER, "diag.noGraphics");
+            return NULL;
+        }
+        applyWindowHints(pf, background);
+        return SteinVkWindow.create(mode.getWidth(), mode.getHeight(), title);
+    }
+
     /**
-     * Creates the window. With Stein GFX (the default) the context is core, 4.6 or else 4.1 (the
-     * Mac's maximum, which only gives core with forward compatible): the driver has no
-     * fixed-function pipeline, and only Stein GFX draws. When the driver gives neither, or with
-     * {@code -Dsteinbridge.gfx=false}, the window gets the compatibility context the driver
-     * delivers by default and the game draws with its own fixed-function pipeline.
+     * Creates the OpenGL window: the context is core, 4.6 or else 4.1 (the Mac's maximum, which
+     * only gives core with forward compatible); the driver has no fixed-function pipeline, and only
+     * Stein GFX draws. NULL when the driver gives neither.
      */
     private static long createWindow() {
-        if (CoreOptions.GFX) {
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-            long win = glfwCreateWindow(mode.getWidth(), mode.getHeight(), title, NULL, NULL);
-            if (win == NULL) {
-                glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-                glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-                win = glfwCreateWindow(mode.getWidth(), mode.getHeight(), title, NULL, NULL);
-            }
-            if (win != NULL) {
-                Win.coreContext = true;
-                return win;
-            }
-            Log.warn("gfx", "no OpenGL 4.1 core context: drawing with the fixed-function pipeline");
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 1);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_ANY_PROFILE);
-            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_FALSE);
+        if (CoreOptions.DIAG_NO_GRAPHICS) {
+            return NULL;
         }
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         long win = glfwCreateWindow(mode.getWidth(), mode.getHeight(), title, NULL, NULL);
         if (win == NULL) {
-            throw new IllegalStateException("Failed to create the GLFW window");
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+            win = glfwCreateWindow(mode.getWidth(), mode.getHeight(), title, NULL, NULL);
         }
         return win;
     }
@@ -373,8 +383,6 @@ public final class Display {
         // the swap (only with the renderer).
         BenchZones.begin(BenchZones.SUBMIT);
         SteinGlFrame.endFrame();
-        // Batched model parts go out before the swap; fence in the frame's region.
-        ModelBatch.endFrame();
         ChunkArena.endFrame();
         // Deferred F2 of the direct drawing.
         DirectRender.beforeSwap();
@@ -439,10 +447,8 @@ public final class Display {
             SteinGameFramebuffers.present();
         } else {
             glfwSwapBuffers(Win.handle);
-            if (SteinGfxOptions.ENABLED) {
-                // the HDR option is followed between frames, as Vulkan's present does
-                SteinHdr.betweenFrames();
-            }
+            // the HDR option is followed between frames, as Vulkan's present does
+            SteinHdr.betweenFrames();
         }
         BenchZones.end(BenchZones.SWAP);
         long t1 = TIME_SWAP ? System.nanoTime() : 0L;

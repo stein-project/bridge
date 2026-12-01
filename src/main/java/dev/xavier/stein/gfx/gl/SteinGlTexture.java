@@ -26,8 +26,6 @@ import java.nio.ByteBuffer;
  * <p>The game caches the texture bound on each unit: to create and write, the texture is bound on
  * the active unit and the one that was there goes back right afterwards — no other one is ever left
  * bound.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlTexture extends SteinTexture {
 

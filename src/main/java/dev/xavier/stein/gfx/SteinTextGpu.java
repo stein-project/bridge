@@ -54,8 +54,6 @@ import java.util.ArrayDeque;
  * <p>Only in the entity pass (names, signs), with indirect drawing and a persistent buffer (4.4+);
  * on 4.1 and with {@code -Dsteinbridge.gfx.gpuText=false} the cached text keeps copying the
  * vertices, as before.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinTextGpu {
 

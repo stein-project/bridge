@@ -33,8 +33,6 @@ import java.util.IdentityHashMap;
  * run out of room, the next frame doubles the buffer (up to {@link #MAX_BYTES}) and the item lists
  * are recorded again; before, a full buffer left every new item undrawn for the rest of the
  * session.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinStaticGeometry {
     private SteinStaticGeometry() {}
@@ -81,9 +79,6 @@ final class SteinStaticGeometry {
             return staticGeometry != null;
         }
         staticInit = true;
-        if (!SteinGfxOptions.ENABLED) {
-            return false;
-        }
         staticGeometry = create(capacity);
         return true;
     }

@@ -91,8 +91,6 @@ import java.util.List;
  * members) and the diagnostics {@link SteinPlayerPoseCheck} and {@link SteinPlayerPoseGpuCheck}.
  * This class keeps the patcher hooks, the layers through the game's code, the dump ({@link #drain})
  * and the records for the GPU.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinPlayerPose {
 

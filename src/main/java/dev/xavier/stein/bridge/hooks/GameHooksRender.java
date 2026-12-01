@@ -69,8 +69,7 @@ final class GameHooksRender {
 
     /**
      * In place of getFOVModifier(pt, useFOVSetting) in EntityRenderer: the frame's field of view
-     * (world, with the player's option; or hand, 70), which the listener can change — Forge's
-     * EntityViewRenderEvent.FOVModifier.
+     * (world, with the player's option; or hand, 70), which the listener can change.
      */
     static float fov(Object renderer, float partialTicks, boolean useFovSetting) {
         float f = ((EntityRenderer) renderer).getFOVModifier(partialTicks, useFovSetting);
@@ -105,7 +104,7 @@ final class GameHooksRender {
     /**
      * In place of the player's getFovModifier() in EntityRenderer.updateFovModifierHand: the FOV
      * factor from speed and from the bow, which the game smooths every tick and the listener can
-     * change — Forge's FOVUpdateEvent.
+     * change.
      */
     static float fovModifier(Object player) {
         float f = ((AbstractClientPlayer) player).getFovModifier();
@@ -121,9 +120,8 @@ final class GameHooksRender {
 
     /**
      * In place of loadTextureAtlas in TextureMap.loadSprites (on every resource reload, with the
-     * models' textures already registered): the listener registers its own before the stitching —
-     * Forge's TextureStitchEvent.Pre. Around it, Stein GFX notes which textures are fully opaque
-     * ({@link SteinOpaqueCutout}).
+     * models' textures already registered): the listener registers its own before the stitching.
+     * Around it, Stein GFX notes which textures are fully opaque ({@link SteinOpaqueCutout}).
      */
     static void loadTextureAtlas(Object map, Object resourceManager) {
         if (GameHooks.SINK != null) {
@@ -140,10 +138,9 @@ final class GameHooksRender {
 
     /**
      * In place of completeResourceLocation(loc, n) in loadTextureAtlas: an atlas texture with a
-     * path under mcpatcher/ or optifine/ — those from packs made for the MCPatcher/OptiFine
-     * formats, such as the per-enchantment item ones — comes from
-     * assets/&lt;domain&gt;/&lt;path&gt;.png, without the textures/ prefix, as that pack format
-     * expects. The others stay the same.
+     * path under mcpatcher/ or optifine/ — those of the resource packs' custom texture formats,
+     * such as the per-enchantment item ones — comes from assets/&lt;domain&gt;/&lt;path&gt;.png,
+     * without the textures/ prefix, as that pack format expects. The others stay the same.
      */
     static Object spriteLocation(Object map, Object location, int mip) {
         ResourceLocation loc = (ResourceLocation) location;
@@ -157,8 +154,8 @@ final class GameHooksRender {
     }
 
     /**
-     * After ModelManager.onResourceManagerReload: models and atlas ready (end of Forge's
-     * ModelBakeEvent).
+     * After ModelManager.onResourceManagerReload: models and atlas ready (the point to swap in
+     * custom models).
      */
     static void modelsReloaded() {
         try {
@@ -178,8 +175,8 @@ final class GameHooksRender {
 
     /**
      * End of the drawn world: after the translucent layer (the disableFog that closes it, in
-     * EntityRenderer.renderWorldPass), before the upper clouds and the hand — where Forge fires
-     * RenderWorldLastEvent. The matrix is the camera's.
+     * EntityRenderer.renderWorldPass), before the upper clouds and the hand, where mods draw their
+     * own world overlays. The matrix is the camera's.
      */
     static void renderWorld() {
         // the showcase's world is not the game's: mods draw nothing in it
@@ -190,9 +187,11 @@ final class GameHooksRender {
             } catch (Throwable e) {
                 GameHooks.fail("renderWorld", e);
             }
+            WorldLayers.afterTranslucent();
             BenchZones.end(BenchZones.MODS_WORLD);
         }
-        GameHooksEntity.endDrawnEntities();
+        // The list of drawn entities lives until the end of the frame (GameHooks.frameEnd), so
+        // every world layer, the last and the hand's included, sees it.
     }
 
     /** The field the patcher adds to Block, resolved on first use. */
@@ -273,6 +272,9 @@ final class GameHooksRender {
                 && (boolean) Blocks.WATCHED.get(((IBlockState) state).getBlock())) {
             try {
                 Object replacement = GameHooks.SINK.blockModel(world, state, pos, model);
+                if (replacement == GameHooks.NO_BLOCK_MODEL) {
+                    return false; // left out of the mesh
+                }
                 if (replacement != null) {
                     finalModel = replacement;
                 }
@@ -291,9 +293,15 @@ final class GameHooksRender {
 
     /**
      * In place of ItemModelMesher.getItemModel(stack): the model of every drawn item (screen, hand,
-     * ground, frame), which the listener can swap.
+     * ground, frame), which the listener can swap; then the frame's {@link ItemLook} of the stack
+     * in the context the call site announced ({@link ItemLooks#expect}).
      */
     static Object itemModel(Object mesher, Object stack) {
+        return ItemLooks.model(stack, gameItemModel(mesher, stack));
+    }
+
+    /** The model through the older hook only (the game's choice, swapped by a listener). */
+    private static Object gameItemModel(Object mesher, Object stack) {
         Object model = ((ItemModelMesher) mesher).getItemModel((ItemStack) stack);
         Object chosen = model;
         if (GameHooks.SINK != null && stack != null) {
@@ -326,7 +334,7 @@ final class GameHooksRender {
 
     /**
      * In place of getArmorResource(item, leggings) in renderLayer: the piece's texture, which the
-     * listener can swap — Forge's ForgeHooksClient.getArmorTexture.
+     * listener can swap.
      */
     static Object armorTexture(Object layer, Object item, boolean legs) {
         // The game's texture comes from ArmorTextures: the same ResourceLocation, without

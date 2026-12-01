@@ -13,8 +13,6 @@ import org.lwjgl.opengl.GL11;
 /**
  * The group key of the deferred entities ({@link SteinEntityDeferred}): the per-instance option
  * flags, the bit layout of the 64-bit key and the functions that build and decode it.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredKeys {
 

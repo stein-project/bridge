@@ -38,8 +38,6 @@ import java.util.Map;
  * 4.1 (Mac) the VAO only keeps the divisor: each attribute's pointer is assembled by the commands
  * when the buffer is bound, and the attribute is only enabled then (enabling it without a buffer in
  * the compatibility profile would make the driver read process memory).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlPipeline extends SteinPipeline {
 

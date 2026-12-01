@@ -13,8 +13,6 @@ import dev.xavier.stein.bridge.core.Opt;
 /**
  * The system properties read by the OpenGL backend of Stein GFX (all diagnostic or test options).
  * The ones shared with the rest of Stein GFX are in {@code SteinGfxOptions}.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlOptions {
 

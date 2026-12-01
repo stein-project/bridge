@@ -19,8 +19,6 @@ import java.util.Map;
 /**
  * The terrain's shaders, vertex layout and pipelines, one pipeline per distinct state of the game's
  * GlStateManager (alpha test, blending, depth, culling) packed into an int key.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTerrainPipelines {
     private SteinTerrainPipelines() {}

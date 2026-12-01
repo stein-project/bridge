@@ -18,8 +18,6 @@ import static dev.xavier.stein.gfx.SteinPassTiming.*;
 /**
  * The extra recording passes of {@link SteinEntityDeferred} (everything outside the entity pass):
  * opening and closing a session around a draw that is recorded in strict order.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredSessions {
 

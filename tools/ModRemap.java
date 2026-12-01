@@ -42,9 +42,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Translates a mod compiled for Forge 1.8.9 to the names of the 1.8.9 jar that SteinBridge runs.
+ * Translates a mod compiled against the game's reference (MCP) names to the names of the 1.8.9 jar
+ * that SteinBridge runs.
  *
- * <p>A Forge mod in production references Minecraft classes by their MCP names
+ * <p>Such a mod in production references Minecraft classes by their MCP names
  * (net/minecraft/client/Minecraft) and members by SRG names (func_71410_x, field_71441_e). The game
  * here runs with obfuscated names (ave, A, f). MCP's joined.srg links the three; this program
  * applies the reverse direction: MCP/SRG -> obfuscated. SRG names are unique across the whole game
@@ -93,7 +94,10 @@ public final class ModRemap {
         "net/minecraft/launchwrapper/",
         "dev/xavier/stein/",
         "gnu/trove/",
-        "org/json/"
+        "org/json/",
+        // Mixin and MixinExtras, which the Stein Loader carries: mods' mixin classes use them
+        "org/spongepowered/",
+        "com/llamalad7/mixinextras/"
     };
 
     private ModRemap() {}
@@ -440,8 +444,8 @@ public final class ModRemap {
 
     /**
      * Every reference from the translated mod to a game class must resolve in the game jar, going
-     * up the hierarchy. What is left over is a member that Forge added to Minecraft (the mod would
-     * call something the vanilla game does not have) or a class of Forge itself.
+     * up the hierarchy. What is left over is a member that is not in the game (the mod would call
+     * something the vanilla game does not have) or a class of the mod's own platform.
      */
     private static final class Checker {
         private final Map<String, Info> game = new HashMap<>();

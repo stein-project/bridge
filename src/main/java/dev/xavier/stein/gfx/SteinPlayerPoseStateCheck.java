@@ -27,8 +27,6 @@ import java.util.Arrays;
  * texture matrix, built from a precomputed base, against the same operations redone from the
  * identity. Counted per kind, printed and reset with the other checks every 5 s. Nothing here runs
  * without that flag.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseStateCheck {
 

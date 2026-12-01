@@ -9,6 +9,7 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
+import dev.xavier.stein.bridge.hooks.GameHooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -88,8 +89,9 @@ public final class Sprint {
      * the game.
      */
     public static void sprintOnHit(Object player, boolean value) {
-        if (onHit && !value && player instanceof EntityPlayerSP) {
-            if (noSlow) {
+        int kept = !value && player instanceof EntityPlayerSP ? GameHooks.hitSlowdown() : 0;
+        if ((onHit || (kept & 1) != 0) && !value && player instanceof EntityPlayerSP) {
+            if (noSlow || (kept & 2) != 0) {
                 // The hit has just done motionX *= 0.6 and motionZ *= 0.6 (the two lines before
                 // this call).
                 Entity e = (Entity) player;

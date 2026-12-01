@@ -76,7 +76,7 @@ import java.util.List;
  * drawn. A submission in the middle of the pass ({@link #suspendForSubmit()}) switches the command
  * buffer: the whole state is emitted again on the next one.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkCommands extends SteinCommands {
 

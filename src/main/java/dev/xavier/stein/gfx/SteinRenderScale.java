@@ -38,8 +38,6 @@ import org.lwjgl.system.MemoryUtil;
  * window's size, without the edges (its lights layer is the window's size).
  *
  * <p>Any failure turns it off for the session with one line in the log.
- *
- * <p>Pipeline: Stein GFX only (OpenGL and Vulkan).
  */
 public final class SteinRenderScale {
 
@@ -84,9 +82,9 @@ public final class SteinRenderScale {
                 + "%)";
     }
 
-    /** Whether the option can act: Stein GFX draws (not the fixed-function fallback). */
+    /** Whether the option can act: the scaled target started. */
     public static boolean available() {
-        return SteinGfxOptions.ENABLED && !failed;
+        return !failed;
     }
 
     /** Whether the world is drawn at another size than the window's now. */

@@ -19,6 +19,8 @@ import dev.xavier.stein.bridge.engine.ModelFixes;
 import dev.xavier.stein.bridge.engine.NameCache;
 import dev.xavier.stein.bridge.engine.OldAnimations;
 import dev.xavier.stein.bridge.engine.Visuals;
+import dev.xavier.stein.bridge.hooks.EntityLook;
+import dev.xavier.stein.bridge.hooks.EntityLooks;
 import dev.xavier.stein.bridge.hooks.GameHooks;
 
 import net.minecraft.client.Minecraft;
@@ -48,8 +50,6 @@ import java.util.Arrays;
  * calls it, so there is no allocation and no synchronisation); the order of the reads from the game
  * is the order of the steps. The class is longer than usual because the steps are one cohesive
  * thing: they share those fields, so they stay together.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseCollect {
     private SteinPlayerPoseCollect() {}
@@ -95,6 +95,9 @@ final class SteinPlayerPoseCollect {
 
     /** L_* bits of the game layers to run, and whether anything is in the helmet slot. */
     private static int layers;
+
+    /** The parts a mod leaves out this frame (EntityLook.PART_* bits). */
+    private static int hiddenParts;
 
     private static boolean helmetAny;
 
@@ -349,6 +352,17 @@ final class SteinPlayerPoseCollect {
             layers = 0;
             helmetAny = false;
         }
+        // the parts a mod leaves out (EntityLook): their layers do not run
+        hiddenParts = EntityLooks.of(e).hiddenParts;
+        if ((hiddenParts & EntityLook.PART_HELD_ITEM) != 0) {
+            layers &= ~L_HELD;
+        }
+        if ((hiddenParts & EntityLook.PART_CAPE) != 0) {
+            layers &= ~L_CAPE;
+        }
+        if ((hiddenParts & EntityLook.PART_HELMET) != 0) {
+            layers &= ~L_HEAD;
+        }
     }
 
     /** The player's model copy and the model state the game set for it. */
@@ -528,6 +542,9 @@ final class SteinPlayerPoseCollect {
             float la = layer.alpha;
             for (int s = 0; s < 4; s++) {
                 int slot = 4 - s;
+                if ((hiddenParts & EntityLook.PART_HELMET << s) != 0) {
+                    continue; // left out by a mod
+                }
                 ItemStack stack = (ItemStack) GameHooks.armorStack(layer, e, slot);
                 if (stack == null) {
                     continue;

@@ -15,8 +15,6 @@ import java.util.Arrays;
  * Stein binds these points, so they stay between passes and a pass does not send to the driver a
  * range the point already has. A buffer generation that changed ({@link SteinGlBuffer#generation})
  * invalidates the entry.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlBindPoints {
 

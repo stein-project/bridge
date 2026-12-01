@@ -46,7 +46,7 @@ import java.util.TreeMap;
  * <p>A block of host-visible memory is mapped once, whole; each allocation's address is the block's
  * plus its offset.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 final class SteinVkMemory {
 

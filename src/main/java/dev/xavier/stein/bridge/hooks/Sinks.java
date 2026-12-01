@@ -495,6 +495,50 @@ final class Sinks implements HookSink {
     }
 
     @Override
+    public void entityLook(Object entity, EntityLook out) {
+        for (int i = 0; i < sinks.length && out.visibility != EntityLook.HIDDEN; i++) {
+            try {
+                sinks[i].entityLook(entity, out);
+            } catch (Throwable e) {
+                fail(i, "entityLook", e);
+            }
+        }
+    }
+
+    @Override
+    public void itemLook(Object stack, ItemLook out) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].itemLook(stack, out);
+            } catch (Throwable e) {
+                fail(i, "itemLook", e);
+            }
+        }
+    }
+
+    @Override
+    public void frameLook(FrameLook out) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].frameLook(out);
+            } catch (Throwable e) {
+                fail(i, "frameLook", e);
+            }
+        }
+    }
+
+    @Override
+    public void worldLayer(int layer, float partialTicks) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].worldLayer(layer, partialTicks);
+            } catch (Throwable e) {
+                fail(i, "worldLayer", e);
+            }
+        }
+    }
+
+    @Override
     public boolean hideGameHitbox(Object entity) {
         for (int i = 0; i < sinks.length; i++) {
             try {

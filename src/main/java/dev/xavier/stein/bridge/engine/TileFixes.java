@@ -25,13 +25,12 @@ import net.minecraft.tileentity.TileEntity;
  *   <li><b>Beacon beam drawn twice</b>: RenderChunk.rebuildChunk puts a tile entity whose renderer
  *       draws outside the block (forceTileEntityRender: the beacon) both in the compiled chunk and
  *       in the world-wide set drawn every frame, so while its chunk was in view the blended beam
- *       went out twice, brighter. Here it goes only in the world-wide set (as Forge does from
- *       1.11).
+ *       went out twice, brighter. Here it goes only in the world-wide set.
  * </ul>
  *
  * Both run on the chunk build threads too: they read the tile entity's flag and the dispatcher's
- * renderer map, as the game's own code there does. Both pipelines: Stein GFX draws tile entities
- * through the game's dispatcher (a retained one is only kept for a renderer this returns, {@code
+ * renderer map, as the game's own code there does. Stein GFX draws tile entities through the game's
+ * dispatcher (a retained one is only kept for a renderer this returns, {@code
  * SteinTileKey.kindOf}), and its chunk lists read the compiled chunks' tile entities ({@link
  * TileChunks}). {@code -Dsteinbridge.opt.vanillaInvalidTiles=true} and {@code
  * -Dsteinbridge.opt.vanillaBeaconBeam=true} bring each bug back.

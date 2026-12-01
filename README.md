@@ -10,11 +10,10 @@ player's machine and runs it on a modern stack:
   uses (`org.lwjgl.*` in `src/main/java`).
 - **Stein GFX**, Stein's own graphics API and renderer (`dev.xavier.stein.gfx`): the game's drawing is captured and
   drawn by it in an **OpenGL 4.1+ core** context (4.6 when available), with one shader source (Vulkan-style GLSL
-  compiled to SPIR-V). On a graphics card or driver without OpenGL 4.1, or with `-Dsteinbridge.gfx=false`, the game
-  falls back to its own fixed-function pipeline, still with the engine's optimizations. A Vulkan backend
-  (`dev.xavier.stein.gfx.vk`) is in the tree as an **experimental** work in progress: it runs the
-  Stein GFX self-tests, but the game does not run on it yet. Which code serves which pipeline is in
-  [docs/PIPELINES.md](docs/PIPELINES.md).
+  compiled to SPIR-V), or with its **Vulkan** backend (`dev.xavier.stein.gfx.vk`, the default). It is the only
+  renderer: the game's fixed-function pipeline is gone. When the API asked for cannot run, the game opens with the
+  other one; when neither runs (no Vulkan 1.2 nor OpenGL 4.1), it tells the player and closes. How it is built is
+  in [docs/PIPELINES.md](docs/PIPELINES.md).
 - **Invisible optimizations**: everything that makes the game faster without changing what the player sees or does
   is on by default, and only after being measured A/B and compared pixel by pixel.
 
@@ -52,7 +51,7 @@ machine, and must not be redistributed. The build downloads what it needs to com
 You need a **JDK 25 or newer** (`JAVA_HOME`). The Gradle daemon and the compiler run on JDK 25: Gradle uses an
 installed one or downloads it (`gradle/gradle-daemon-jvm.properties`, written by
 `./gradlew updateDaemonJvm --jvm-version=25`, and the foojay toolchain resolver). You also need a graphics card
-with **OpenGL 4.1** or newer (for Stein GFX; older ones run the fixed-function fallback) and Minecraft 1.8.9
+with **Vulkan 1.2** or **OpenGL 4.1** or newer (Stein GFX needs one of them) and Minecraft 1.8.9
 installed (or run `./gradlew fetchMinecraft`, which downloads it to `build/mc`; pass `-Pstein.mcDir=build/mc`
 afterwards). It builds on Windows, Linux and macOS.
 

@@ -16,16 +16,9 @@ public final class CoreOptions {
     private CoreOptions() {}
 
     /**
-     * {@code -Dsteinbridge.gfx=false}: the game draws with its own fixed-function pipeline instead
-     * of Stein GFX (default: Stein GFX). Without an OpenGL 4.1 core context the fixed-function
-     * pipeline is used anyway.
-     */
-    public static final boolean GFX = Opt.flag("steinbridge.gfx", true);
-
-    /**
      * {@code -Dsteinbridge.gfx.api=opengl|vulkan}: the graphics API Stein GFX draws with for this
      * session, instead of the one saved in the video options (default: unset, the saved choice;
-     * OpenGL when there is none). Without Vulkan on the machine the game falls back to OpenGL.
+     * Vulkan when there is none). Without Vulkan on the machine the game falls back to OpenGL.
      */
     public static final String GFX_API = Opt.text("steinbridge.gfx.api", null);
 
@@ -55,6 +48,12 @@ public final class CoreOptions {
      * presents every frame like a player's game does (minimized, it only submits) (default: off).
      */
     public static final boolean DIAG_OFFSCREEN = Opt.flag("steinbridge.diag.offscreen");
+
+    /**
+     * {@code -Dsteinbridge.diag.noGraphics=true}: test bench only; acts as if neither Vulkan nor an
+     * OpenGL 4.1 core context were available, to check the message the player gets (default: off).
+     */
+    public static final boolean DIAG_NO_GRAPHICS = Opt.flag("steinbridge.diag.noGraphics");
 
     /**
      * {@code -Dsteinbridge.gfx.glDebug=true}: asks GLFW for an OpenGL debug context (default: off).

@@ -17,8 +17,6 @@ import dev.xavier.stein.bridge.core.Log;
  * <p>Opening: queries (reading what is followed and the cache), glPushAttrib (tracked in core:
  * scissor and whatever the game had enabled and the pass disables), the rest; closing: textures,
  * framebuffers, glPopAttrib (core: the fixed state restored), the rest.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlPassTiming {
 

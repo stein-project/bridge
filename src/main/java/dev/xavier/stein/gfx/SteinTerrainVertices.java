@@ -16,8 +16,6 @@ import org.lwjgl.system.MemoryUtil;
  * The conversion of the game's chunk vertices into the terrain's 16-byte vertex ({@link
  * SteinTerrain}), once per upload, optionally with the faces without the alpha test first ({@link
  * SteinOpaqueCutout}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTerrainVertices {
     private SteinTerrainVertices() {}

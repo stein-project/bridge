@@ -16,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.PlayerControllerMP;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -109,7 +108,7 @@ final class GameHooksNet {
                 GameHooks.fail("openChestScreen", e);
             }
         }
-        ((Minecraft) mc).displayGuiScreen((GuiScreen) screen);
+        GameHooksInput.displayScreen(mc, screen); // the ScreenOpen event too
     }
 
     /**
@@ -172,13 +171,23 @@ final class GameHooksNet {
      */
     static boolean armMissPenalty(Object controller) {
         missedClicks++;
-        return missPenalty && ((PlayerControllerMP) controller).isNotCreative();
+        if (!missPenalty || !((PlayerControllerMP) controller).isNotCreative()) {
+            return false;
+        }
+        if (HookWanted.missPenalty && GameHooks.SINK != null) {
+            try {
+                return !GameHooks.SINK.missPenalty();
+            } catch (Throwable e) {
+                GameHooks.fail("missPenalty", e);
+            }
+        }
+        return true;
     }
 
     /**
      * In place of PlayerControllerMP.attackEntity(player, target) in Minecraft.clickMouse: the
      * attack goes through the listener, which can cancel it — nothing goes to the server (the arm
-     * already swung). Forge's AttackEntityEvent, on the client.
+     * already swung). Client side only.
      */
     static void attackEntity(Object controller, Object player, Object target) {
         if (GameHooks.SINK != null && target != null) {
@@ -203,7 +212,7 @@ final class GameHooksNet {
      * In place of the two entity interactions of Minecraft.rightClickMouse
      * (isPlayerRightClickingOnEntity and interactWithEntitySendPacket): the listener can cancel —
      * nothing goes to the server, and the click carries on as if there were no entity in the
-     * crosshair (the held item is used). Forge's EntityInteractEvent, on the client.
+     * crosshair (the held item is used). Client side only.
      */
     static boolean rightClickEntityAt(Object controller, Object player, Object target, Object hit) {
         if (cancelInteract(target)) {

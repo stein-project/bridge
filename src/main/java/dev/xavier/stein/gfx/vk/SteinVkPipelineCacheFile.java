@@ -30,7 +30,7 @@ import java.nio.file.StandardCopyOption;
  * stutter of the first frames in a world). The driver checks the data's header (vendor, device,
  * driver version) itself and starts empty when it is not its own.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 final class SteinVkPipelineCacheFile {
 

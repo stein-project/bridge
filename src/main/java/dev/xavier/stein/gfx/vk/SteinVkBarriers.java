@@ -46,7 +46,7 @@ import org.lwjgl.vulkan.VkMemoryBarrier;
  * The Vulkan backend's barriers: wide ones (all stages, all memory), correct first; tuned after
  * measuring.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkBarriers {
 

@@ -45,7 +45,7 @@ import java.util.Set;
  * What the Vulkan backend asks the loader and the driver before creating the device: versions,
  * instance and device extensions, layers, the GPU and its graphics queue.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkProbe {
 

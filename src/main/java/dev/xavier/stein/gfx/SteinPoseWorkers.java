@@ -21,8 +21,6 @@ import java.util.concurrent.locks.LockSupport;
  * round never takes an index from the next round (the compareAndSet fails and it leaves). Nothing
  * here calls OpenGL: the threads only read fields and write to memory the game thread has already
  * reserved.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPoseWorkers {
 

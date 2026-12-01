@@ -59,8 +59,6 @@ import org.lwjgl.opengl.GL11;
  * afterwards, in the order they appeared: transparencies of different entities that cross (one
  * name's background over another's text) may come out in a different order than the game's. {@code
  * -Dsteinbridge.gfx.deferredDynamic=false}: only the model parts (as before).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinEntityDeferred {
 
@@ -89,7 +87,7 @@ public final class SteinEntityDeferred {
 
     /** Before RenderGlobal.renderEntities. */
     public static void begin() {
-        if (!REQUESTED || !GLMatrix.emulating() || !ready()) {
+        if (!REQUESTED || !ready()) {
             return;
         }
         capturing = true;
@@ -124,7 +122,6 @@ public final class SteinEntityDeferred {
                 flush();
             } finally {
                 rotate();
-                mirrorN = 0;
                 frames++;
             }
         }
@@ -534,19 +531,6 @@ public final class SteinEntityDeferred {
 
     static void retainedLightmap() {
         SteinDeferredRetained.retainedLightmap();
-    }
-
-    static void startRecording() {
-        SteinDeferredModel.startRecording();
-    }
-
-    /** {start, end} of the recorded parts, or null. */
-    static int[] stopRecording() {
-        return SteinDeferredModel.stopRecording();
-    }
-
-    static void replay(int[][] recs, int n, float[] tex) {
-        SteinDeferredModel.replay(recs, n, tex);
     }
 
     static int groupEpoch() {

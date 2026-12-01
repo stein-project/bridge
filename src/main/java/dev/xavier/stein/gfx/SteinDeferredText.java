@@ -26,8 +26,6 @@ import java.util.Arrays;
  * Text resident on the GPU for {@link SteinEntityDeferred}: one instance record per name (reused
  * when equal), the direct label records of {@link SteinNameLabels} and the probe that captures a
  * name's commits.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredText {
 

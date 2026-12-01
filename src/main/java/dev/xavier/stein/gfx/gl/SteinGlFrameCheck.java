@@ -28,8 +28,6 @@ import java.util.Map;
  * every N, each command is described when recorded and again when replayed, and at the end of the
  * frame the two lists are compared command by command; at replay, the resources the commands name
  * must still exist.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlFrameCheck {
 

@@ -11,8 +11,6 @@ package dev.xavier.stein.gfx.gl;
 /**
  * The OpenGL pass limits, defined once for the immediate pass ({@link SteinGlCommands}), the
  * recorded pass ({@link SteinGlRecorder}) and the shared VAO ({@link SteinGlVao}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlLimits {
 

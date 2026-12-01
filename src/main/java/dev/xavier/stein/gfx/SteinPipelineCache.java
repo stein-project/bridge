@@ -14,8 +14,6 @@ import java.util.Map;
 /**
  * Pipelines by description: the same state requested twice is the same pipeline (compiled only
  * once). On Vulkan, this is where the on-disk pipeline cache comes in.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinPipelineCache {
 

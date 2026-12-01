@@ -13,8 +13,6 @@ import dev.xavier.stein.bridge.core.Log;
 /**
  * The counters of the direct name labels ({@link SteinNameLabels}) and their 5-second report (with
  * {@code -Dsteinbridge.gfx.deferredStats=true} or the label check).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelStats {
 

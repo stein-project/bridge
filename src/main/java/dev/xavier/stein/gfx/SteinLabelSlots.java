@@ -18,8 +18,6 @@ import net.minecraft.util.IChatComponent;
  * Per entity, the last text of its label and the assemblies of the passes: a table of slots (open
  * addressing by the entity's identity) that drops the entities that stopped appearing in the name
  * drain.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelSlots {
 
@@ -67,6 +65,19 @@ final class SteinLabelSlots {
         long stamp;
         final Text name = new Text();
         final Text score = new Text();
+
+        /** A mod's second line above the name (EntityLook.labelLine2). */
+        final Text line2 = new Text();
+
+        /**
+         * The name with a mod's text before and after it (EntityLook.labelBefore/After): the last
+         * parts and their concatenation, made again only when a part changes.
+         */
+        String decorBefore;
+
+        String decorName;
+        String decorAfter;
+        String decorated;
 
         /** The last plain name text and formatting code, and the formatted name made of them. */
         String nameRaw;
@@ -219,6 +230,43 @@ final class SteinLabelSlots {
             t.reset(font, unicode, gen, s);
         }
         return t;
+    }
+
+    /**
+     * The name between a mod's {@code before} and {@code after} (either may be null), kept per
+     * entity: concatenated again only when a part changes (equal Strings compare without
+     * allocating).
+     */
+    static String decorated(Slot slot, String before, String name, String after) {
+        if (slot == null) {
+            return join(before, name, after);
+        }
+        if (!same(before, slot.decorBefore)
+                || !same(name, slot.decorName)
+                || !same(after, slot.decorAfter)
+                || slot.decorated == null) {
+            slot.decorBefore = before;
+            slot.decorName = name;
+            slot.decorAfter = after;
+            slot.decorated = join(before, name, after);
+        }
+        return slot.decorated;
+    }
+
+    private static boolean same(String a, String b) {
+        return a == b || a != null && a.equals(b);
+    }
+
+    private static String join(String before, String name, String after) {
+        StringBuilder b = new StringBuilder(name.length() + 16);
+        if (before != null) {
+            b.append(before).append("\u00a7r");
+        }
+        b.append(name);
+        if (after != null) {
+            b.append("\u00a7r").append(after);
+        }
+        return b.toString();
     }
 
     /**

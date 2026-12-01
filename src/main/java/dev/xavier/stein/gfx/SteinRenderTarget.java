@@ -11,8 +11,6 @@ package dev.xavier.stein.gfx;
 /**
  * Where a pass draws: our own color and depth textures ({@link SteinDevice#createTarget}) or the
  * target the game is already drawing to ({@link SteinDevice#gameTarget()}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinRenderTarget {
 

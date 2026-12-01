@@ -31,7 +31,7 @@ listed at the end.
 - `-Dsteinbridge.bench.startAtSec=N`: seconds after startup before the benchmark opens its world (default 5).
 - `-Dsteinbridge.bench.external=false`: no external tools (nvidia-smi and typeperf for the GPU and processor clocks, reg and powercfg for the machine description; all read-only) (default: they run, the clocks at one sample per second).
 - `-Dsteinbridge.bench.gpu=false`: no GPU time per pass during the run, to measure what the timestamps themselves cost (default: on; set in `core.Opt` before Stein GFX reads it).
-- `-Dsteinbridge.bench.modes=auto|current|vulkan,opengl,fixed`: the graphics modes to run, one run each, the game reopening itself between them and joining the reports at the end: `auto`, every mode this machine has (Stein GFX on Vulkan and on OpenGL, the fixed-function pipeline); `current`, only the mode the game started in; or a list (default: auto).
+- `-Dsteinbridge.bench.modes=auto|current|vulkan,opengl`: the graphics modes to run, one run each, the game reopening itself between them and joining the reports at the end: `auto`, every mode this machine has (Stein GFX on Vulkan and on OpenGL); `current`, only the mode the game started in; or a list (default: auto).
 - `-Dsteinbridge.bench.jfr=false`: no flight recording in the report (default: on, when the running Java has the jdk.jfr module).
 - `-Dsteinbridge.bench.session=name`: set by the benchmark when it reopens the game, so the runs of every mode go into one report (default: unset, a new session).
 - `-Dsteinbridge.bench.modesLeft=a,b`: set by the benchmark when it reopens the game: the modes still to run after this one (default: unset).
@@ -41,12 +41,12 @@ listed at the end.
 
 `dev.xavier.stein.bridge.core.CoreOptions`
 
-- `-Dsteinbridge.gfx=false`: the game draws with its own fixed-function pipeline instead of Stein GFX (default: Stein GFX). Without an OpenGL 4.1 core context the fixed-function pipeline is used anyway.
-- `-Dsteinbridge.gfx.api=opengl|vulkan`: the graphics API Stein GFX draws with for this session, instead of the one saved in the video options (default: unset, the saved choice; OpenGL when there is none). Without Vulkan on the machine the game falls back to OpenGL.
+- `-Dsteinbridge.gfx.api=opengl|vulkan`: the graphics API Stein GFX draws with for this session, instead of the one saved in the video options (default: unset, the saved choice; Vulkan when there is none). Without Vulkan on the machine the game falls back to OpenGL.
 - `-Dsteinbridge.gfx.vkGlSink=false` (diagnostics): with Vulkan, no hidden OpenGL context absorbs the OpenGL calls of mods that call it directly — such a call then aborts the game, which is how to find one (default: the context exists).
 - `-Dsteinbridge.opt.noVsyncLatencyFix=true`: goes back to the usual VSync instead of adaptive VSync with a GPU fence per frame (default: off, the latency fix is on).
 - `-Dsteinbridge.diag.background=true`: test bench only; the window appears minimized and without focus (default: off).
 - `-Dsteinbridge.diag.offscreen=true`: test bench only; with the background mode, the window goes off the screen instead of minimized, so a Vulkan run builds its swapchain and presents every frame like a player's game does (minimized, it only submits) (default: off).
+- `-Dsteinbridge.diag.noGraphics=true`: test bench only; acts as if neither Vulkan nor an OpenGL 4.1 core context were available, to check the message the player gets (default: off).
 - `-Dsteinbridge.gfx.glDebug=true`: asks GLFW for an OpenGL debug context (default: off).
 - `-Dsteinbridge.perf.timeSwap=true`: times the buffer swap and the event queue and prints the worst case and average per second (default: off).
 - `-Dsteinbridge.perf.frameStats=true`: every 5 seconds, prints the frame count, the average, p50 and p99 frame times and the 1% low (the average FPS of the slowest 1% of frames), plus the average of the frames that ran a game tick and of the others, and how many of the slowest frames had a tick, to compare the graphics APIs on the bench (default: off).
@@ -140,8 +140,6 @@ listed at the end.
 - `-Dsteinbridge.opt.vanillaCull=true`: uses the game's visibility search and chunk culling (default: Stein's).
 - `-Dsteinbridge.opt.checkCull=true`: computes the visibility graph both ways and compares them (default: off).
 - `-Dsteinbridge.opt.vanillaChunkHash=true`: restores the original chunk hash (default: Stein's).
-- `-Dsteinbridge.opt.vanillaChunkArena=true`: one buffer per chunk, as in the game, instead of terrain per region; only matters without Stein GFX (default: regions).
-- `-Dsteinbridge.opt.arenaPointers=true`: redoes the buffer bind and the 4 pointers on each terrain run instead of using the region's VAO; only matters without Stein GFX (default: the VAO).
 - `-Dsteinbridge.opt.vanillaInfoFilter=true`: loops over the whole render-info list instead of the filtered copy (default: filtered copy).
 - `-Dsteinbridge.opt.checkInfoFilter=true`: rebuilds the filtered copy on every use and compares it with the stored one (default: off).
 - `-Dsteinbridge.visuals.keepChunks=N`: initial chunk keeping mode: 0 off, 1 memory, 2 disk (default: 0).
@@ -158,7 +156,6 @@ listed at the end.
 - `-Dsteinbridge.opt.chunkThreads=N`: number of chunk build threads (default: half the logical CPUs, between 2 and 8).
 - `-Dsteinbridge.diag.terrainWatch=true`: every 5 s, prints the state of the terrain watchdog diagnostic (default: off).
 - `-Dsteinbridge.opt.vanillaArmorGlint=true`: draws the armor glint piece by piece, as in 1.8.9 (default: Stein's).
-- `-Dsteinbridge.gfx.debugGlint=true`: prints the armor glint replay diagnostic (default: off).
 - `-Dsteinbridge.opt.vanillaArmorTexture=true`: computes the armor texture on every piece, as the game does (default: cached).
 - `-Dsteinbridge.opt.vanillaSkinLoad=true`: loads skins as the original does (default: asynchronous).
 - `-Dsteinbridge.opt.noSharedSkin=true`: one texture per waiting skin, as before the default skin was shared, for the A/B measurement (default: off, the waiting skins share one texture).
@@ -171,9 +168,6 @@ listed at the end.
 - `-Dsteinbridge.visuals.fog=N`: initial fog mode: 0 normal, otherwise light or off (default: 0).
 - `-Dsteinbridge.visuals.cloudHeight=N`: initial cloud height offset in blocks (default: 0).
 - `-Dsteinbridge.oldAnimations=false`: turns all the old 1.7 animations off; only the exact value `false` does (default: on).
-- `-Dsteinbridge.opt.vanillaMatrix=true`: every matrix operation straight to the driver, as in 1.8.9; only in the fixed-function fallback (default: matrices kept in Java).
-- `-Dsteinbridge.opt.checkMatrix=true`: everything straight to the driver and the Java stacks in parallel, compared every 64 draws; only in the fixed-function fallback (default: off).
-- `-Dsteinbridge.opt.vanillaTextureMatrix=true`: TEXTURE straight to the driver, only MODELVIEW in Java; only in the fixed-function fallback (default: both in Java).
 - `-Dsteinbridge.opt.vanillaClouds=true`: rebuilds the clouds every frame, as in 1.8.9 (default: Stein's cache).
 - `-Dsteinbridge.opt.checkClouds=true`: uses the cache and every second compares it with the game's clouds (default: off).
 - `-Dsteinbridge.opt.vanillaCraftInit=true`: restores the crafting search call, for A/B (default: skipped).
@@ -186,7 +180,6 @@ listed at the end.
 - `-Dsteinbridge.opt.checkHudBatch=true`: on each icon joined, checks that texture, color, blend, alpha and depth are still those of the first (default: off).
 - `-Dsteinbridge.opt.vanillaItemModel=true`: always takes the original item model path (default: cached).
 - `-Dsteinbridge.opt.vanillaItemEdges=true`: generated items get edges only around fully transparent pixels, as in the original (default: also around nearly transparent ones, see ItemEdges).
-- `-Dsteinbridge.opt.vanillaModelBatch=true`: draws each model part with its own glLoadMatrixf + glCallList in the fixed-function fallback (default: batched from a persistent buffer).
 - `-Dsteinbridge.opt.vanillaItemTint=true`: a tinted item always takes the original path (default: off).
 - `-Dsteinbridge.opt.checkItemModel=true`: takes the original path and compares the bytes that would be sent (default: off).
 - `-Dsteinbridge.opt.vanillaText=true`: always uses the game's font renderer (default: Stein's).
@@ -315,7 +308,6 @@ listed at the end.
 - `-Dsteinbridge.gfx.deferredDynamic=false`: only model parts in the deferred entities, no dynamic geometry (Tessellator, font, items); only the exact value `false` turns it off (default: on).
 - `-Dsteinbridge.gfx.deferredStats=...`: (diagnostics) prints the deferred entity, label and text cache numbers periodically (default: off).
 - `-Dsteinbridge.gfx.deferredTiles=...`: tile entities in the deferred pass (default: on).
-- `-Dsteinbridge.gfx.instancedModels=true`: (experimental) in the fixed-function pipeline, draws the model parts per instance with SteinModelInstancer's own indirect draw (GL 4.4; default: off). With Stein GFX the option changes nothing: the parts' geometry is always on the GPU and the deferred entities draw it.
 - `-Dsteinbridge.gfx.selfTest=true`: (diagnostics) runs the Stein GFX self-test at startup; only with Stein GFX on, since its passes need the core context (default: off).
 - `-Dsteinbridge.gfx.gpuHeldItem=...`: held items drawn on the GPU (default: on).
 - `-Dsteinbridge.gfx.gpuHeldItemCheck=...`: (diagnostics) compares the GPU held item with the game's (default: off).
@@ -421,13 +413,19 @@ purpose. Passing them does nothing.
   cold in tick, network and names); `WarmUp` was removed.
 - `-Dsteinbridge.diag.skip=armor,helditem`: the ablation test (skipped drawing armor or the held item). It changed what
   the player sees, so it was removed with its patcher rules.
-- `-Dsteinbridge.gfx.core=...`: Stein GFX always draws in a core context now; without one the fixed-function pipeline
-  is used (`-Dsteinbridge.gfx=false` picks it by hand).
+- `-Dsteinbridge.gfx.core=...`: Stein GFX always draws in a core context (or with Vulkan) now.
 - `-Dsteinbridge.gfx.trackedPassState=false`: went back to driver queries and `glPushAttrib` around each pass. The
   core context has neither, so the tracked pass state is always on.
 - `-Dsteinbridge.gfx.terrain`, `.sky`, `.clouds`, `.worldExtras`, `.hand`, `.gui` (`=false`): each turned one part of
   the frame back to the game's own drawing. In a core context the game's fixed-function drawing does not exist, so
-  Stein GFX always draws them; the whole fallback is `-Dsteinbridge.gfx=false`.
+  Stein GFX always draws them.
+- `-Dsteinbridge.gfx=false`: drew with the game's own fixed-function pipeline instead of Stein GFX, which was also
+  the automatic fallback without an OpenGL 4.1 core context. Stein GFX is the only renderer now (Vulkan or OpenGL
+  4.1+); without either, the game tells the player and closes. Removed with the fixed-function-only options:
+  `-Dsteinbridge.opt.vanillaMatrix`, `.checkMatrix`, `.vanillaTextureMatrix` (the matrices sent to the driver),
+  `.vanillaModelBatch` (the model parts drawn from a mapped buffer), `.vanillaChunkArena`, `.arenaPointers` (terrain
+  per region), `-Dsteinbridge.gfx.instancedModels` (the direct per-instance draw) and `.debugGlint` (its glint
+  re-emission).
 - `-Dsteinbridge.gfx.groupCache`, `.strictSegments`, `.skipRebind` (`=false`): internal switches of the deferred
   passes (state group cache, strict order in segments, skipping the rebinding of binding 0), now always on.
 - `-Dsteinbridge.gfx.particleCapture=false`: kept the fast particle writing but drew the particles outside the

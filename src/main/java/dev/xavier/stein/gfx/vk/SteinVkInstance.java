@@ -52,7 +52,7 @@ import java.util.Set;
  * validation layer with its messenger when {@code -Dsteinbridge.gfx.vkValidation=true} and the SDK
  * is installed.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 final class SteinVkInstance {
 

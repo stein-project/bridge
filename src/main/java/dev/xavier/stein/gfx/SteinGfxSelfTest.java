@@ -30,8 +30,6 @@ import java.util.List;
  *   <li>depth: an instance behind must not cover the one in front;
  *   <li>additive blend: a second pipeline adds blue to everything.
  * </ul>
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGfxSelfTest {
 

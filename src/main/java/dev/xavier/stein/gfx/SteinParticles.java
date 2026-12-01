@@ -39,8 +39,6 @@ import java.nio.ByteOrder;
  * steinbridge.gfx.particles=false}, the game's drawing runs call by call, as always. All the
  * subclasses that end up in the base drawing (fire, smoke, critical, potion, cloud...) pass through
  * here via {@code super}.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinParticles {
 

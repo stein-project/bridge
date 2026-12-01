@@ -25,8 +25,6 @@ import java.util.List;
  * The terrain's layer assembly and its cache: for each game layer, the draw order, the runs per
  * region and the indirect commands and origins, kept between frames and redone only when the game's
  * chunk list or the chunks' ranges change.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTerrainLayers {
     private SteinTerrainLayers() {}

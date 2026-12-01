@@ -16,8 +16,6 @@ import net.minecraft.client.renderer.GlStateManager;
  * The GlStateManager state around a tile entity's renderer: the snapshot taken on entering and
  * leaving, the fields that can be brought back to the exit value, and the reapplication of that
  * exit state.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTileState {
     private SteinTileState() {}

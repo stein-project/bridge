@@ -39,8 +39,6 @@ import java.lang.invoke.MethodHandles;
  *
  * <p>The lookups may throw, so this class must initialise at the same point the player pose does:
  * {@link SteinPlayerPose}'s static initialiser calls {@link #load()}.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseGame {
     private SteinPlayerPoseGame() {}

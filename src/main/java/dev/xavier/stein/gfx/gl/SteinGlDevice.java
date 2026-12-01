@@ -48,8 +48,6 @@ import java.util.function.IntSupplier;
  *
  * <p>The game caches part of the OpenGL state (bound textures, program, framebuffer): every
  * resource here that binds something to create or write returns what was bound before.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlDevice extends SteinDevice {
 

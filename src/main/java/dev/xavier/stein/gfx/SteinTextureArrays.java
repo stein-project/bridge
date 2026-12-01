@@ -34,8 +34,6 @@ import java.util.Arrays;
  * <p>Only RGBA8 textures up to 512x512 get in; the others (HD skins, full classes) the deferred
  * renderer records with the game's texture directly, in one group per texture ({@code
  * SteinEntityDeferred.KEY_GAMETEX}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinTextureArrays {
 

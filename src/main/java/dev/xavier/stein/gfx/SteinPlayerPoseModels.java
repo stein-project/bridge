@@ -28,8 +28,6 @@ import java.util.List;
  * The game's player models as {@link SteinPlayerPose} sees them: the part layout, and one copy of
  * each RenderPlayer's part tree (display lists, offsets, rotation points, starting angles) that the
  * pose threads read instead of the game's shared model.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseModels {
     private SteinPlayerPoseModels() {}

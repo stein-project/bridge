@@ -71,7 +71,7 @@ import dev.xavier.stein.gfx.SteinSampler;
 /**
  * Translation of Stein API enums to Vulkan: formats, blend factors, comparisons, filters.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkFormats {
 

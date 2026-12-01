@@ -20,8 +20,6 @@ import dev.xavier.stein.gfx.SteinRenderPass;
 /**
  * Diagnostics of the gap before the translucent pass: the label of each replayed command (for the
  * per-command GPU timing, {@link SteinGlOpTiming}) and the dump of one frame's list.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlFrameDump {
 

@@ -15,11 +15,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 
-/**
- * Translation of {@link SteinFormat} to OpenGL: texture and vertex attribute formats.
- *
- * <p>Pipeline: Stein GFX only.
- */
+/** Translation of {@link SteinFormat} to OpenGL: texture and vertex attribute formats. */
 public final class SteinGlFormats {
 
     private SteinGlFormats() {}

@@ -27,8 +27,8 @@ import net.minecraft.world.World;
  * the same sway, with the precision back. The world time itself is read as always.
  *
  * <p>The banner is taken from the renderer's first call, TileEntityBanner.getWorld (render thread
- * only). Both pipelines: Stein GFX records the game's banner renderer (banners are not retained).
- * {@code -Dsteinbridge.opt.vanillaBannerSway=true} brings back 1.8.9's sum.
+ * only). Stein GFX records the game's banner renderer (banners are not retained). {@code
+ * -Dsteinbridge.opt.vanillaBannerSway=true} brings back 1.8.9's sum.
  */
 public final class BannerSway {
     private BannerSway() {}

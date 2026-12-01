@@ -13,8 +13,6 @@ import org.lwjgl.system.MemoryUtil;
 /**
  * Growth of the growable native (off-heap) scratch blocks kept by the capture classes. Each caller
  * decides its own capacity policy; this only does the allocate-or-reallocate step.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinNativeBuffer {
     private SteinNativeBuffer() {}

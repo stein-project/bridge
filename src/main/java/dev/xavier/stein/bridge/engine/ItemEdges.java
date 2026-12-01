@@ -25,8 +25,6 @@ package dev.xavier.stein.bridge.engine;
  * <p>The patcher replaces the body of ItemModelGenerator's isTransparent with {@link #empty}
  * (patcher/redirects-mc.tsv). {@code -Dsteinbridge.opt.vanillaItemEdges=true} keeps the original
  * test.
- *
- * <p>Pipeline: both.
  */
 public final class ItemEdges {
 

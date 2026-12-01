@@ -35,8 +35,6 @@ import org.lwjgl.system.MemoryUtil;
  * had pose.
  *
  * <p>Everything on the game thread. Nothing here runs with the renderer off.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPoseGpu {
 

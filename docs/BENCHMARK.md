@@ -29,8 +29,7 @@ in front. Closing the window stops the run and still writes the report, marked a
 
 ### Every graphics mode the machine has
 
-At the start the benchmark finds out what the machine can run: the fixed-function pipeline always;
-Stein GFX on OpenGL when the driver gives a 4.1 core context (asked with a hidden window, closed at
+At the start the benchmark finds out what the machine can run: Stein GFX on OpenGL when the driver gives a 4.1 core context (asked with a hidden window, closed at
 once); Stein GFX on Vulkan when there is a Vulkan 1.2 device with dynamic rendering (asked of a
 Vulkan instance made only for that). The window is created for one API, so each mode is a run of its
 own: when a run ends, the game reopens itself with the same Java, arguments and folder in the next
@@ -38,8 +37,8 @@ mode, and the last run joins everything into one zip, `stein-bench-<session>.zip
 report in its own folder and `compare.txt`/`compare.json` side by side (average fps, 1% low, p99 and
 GPU time per part and mode). A mode that does not come up (Vulkan falling back to OpenGL, for one) is
 noted instead of measured twice. `-Dsteinbridge.bench.modes=current` runs only the mode the game
-started in; `-Dsteinbridge.bench.modes=vulkan,opengl` picks them. Running every mode takes three times
-as long; `bench.scale` and `bench.only` shorten each run.
+started in; `-Dsteinbridge.bench.modes=vulkan,opengl` picks them. Running both modes takes twice as
+long; `bench.scale` and `bench.only` shorten each run.
 
 The game reopens itself only when it was started through the Bridge's launch class (the installer's
 profile and the Stein Client do this); otherwise the report says which modes are left to run by hand.
@@ -169,7 +168,6 @@ handoff table lists `frame_start` and `blit` too, since they sit outside `render
   count as 0; the number of collections is still there).
 - The processor's temperature and the GPU clock of AMD and Intel cards are not readable without a
   driver of our own: use HWiNFO alongside if they matter.
-- GPU time per pass exists only with Stein GFX; the fixed-function pipeline reports `-`.
 
 ### Comparing two runs
 

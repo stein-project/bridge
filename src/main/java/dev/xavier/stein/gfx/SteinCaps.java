@@ -12,8 +12,6 @@ package dev.xavier.stein.gfx;
  * What the device can do. The renderer picks its path from here, not from the version: a GPU at
  * level 4.1 (Mac) draws without indirect drawing and without a persistent buffer; a 4.5/4.6 uses
  * everything.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinCaps {
 

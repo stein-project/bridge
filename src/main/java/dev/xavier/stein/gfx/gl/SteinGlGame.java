@@ -24,8 +24,6 @@ import org.lwjgl.opengl.GL11;
  * "believes" the OpenGL default, which is the state the test leaves the driver in between passes.
  * The key is read once (a constant for the JIT); the game never turns it on. This is the test
  * switch.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlGame {
 

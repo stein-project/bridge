@@ -11,8 +11,6 @@ package dev.xavier.stein.gfx;
 /**
  * How to sample a texture: filter, mipmap, wrapping and anisotropy (separate from the texture, as
  * in Vulkan).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinSampler {
 

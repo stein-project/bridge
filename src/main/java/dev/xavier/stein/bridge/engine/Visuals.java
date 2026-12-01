@@ -8,6 +8,9 @@
 
 package dev.xavier.stein.bridge.engine;
 
+import dev.xavier.stein.bridge.hooks.EntityLook;
+import dev.xavier.stein.bridge.hooks.EntityLooks;
+import dev.xavier.stein.bridge.hooks.FrameLook;
 import dev.xavier.stein.bridge.hooks.GameHooks;
 
 import net.minecraft.client.Minecraft;
@@ -165,15 +168,24 @@ public final class Visuals {
     private static final float NO_FOG_START_RATIO = 8.0F;
     private static final float NO_FOG_END_RATIO = 16.0F;
 
+    private static final float[] FOG_OUT = new float[2];
+
     /**
      * End of setupFog (after enableFog). Only the terrain fog changes: it is the only one where the
      * game puts the start at 3/4 of the end (the sky's starts at 0, blindness at 1/4, the Nether's
      * at 1/10; water, lava and clouds use exponential fog, with no start and end).
      */
     public static void fogDone() {
-        if (fog == FOG_NORMAL
-                || fogEndSeen <= 0.0F
-                || fogStartSeen != fogEndSeen * GAME_FOG_START_RATIO) {
+        if (fogEndSeen <= 0.0F || fogStartSeen != fogEndSeen * GAME_FOG_START_RATIO) {
+            return;
+        }
+        // A mod's terrain fog for this frame (FrameLook) wins over the option.
+        if (FrameLook.terrainFog(FOG_OUT)) {
+            GlStateManager.setFogStart(FOG_OUT[0]);
+            GlStateManager.setFogEnd(FOG_OUT[1]);
+            return;
+        }
+        if (fog == FOG_NORMAL) {
             return;
         }
         if (fog == FOG_LIGHT) {
@@ -226,10 +238,22 @@ public final class Visuals {
         }
         double outer = entityDistSquared;
         entityDistSquared = x * x + y * y + z * z;
+        // A mod's visual scale (EntityLook): the whole draw grows about the entity's feet.
+        float s = EntityLooks.active() ? EntityLooks.of(entity).scale : 1.0F;
+        boolean scaled = s != 1.0F && s > 0.0F;
+        if (scaled) {
+            GLMatrix.pushMatrix();
+            GLMatrix.translate((float) x, (float) y, (float) z);
+            GLMatrix.scale(s, s, s);
+            GLMatrix.translate((float) -x, (float) -y, (float) -z);
+        }
         try {
             ((Render<Entity>) render).doRender((Entity) entity, x, y, z, yaw, partialTicks);
         } finally {
             entityDistSquared = outer;
+            if (scaled) {
+                GLMatrix.popMatrix();
+            }
         }
     }
 
@@ -243,6 +267,9 @@ public final class Visuals {
         float a = angle;
         if (hurtShake != 1.0F && x == 0.0F && y == 0.0F && viewAlive()) {
             a *= hurtShake;
+        }
+        if (x == 0.0F && y == 0.0F) {
+            a = GameHooks.hurtRoll(a); // the HurtCamera event, only while someone listens
         }
         GLMatrix.rotate(a, x, y, z);
     }
@@ -301,7 +328,11 @@ public final class Visuals {
             float headPitch,
             float scale,
             int slot) {
-        if (armor) {
+        // slot 4 is the helmet, 1 the boots; a mod may leave a piece out (EntityLook)
+        if (armor
+                && (slot < 1
+                        || slot > 4
+                        || !EntityLooks.of(entity).hides(EntityLook.PART_HELMET << 4 - slot))) {
             ((LayerArmorBase<ModelBase>) layer)
                     .renderLayer(
                             (EntityLivingBase) entity,

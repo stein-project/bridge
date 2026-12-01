@@ -30,8 +30,6 @@ import java.util.Map;
  * frames; a face qualifies when its texture rectangle lies inside one flagged texture and its four
  * vertex colours are fully opaque. Without the discard such a face shades exactly the same: the
  * alpha it would test is 1 at every texel the filter can read.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinOpaqueCutout {
     private SteinOpaqueCutout() {}

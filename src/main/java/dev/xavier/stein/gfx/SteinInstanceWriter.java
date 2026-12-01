@@ -15,8 +15,6 @@ import org.lwjgl.system.MemoryUtil;
  * texture tail and the material tail, always in the same order and with the same casts, to memory
  * (the mapped ring) or to an array (retention, glint mirror), plus the ring sizes the records live
  * in.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinInstanceWriter {
 

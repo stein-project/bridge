@@ -1,7 +1,6 @@
 # Mod jars: direct GL11 matrix calls. The game always goes through
 # GlStateManager (redirected to GLMatrix in redirects-opt.tsv); a mod
-# that calls GL11 directly would change the driver's matrix behind the Java stack,
-# and the next glLoadMatrixf from GLMatrix would undo what it did. Here those
+# that calls GL11 directly would change a matrix Stein GFX never reads. Here those
 # calls go to the same stack. LWJGL 2 names (those of the mod jar); these
 # rules come after the name mapping and replace it on the same keys.
 org/lwjgl/opengl/GL11	glMatrixMode	(I)V	matrixMode	dev/xavier/stein/bridge/engine/GLMatrix
@@ -16,10 +15,8 @@ org/lwjgl/opengl/GL11	glScaled	(DDD)V	scaled	dev/xavier/stein/bridge/engine/GLMa
 org/lwjgl/opengl/GL11	glTranslatef	(FFF)V	translate	dev/xavier/stein/bridge/engine/GLMatrix
 org/lwjgl/opengl/GL11	glTranslated	(DDD)V	translated	dev/xavier/stein/bridge/engine/GLMatrix
 org/lwjgl/opengl/GL11	glMultMatrix	(Ljava/nio/FloatBuffer;)V	multMatrix	dev/xavier/stein/bridge/engine/GLMatrix
-# Lists called in bulk (the game only uses glCallList): the driver needs the pending matrix.
-org/lwjgl/opengl/GL11	glCallLists	(Ljava/nio/IntBuffer;)V	flush	dev/xavier/stein/bridge/engine/GLMatrix	before
-# Fixed-function pipeline called directly by mods (the game never calls these): through SteinCoreGl, which forwards to the driver in the
-# usual context and, in the core profile of the Stein renderer, does not call what the driver lacks (calling it would abort the JVM).
+# Fixed-function calls made directly by mods (the game never calls these): through SteinCoreGl, which does not call what the core
+# profile lacks (calling it would abort the JVM).
 org/lwjgl/opengl/GL11	glCallLists	(Ljava/nio/IntBuffer;)V	glCallLists	dev/xavier/stein/gfx/gl/SteinCoreGl
 org/lwjgl/opengl/GL11	glBegin	(I)V	glBegin	dev/xavier/stein/gfx/gl/SteinCoreGl
 org/lwjgl/opengl/GL11	glEnd	()V	glEnd	dev/xavier/stein/gfx/gl/SteinCoreGl

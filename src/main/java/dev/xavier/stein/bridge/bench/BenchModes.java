@@ -16,7 +16,6 @@ import static org.lwjgl.vulkan.VK10.vkEnumeratePhysicalDevices;
 import static org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceProperties;
 import static org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceQueueFamilyProperties;
 
-import dev.xavier.stein.bridge.core.CoreOptions;
 import dev.xavier.stein.bridge.core.Win;
 import dev.xavier.stein.gfx.SteinBackend;
 import dev.xavier.stein.gfx.SteinGfxOptions;
@@ -48,11 +47,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Which graphics modes this machine can run, and the benchmark's plan over them. The fixed-function
- * pipeline always runs; Stein GFX on OpenGL needs a 4.1 core context, asked of the driver with a
- * hidden window that is closed at once; Stein GFX on Vulkan needs a Vulkan 1.2 device with dynamic
- * rendering, asked of a Vulkan instance made only for the question. The mode the game runs in now
- * is known without asking.
+ * Which graphics modes this machine can run, and the benchmark's plan over them. Stein GFX on
+ * OpenGL needs a 4.1 core context, asked of the driver with a hidden window that is closed at once;
+ * Stein GFX on Vulkan needs a Vulkan 1.2 device with dynamic rendering, asked of a Vulkan instance
+ * made only for the question. The mode the game runs in now is known without asking.
  *
  * <p>The window is created for one API, so each mode is a run of its own: when a run ends and modes
  * are left, the game is opened again with the same Java, arguments and folder, in the next mode
@@ -63,13 +61,12 @@ final class BenchModes {
 
     private BenchModes() {}
 
-    static final String FIXED = "fixed";
     static final String OPENGL = "opengl";
     static final String VULKAN = "vulkan";
 
     /** The mode this run is in. */
     static String current() {
-        return Win.vulkan ? VULKAN : SteinGfxOptions.ENABLED ? OPENGL : FIXED;
+        return Win.vulkan ? VULKAN : OPENGL;
     }
 
     /** What each mode is on this machine ("not available: why" when it cannot run). */
@@ -77,7 +74,6 @@ final class BenchModes {
         Map<String, String> m = new LinkedHashMap<>();
         m.put(VULKAN, vulkan());
         m.put(OPENGL, opengl());
-        m.put(FIXED, "available");
         return m;
     }
 
@@ -90,10 +86,7 @@ final class BenchModes {
         if (OPENGL.equals(cur)) {
             return "available: " + SteinGfxOptions.describe() + " (running)";
         }
-        if (FIXED.equals(cur) && CoreOptions.GFX && !Win.coreContext) {
-            return "not available: the driver gave no OpenGL 4.1 core context";
-        }
-        // running on Vulkan, or in the fixed pipeline by choice: ask the driver
+        // running on Vulkan: ask the driver
         long prev = GLFW.glfwGetCurrentContext();
         GLFW.glfwDefaultWindowHints();
         GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
@@ -261,9 +254,7 @@ final class BenchModes {
             return modes;
         }
         List<String> wanted =
-                asked.equals("auto") || asked.isEmpty()
-                        ? List.of(VULKAN, OPENGL, FIXED)
-                        : split(asked);
+                asked.equals("auto") || asked.isEmpty() ? List.of(VULKAN, OPENGL) : split(asked);
         for (String m : wanted) {
             if (!m.equals(current()) && available(detected.get(m)) && !modes.contains(m)) {
                 modes.add(m);
@@ -307,8 +298,7 @@ final class BenchModes {
         List<String> cmd = new ArrayList<>();
         cmd.add(java);
         for (String a : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
-            if (a.startsWith("-Dsteinbridge.gfx=")
-                    || a.startsWith("-Dsteinbridge.gfx.api=")
+            if (a.startsWith("-Dsteinbridge.gfx.api=")
                     || a.startsWith("-Dsteinbridge.bench.session=")
                     || a.startsWith("-Dsteinbridge.bench.modesLeft=")
                     || a.startsWith("-Dsteinbridge.bench.setByBench=")) {
@@ -316,11 +306,7 @@ final class BenchModes {
             }
             cmd.add(a);
         }
-        switch (mode) {
-            case VULKAN -> cmd.add("-Dsteinbridge.gfx.api=vulkan");
-            case OPENGL -> cmd.add("-Dsteinbridge.gfx.api=opengl");
-            default -> cmd.add("-Dsteinbridge.gfx=false");
-        }
+        cmd.add("-Dsteinbridge.gfx.api=" + (VULKAN.equals(mode) ? "vulkan" : "opengl"));
         cmd.add("-Dsteinbridge.bench.session=" + session);
         cmd.add("-Dsteinbridge.bench.modesLeft=" + String.join(",", after));
         cmd.add("-cp");

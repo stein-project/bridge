@@ -35,8 +35,6 @@ import org.lwjgl.opengl.GL11;
  * SteinLabelShape} as the background (or none), the text color, the shadow through drawString's
  * own, the size and the height ({@link SteinLabelGeometry}). RenderPlayer's scoreboard line and
  * Render.renderLivingLabel are followed call by call, so the GL state left is the game's.
- *
- * <p>Pipeline: Stein GFX; with a style, also the fixed-function pipeline.
  */
 final class SteinLabelTail {
 
@@ -61,7 +59,8 @@ final class SteinLabelTail {
         GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
         float h = entity.height;
         boolean child = ((EntityLivingBase) entity).isChild();
-        if (NameStyle.custom()) {
+        String line2 = SteinLabelContext.line2;
+        if (NameStyle.custom() || line2 != null) {
             if (sneak) {
                 styledSneak(rm, font, name, x, y, z, h, child);
                 return;
@@ -75,6 +74,9 @@ final class SteinLabelTail {
                 }
             }
             styledLabel(rm, font, name, x, yy, z, h);
+            if (line2 != null) {
+                styledLabel(rm, font, line2, x, yy + SteinLabelGeometry.scoreStep(font), z, h);
+            }
             return;
         }
         if (!sneak) {

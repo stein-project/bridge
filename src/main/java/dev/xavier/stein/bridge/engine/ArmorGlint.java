@@ -9,7 +9,6 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.gfx.SteinModelInstancer;
 
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
@@ -42,7 +41,6 @@ public final class ArmorGlint {
 
     private static final boolean VANILLA = EngineOptions.VANILLA_ARMOR_GLINT;
     private static final int MAX_PIECES = 8;
-    private static final long DEBUG_INTERVAL_NS = 5_000_000_000L;
 
     private static final Object[] LAYERS = new Object[MAX_PIECES];
     private static final Object[] ENTITIES = new Object[MAX_PIECES];
@@ -50,16 +48,6 @@ public final class ArmorGlint {
     private static final int[] SLOTS = new int[MAX_PIECES];
     private static final float[][] ARGS = new float[MAX_PIECES][7];
 
-    /**
-     * New renderer (SteinModelInstancer): each piece's base commands, so the glint only re-emits
-     * them.
-     */
-    private static final int[][] RECS = new int[MAX_PIECES][];
-
-    private static final boolean DEBUG_REPLAY = EngineOptions.DEBUG_GLINT;
-    private static long replays;
-    private static long fallbacks;
-    private static long debugAt;
     private static int count;
 
     /**
@@ -84,27 +72,6 @@ public final class ArmorGlint {
     public static void setVisible(Object layer, Object model, int slot) {
         lastSlot = slot;
         layer(layer).setModelPartVisible((ModelBase) model, slot);
-        base = null;
-        baseTaken = false;
-        SteinModelInstancer.startRecording(); // the piece's base, which comes now
-    }
-
-    /** The commands of the piece's first draw (the base), separated at {@link #baseDrawn()}. */
-    private static int[] base;
-
-    private static boolean baseTaken;
-
-    /**
-     * After each ModelBase.render inside renderLayer (patcher rule): the first is the piece's base;
-     * the second, only on leather, is the overlay (the undyed part), with the same geometry. The
-     * game's renderGlint draws the model once per pass, so the glint re-emits only the base —
-     * recording both, enchanted leather came out with a doubled glint.
-     */
-    public static void baseDrawn() {
-        if (!baseTaken) {
-            baseTaken = true;
-            base = SteinModelInstancer.stopRecording();
-        }
     }
 
     /**
@@ -122,9 +89,6 @@ public final class ArmorGlint {
             float headYaw,
             float headPitch,
             float scale) {
-        int[] recorded = baseTaken ? base : SteinModelInstancer.stopRecording();
-        base = null;
-        baseTaken = false;
         // Player option (Visuals): only the state the glint would leave.
         if (Visuals.glintSkipped()) {
             leaveState();
@@ -151,7 +115,6 @@ public final class ArmorGlint {
         ENTITIES[count] = entity;
         MODELS[count] = model;
         SLOTS[count] = lastSlot;
-        RECS[count] = recorded;
         float[] args = ARGS[count];
         args[0] = limbSwing;
         args[1] = limbAmount;
@@ -182,13 +145,6 @@ public final class ArmorGlint {
         }
         int n = count;
         count = 0;
-        boolean replay = SteinModelInstancer.active();
-        for (int p = 0; p < n && replay; p++) {
-            replay = RECS[p] != null;
-        }
-        if (DEBUG_REPLAY) {
-            countReplay(replay);
-        }
         Object layer = LAYERS[0];
         Object entity = ENTITIES[0];
         // Like renderGlint: (float) ticksExisted + partialTicks.
@@ -211,12 +167,6 @@ public final class ArmorGlint {
             GLMatrix.rotate(30.0F - (float) i * 60.0F, 0.0F, 0.0F, 1.0F);
             GLMatrix.translate(0.0F, time * (0.001F + (float) i * 0.003F) * 20.0F, 0.0F);
             GLMatrix.matrixMode(GL11.GL_MODELVIEW);
-            if (replay) {
-                // New renderer: the same base commands, with the matrices already on the card (the
-                // same depth, which depthFunc EQUAL requires) and the glint's texture matrix.
-                SteinModelInstancer.replay(RECS, n, GLMatrix.textureOrNull());
-                continue;
-            }
             renderPieces(n);
         }
         leaveState();
@@ -224,33 +174,6 @@ public final class ArmorGlint {
             LAYERS[p] = null;
             ENTITIES[p] = null;
             MODELS[p] = null;
-            RECS[p] = null;
-        }
-    }
-
-    /**
-     * Debug: counts the groups re-emitted and the ones through the old path; reports every few s.
-     */
-    private static void countReplay(boolean replay) {
-        if (replay) {
-            replays++;
-        } else {
-            fallbacks++;
-        }
-        long now = System.nanoTime();
-        if (now - debugAt > DEBUG_INTERVAL_NS) {
-            debugAt = now;
-            Log.info(
-                    "glint-debug",
-                    "re-emitted "
-                            + replays
-                            + ", through the old path "
-                            + fallbacks
-                            + " (active "
-                            + SteinModelInstancer.active()
-                            + ")");
-            replays = 0;
-            fallbacks = 0;
         }
     }
 

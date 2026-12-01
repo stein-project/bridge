@@ -41,9 +41,6 @@ import java.nio.FloatBuffer;
  *       current value is undefined in OpenGL; from then on, until the next glNormal3f, it counts as
  *       unknown.
  * </ul>
- *
- * <p>Pipeline: both — the game's call still reaches the driver in the fixed pipeline; the tracked
- * state is read only by Stein GFX.
  */
 public final class SteinGlTrack {
 

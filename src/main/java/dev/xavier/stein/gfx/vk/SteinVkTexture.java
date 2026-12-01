@@ -59,7 +59,7 @@ import java.util.Arrays;
  * layout and put it back. Two views: the sampling one (all layers and levels) and, if it is a
  * target, the drawing one (layer 0, level 0).
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkTexture extends SteinTexture {
 
