@@ -178,8 +178,14 @@ public final class Shapes {
         rec.setTransform(saved);
     }
 
-    /** {@link #picture}'s textures: key and size in pixels -> {texture, width, height}. */
-    private static final Map<String, int[]> pictures = new HashMap<>();
+    /**
+     * {@link #picture}'s textures: per key, the last sizes asked for ({texture, width, height}),
+     * newest first. A few per key (a logo shown at two sizes on one screen), the oldest deleted: a
+     * scale slider being dragged does not leave one texture per step behind.
+     */
+    private static final Map<String, int[][]> pictures = new HashMap<>();
+
+    private static final int PICTURE_SIZES = 3;
 
     /**
      * A picture (a logo) at {@code w} by {@code h} interface units, sharp at any interface scale:
@@ -189,22 +195,33 @@ public final class Shapes {
      */
     public static void picture(
             String key, BufferedImage source, float x, float y, float w, float h, float alpha) {
+        picture(key, source, x, y, w, h, 1.0F, alpha);
+    }
+
+    /**
+     * The same under a scale the caller applied on top of the interface's ({@code extraScale}, a
+     * HUD element's): the picture is reduced to the pixels it really covers.
+     */
+    public static void picture(
+            String key,
+            BufferedImage source,
+            float x,
+            float y,
+            float w,
+            float h,
+            float extraScale,
+            float alpha) {
         if (alpha <= 0.0F || source == null) {
             return;
         }
         int sc = Ui.scale();
-        int pw = Math.max(1, Math.round(w * sc));
-        int ph = Math.max(1, Math.round(h * sc));
-        String k = key + '|' + pw + 'x' + ph;
-        int[] tex = pictures.get(k);
-        if (tex == null) {
-            BufferedImage img = reduce(source, pw, ph);
-            tex = new int[] {uploadRgba(img, pw, ph, GL11.GL_LINEAR, false), pw, ph};
-            pictures.put(k, tex);
-        }
-        float u = 1.0F / sc;
-        float px = Math.round(x * sc) * u;
-        float py = Math.round(y * sc) * u;
+        float ps = sc * (extraScale > 0.0F ? extraScale : 1.0F);
+        int pw = Math.max(1, Math.round(w * ps));
+        int ph = Math.max(1, Math.round(h * ps));
+        int[] tex = pictureTexture(key, source, pw, ph);
+        float u = 1.0F / ps;
+        float px = Math.round(x * ps) * u;
+        float py = Math.round(y * ps) * u;
         GlStateManager.bindTexture(tex[0]);
         blend();
         Tessellator tess = Tessellator.getInstance();
@@ -217,6 +234,28 @@ public final class Shapes {
         wr.pos(px, py, 0).tex(0, 0).color(255, 255, 255, a).endVertex();
         tess.draw();
         unblend();
+    }
+
+    private static int[] pictureTexture(String key, BufferedImage source, int pw, int ph) {
+        int[][] sizes = pictures.computeIfAbsent(key, k -> new int[PICTURE_SIZES][]);
+        for (int i = 0; i < sizes.length; i++) {
+            int[] t = sizes[i];
+            if (t != null && t[1] == pw && t[2] == ph) {
+                if (i > 0) { // to the front
+                    System.arraycopy(sizes, 0, sizes, 1, i);
+                    sizes[0] = t;
+                }
+                return t;
+            }
+        }
+        int[] oldest = sizes[sizes.length - 1];
+        if (oldest != null) {
+            GlStateManager.deleteTexture(oldest[0]);
+        }
+        System.arraycopy(sizes, 0, sizes, 1, sizes.length - 1);
+        BufferedImage img = reduce(source, pw, ph);
+        sizes[0] = new int[] {uploadRgba(img, pw, ph, GL11.GL_LINEAR, false), pw, ph};
+        return sizes[0];
     }
 
     /** {@code src} at {@code w} by {@code h}: halved while still twice as large, then bicubic. */

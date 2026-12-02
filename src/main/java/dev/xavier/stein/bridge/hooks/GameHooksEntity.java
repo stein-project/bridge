@@ -334,14 +334,14 @@ final class GameHooksEntity {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static boolean ghostHurt(Object renderer, Object entity, float partialTicks) {
         if (ghost(entity)) {
-            SteinGameState.brightnessSet(renderer, false);
+            SteinGameState.brightnessSet(renderer, entity, false);
             return false;
         }
         boolean on =
                 ((RendererLivingEntity) renderer)
                         .setDoRenderBrightness((EntityLivingBase) entity, partialTicks);
         // The damage color, for the new renderer.
-        SteinGameState.brightnessSet(renderer, on);
+        SteinGameState.brightnessSet(renderer, entity, on);
         return on;
     }
 

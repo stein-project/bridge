@@ -289,6 +289,15 @@ public final class LoadingScreen {
     // ---- the inventory ----
 
     /**
+     * Where the corner logo ({@link #inventoryLogo}) ends, in window pixels from the top: a screen
+     * that shows it checks that its own content starts below.
+     */
+    public static int cornerLogoBottom() {
+        int lh = logoPixels(Minecraft.getMinecraft().displayHeight);
+        return Math.round(lh * 0.9f) + lh;
+    }
+
+    /**
      * After the inventory's screen is drawn: the logo in the top right corner, where the loading
      * screen has it and at the same size, through the loading screen's own pass (in pixels: {@code
      * guiScale} is not needed there).

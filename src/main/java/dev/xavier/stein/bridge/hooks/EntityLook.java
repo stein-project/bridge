@@ -54,8 +54,11 @@ public final class EntityLook {
     /** The ghost's alpha, 0.01 to 1. */
     public float ghostAlpha = GHOST_ALPHA;
 
-    /** Tint ARGB, the alpha is how strong; 0 = none. The game's own tint (damage red) wins. */
+    /** Tint ARGB, the alpha is how strong; 0 = none. The damage red wins unless {@link #tintOverDamage}. */
     public int tint;
+
+    /** The tint stays on while the entity is red from damage, mixed over the red. */
+    public boolean tintOverDamage;
 
     /** Outline color ARGB; 0 = none. */
     public int outline;
@@ -83,6 +86,7 @@ public final class EntityLook {
         visibility = VISIBLE;
         ghostAlpha = GHOST_ALPHA;
         tint = 0;
+        tintOverDamage = false;
         outline = 0;
         hiddenParts = 0;
         scale = 1.0F;

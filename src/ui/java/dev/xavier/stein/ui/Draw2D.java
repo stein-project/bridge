@@ -150,6 +150,35 @@ public final class Draw2D {
         return Ui.font().FONT_HEIGHT;
     }
 
+    /** {@link #picture}'s sources, read once per resource (null kept for a missing one). */
+    private static final Map<String, java.awt.image.BufferedImage> pictureSources =
+            new HashMap<>();
+
+    /**
+     * A resource image ("domain:path") as a picture: reduced to exactly the screen pixels it covers
+     * (the interface scale times the current matrix's scale, a HUD element's included), so a large
+     * logo stays sharp at any size instead of being stretched.
+     */
+    public static void picture(String texture, float x, float y, float w, float h, float alpha) {
+        java.awt.image.BufferedImage img =
+                pictureSources.computeIfAbsent(texture, Draw2D::readPicture);
+        if (img == null) {
+            return;
+        }
+        float[] m = dev.xavier.stein.bridge.engine.GLMatrix.current();
+        float scale = (float) Math.sqrt(m[0] * m[0] + m[1] * m[1]);
+        Shapes.picture(texture, img, x, y, w, h, scale, alpha);
+    }
+
+    private static java.awt.image.BufferedImage readPicture(String texture) {
+        try (java.io.InputStream in =
+                Ui.mc().getResourceManager().getResource(location(texture)).getInputStream()) {
+            return javax.imageio.ImageIO.read(in);
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     private static ResourceLocation location(String texture) {
         return textures.computeIfAbsent(texture, ResourceLocation::new);
     }

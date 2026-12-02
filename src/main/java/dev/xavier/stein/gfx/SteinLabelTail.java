@@ -146,9 +146,15 @@ final class SteinLabelTail {
         float tx = (float) (-w / 2);
         int ignoredThrough = font.drawString(str, tx, (float) i, NameStyle.textColor(0x20), false);
         GlStateManager.enableDepth();
-        GlStateManager.depthMask(true);
+        // With the style's shadow the normal pass does not write depth: the shadow and the text
+        // sit on the same plane, and with depth written the text lost the depth test to its own
+        // shadow on some pixels (rounding), which flickered as the camera moved. Depth-tested
+        // against the world, drawn shadow first, the text always lands on top (as the game's sign
+        // text, which does not write depth either). The direct label learns this state from here.
+        GlStateManager.depthMask(!NameStyle.shadow());
         int ignored =
                 font.drawString(str, tx, (float) i, NameStyle.textColor(0xFF), NameStyle.shadow());
+        GlStateManager.depthMask(true);
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

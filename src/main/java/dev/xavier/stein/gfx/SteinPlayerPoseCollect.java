@@ -116,6 +116,7 @@ final class SteinPlayerPoseCollect {
      */
     private static boolean hurtNow;
 
+    private static final float[] OVER = new float[4];
     private static float ovR;
     private static float ovG;
     private static float ovB;
@@ -392,9 +393,17 @@ final class SteinPlayerPoseCollect {
         hurtNow = ((EntityLivingBase) e).hurtTime > 0 || deathTime > 0;
         // The game's setBrightness: the damage red first; otherwise the color multiplier, which
         // for a player is only ever a mod's tint (the game gives players none).
-        int tint = hurtNow ? 0 : GameHooks.entityTint(e);
+        // A mod may keep its tint over the damage red (EntityAppearance.tintOverDamage).
+        EntityLook look = EntityLooks.of(e);
+        int tint = hurtNow && !look.tintOverDamage ? 0 : GameHooks.entityTint(e);
         boolean tinted = tint >>> 24 != 0;
-        if (hurtNow) {
+        if (hurtNow && tinted) {
+            SteinGameState.overDamage(tint, OVER);
+            ovR = OVER[0];
+            ovG = OVER[1];
+            ovB = OVER[2];
+            ovA = OVER[3];
+        } else if (hurtNow) {
             ovR = 1f;
             ovG = 0f;
             ovB = 0f;

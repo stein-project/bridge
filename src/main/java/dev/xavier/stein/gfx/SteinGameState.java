@@ -11,6 +11,8 @@ package dev.xavier.stein.gfx;
 import static java.lang.invoke.MethodType.methodType;
 
 import dev.xavier.stein.bridge.engine.Obf;
+import dev.xavier.stein.bridge.hooks.EntityLook;
+import dev.xavier.stein.bridge.hooks.EntityLooks;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -246,9 +248,10 @@ public final class SteinGameState {
 
     /**
      * After the game's setBrightness / setDoRenderBrightness: if it turned on, saves the color (its
-     * FloatBuffer).
+     * FloatBuffer). While the entity is red from damage and a mod asked for its tint over the
+     * damage ({@code EntityAppearance.tintOverDamage}), the tint goes over the red.
      */
-    public static void brightnessSet(Object renderer, boolean on) {
+    public static void brightnessSet(Object renderer, Object entity, boolean on) {
         overlay = on;
         if (on) {
             FloatBuffer b = ((RendererLivingEntity) renderer).brightnessBuffer;
@@ -256,7 +259,30 @@ public final class SteinGameState {
             OVERLAY[1] = b.get(1);
             OVERLAY[2] = b.get(2);
             OVERLAY[3] = b.get(3);
+            if (entity instanceof EntityLivingBase l && (l.hurtTime > 0 || l.deathTime > 0)) {
+                EntityLook look = EntityLooks.of(entity);
+                if (look.tintOverDamage && look.tint >>> 24 != 0) {
+                    overDamage(look.tint, OVERLAY);
+                }
+            }
         }
+    }
+
+    /**
+     * The damage red (strength 0.3) with {@code tint} drawn over it, as one color and strength:
+     * {@code mix(mix(c, red, 0.3), tint, s) == mix(c, out.rgb, out.a)}. No allocation.
+     *
+     * @param tint ARGB, the alpha is the strength
+     * @param out r, g, b, strength
+     */
+    public static void overDamage(int tint, float[] out) {
+        float s = (tint >>> 24) / 255f;
+        float red = 0.3F * (1f - s);
+        float a = red + s; // 1 - 0.7 * (1 - s)
+        out[0] = (red + s * ((tint >> 16 & 255) / 255f)) / a;
+        out[1] = s * ((tint >> 8 & 255) / 255f) / a;
+        out[2] = s * ((tint & 255) / 255f) / a;
+        out[3] = a;
     }
 
     /** RendererLivingEntity.setBrightness inside renderLayers (patcher rule). */
@@ -265,7 +291,7 @@ public final class SteinGameState {
         boolean on =
                 ((RendererLivingEntity) renderer)
                         .setBrightness((EntityLivingBase) entity, partialTicks, combine);
-        brightnessSet(renderer, on);
+        brightnessSet(renderer, entity, on);
         return on;
     }
 

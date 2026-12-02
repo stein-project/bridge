@@ -23,19 +23,31 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import javax.imageio.ImageIO;
+
 /** Drawing shared by the tab and the menu. */
 public final class Ui {
 
+    /** The "SL" mark, 256 x 256. Draw it with {@link #icon}: sharp at any interface scale. */
     public static final ResourceLocation ICON =
             new ResourceLocation("steinui", "textures/gui/icon.png");
 
-    /** Stein Loader logo, 270 x 192 (aspect ratio 1.41). */
+    /** Stein Loader logo, 540 x 397. Draw it with {@link #logo}. */
     public static final ResourceLocation LOGO =
             new ResourceLocation("steinui", "textures/gui/logo.png");
+
+    /** {@link #LOGO}'s width over its height. */
+    public static final float LOGO_ASPECT = 540 / 397.0F;
+
+    private static BufferedImage iconImage;
+    private static BufferedImage logoImage;
 
     private static final ResourceLocation CLICK = new ResourceLocation("gui.button.press");
 
@@ -67,6 +79,38 @@ public final class Ui {
         Gui.drawModalRectWithCustomSizedTexture(x, y, 0.0F, 0.0F, w, h, w, h);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableBlend();
+    }
+
+    /**
+     * The "SL" mark at {@code size} by {@code size}, reduced to the exact screen pixels (sharp at
+     * every interface scale, where a stretched texture came out jagged).
+     */
+    public static void icon(float x, float y, float size, float alpha) {
+        if (iconImage == null) {
+            iconImage = read("/assets/steinui/textures/gui/icon.png");
+        }
+        Shapes.picture("steinui icon", iconImage, x, y, size, size, alpha);
+    }
+
+    /** The Stein Loader logo at {@code h} high (and {@link #LOGO_ASPECT} times as wide). */
+    public static void logo(float x, float y, float h, float alpha) {
+        if (logoImage == null) {
+            logoImage = read("/assets/steinui/textures/gui/logo.png");
+        }
+        Shapes.picture("steinui logo", logoImage, x, y, h * LOGO_ASPECT, h, alpha);
+    }
+
+    /** An image of this jar, or an empty one (never null: a missing file is not worth a crash). */
+    private static BufferedImage read(String path) {
+        try (InputStream in = Ui.class.getResourceAsStream(path)) {
+            BufferedImage img = in == null ? null : ImageIO.read(in);
+            if (img != null) {
+                return img;
+            }
+        } catch (IOException e) {
+            Log.info("ui", "could not read " + path + ": " + e);
+        }
+        return new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
     }
 
     /**
