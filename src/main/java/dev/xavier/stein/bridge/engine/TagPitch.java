@@ -8,6 +8,8 @@
 
 package dev.xavier.stein.bridge.engine;
 
+import dev.xavier.stein.bridge.hooks.GameHooks;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderManager;
 
@@ -35,12 +37,10 @@ public final class TagPitch {
 
     /** After RenderManager.cacheActiveRenderInfo in RenderGlobal.renderEntities. */
     public static void cached() {
-        if (VANILLA) {
-            return;
-        }
         RenderManager rm = Minecraft.getMinecraft().getRenderManager();
-        if (rm.options != null && rm.options.thirdPersonView == FRONT_VIEW) {
+        if (!VANILLA && rm.options != null && rm.options.thirdPersonView == FRONT_VIEW) {
             rm.playerViewX = -rm.playerViewX;
         }
+        GameHooks.renderViewCached(rm); // a view turned by the CameraSetup event
     }
 }

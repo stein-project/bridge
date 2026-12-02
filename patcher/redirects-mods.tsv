@@ -226,6 +226,9 @@ io/netty/channel/Channel	writeAndFlush	(Ljava/lang/Object;)Lio/netty/channel/Cha
 # drawn. Body, armor, name and shadow disappear together; it is not the game's invisibility.
 biu	a	(Lpk;F)Z	renderEntity	dev/xavier/stein/bridge/hooks/GameHooks	static	bfr.a(Lpk;Lbia;F)V
 biu	b	(Lpk;F)V	renderMultipass	dev/xavier/stein/bridge/hooks/GameHooks	static	bfr.a(Lpk;Lbia;F)V
+# Each world pass (EntityRenderer.renderWorldPass, twice a frame in 3D anaglyph) starts the list of drawn entities anew,
+# before renderEntities: the layers after it see that pass's entities once each.
+bfr	a	(Lpk;Lbia;F)V	drawnEntitiesBegin	dev/xavier/stein/bridge/hooks/GameHooks	before	bfk.a(IFJ)V
 # RenderManager.doRenderEntity (biu.a(Lpk;DDDFFZ)Z): the F3+B box (renderDebugBoundingBox, biu.b(Lpk;DDDFF)V, only
 # called while F3+B is on) goes through the mods, which can leave it out when they draw hit boxes of their own (API 0.1.36).
 biu	b	(Lpk;DDDFF)V	gameHitbox	dev/xavier/stein/bridge/hooks/GameHooks	static	biu.a(Lpk;DDDFFZ)Z
@@ -371,6 +374,10 @@ ek	a	(Lff;)V	packetOut	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lff;
 # Minecraft.clickMouse / rightClickMouse: PlayerControllerMP.clickBlock and onPlayerRightClick (InteractBlock), and
 # sendUseItem (UseItem).
 bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.aw()V
+# Holding the attack button: sendClickBlockToController (ave.b(Z)V) -> onPlayerDamageBlock (bda.c), which breaks at once in
+# creative and calls clickBlock itself in survival: both reach the same InteractBlock LEFT (once per tick and block).
+bda	c	(Lcj;Lcq;)Z	damageBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.b(Z)V
+bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	bda.c(Lcj;Lcq;)Z
 bda	a	(Lbew;Lbdb;Lzx;Lcj;Lcq;Laui;)Z	rightClickBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.ax()V
 bda	a	(Lwn;Ladm;Lzx;)Z	useItem	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.ax()V
 # PlayerControllerMP.syncCurrentPlayItem (bda.n, private): before each call, a changed hotbar slot (HotbarSelect).
@@ -381,9 +388,14 @@ beu	a	()V	movementInput	dev/xavier/stein/bridge/hooks/GameHooks	after	bew.m()V
 pr	m	()V	livingUpdate	dev/xavier/stein/bridge/hooks/GameHooks	static	pr.t_()V
 # Every Minecraft.displayGuiScreen (ScreenOpen); the chest's own rule (openChestScreen) goes through it too.
 ave	a	(Laxu;)V	displayScreen	dev/xavier/stein/bridge/hooks/GameHooks	static
-# Every ItemStack.getTooltip (Tooltip), and GuiScreen.renderToolTip's drawHoveringText (TooltipDraw).
+# Every ItemStack.getTooltip (Tooltip), and GuiScreen.renderToolTip's drawHoveringText (TooltipDraw, with the stack whose
+# getTooltip built that list).
 zx	a	(Lwn;Z)Ljava/util/List;	tooltip	dev/xavier/stein/bridge/hooks/GameHooks	static
 axu	a	(Ljava/util/List;II)V	itemTooltip	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(Lzx;II)V
+# The text tooltips (TooltipDraw with no stack): GuiScreen.handleComponentHover (a chat component's hover text) and
+# drawCreativeTabHoveringText (a tab's or button's name in a container screen).
+axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(Leu;II)V
+axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(Ljava/lang/String;II)V
 # GuiScreen.drawWorldBackground (axu.b_(I)V): the gradient in a world and the dirt outside (ScreenBackground).
 axu	a	(IIIIII)V	backgroundGradient	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.b_(I)V
 axu	c	(I)V	backgroundDirt	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.b_(I)V
@@ -401,6 +413,9 @@ avo	a	(Ljava/lang/String;Ljava/lang/String;III)V	title	dev/xavier/stein/bridge/h
 # EntityRenderer.setupCameraTransform (bfk.a(FI)V) and renderHand (bfk.b(FI)V): orientCamera (CameraSetup), the hurt
 # shake (HurtCamera) and the view bobbing (ViewBobbing), all private.
 bfk	f	(F)V	orientCamera	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(FI)V
+# EntityRenderer.renderWorldPass (bfk.a(IFJ)V): after ActiveRenderInfo.updateRenderInfo, the particles' camera-facing axes
+# follow a view CameraSetup turned (RenderManager's view angles follow it in engine/TagPitch).
+auz	a	(Lwn;Z)V	renderInfoUpdated	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
 bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(FI)V
 bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.b(FI)V
 bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(FI)V

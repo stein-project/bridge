@@ -35,6 +35,10 @@ import net.minecraft.world.IBlockAccess;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * The frame and resource side of {@link GameHooks}: the camera (field of view, smooth camera),
@@ -246,9 +250,37 @@ final class GameHooksRender {
         return null;
     }
 
-    /** Marks a block for the mods' blockModel (a field on the Block itself). */
-    static void watchBlockModel(Object block, boolean watched) {
-        Blocks.WATCHED.set(block, watched);
+    /**
+     * Who marked each block (block -> sources), so one source unmarking (a resource reload, a
+     * visual option turned off) never drops another's mark. Guarded by itself; rare (game thread).
+     */
+    private static final Map<Object, Set<Object>> WATCHERS = new IdentityHashMap<>();
+
+    /**
+     * Marks a block for the mods' blockModel (a field on the Block itself), or takes back this
+     * source's mark: the block stays marked while any source keeps it.
+     */
+    static void watchBlockModel(Object source, Object block, boolean watched) {
+        if (block == null) {
+            return;
+        }
+        Object key = source == null ? "" : source;
+        synchronized (WATCHERS) {
+            Set<Object> by = WATCHERS.get(block);
+            if (watched) {
+                if (by == null) {
+                    by = new HashSet<>();
+                    WATCHERS.put(block, by);
+                }
+                by.add(key);
+            } else if (by != null) {
+                by.remove(key);
+                if (by.isEmpty()) {
+                    WATCHERS.remove(block);
+                }
+            }
+            Blocks.WATCHED.set(block, WATCHERS.containsKey(block));
+        }
     }
 
     /**

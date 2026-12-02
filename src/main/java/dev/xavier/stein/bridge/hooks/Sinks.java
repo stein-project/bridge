@@ -598,4 +598,478 @@ final class Sinks implements HookSink {
         }
         return sound;
     }
+
+    // ---- the points of the typed events: the same rules (first true ends it, values chained) ----
+
+    @Override
+    public void tickStart() {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].tickStart();
+            } catch (Throwable e) {
+                fail(i, "tickStart", e);
+            }
+        }
+    }
+
+    @Override
+    public void frameStart() {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].frameStart();
+            } catch (Throwable e) {
+                fail(i, "frameStart", e);
+            }
+        }
+    }
+
+    @Override
+    public void worldChanged(Object previous, Object world) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].worldChanged(previous, world);
+            } catch (Throwable e) {
+                fail(i, "worldChanged", e);
+            }
+        }
+    }
+
+    @Override
+    public void chunkLoaded(Object chunk) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].chunkLoaded(chunk);
+            } catch (Throwable e) {
+                fail(i, "chunkLoaded", e);
+            }
+        }
+    }
+
+    @Override
+    public void chunkUnloaded(Object chunk) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].chunkUnloaded(chunk);
+            } catch (Throwable e) {
+                fail(i, "chunkUnloaded", e);
+            }
+        }
+    }
+
+    @Override
+    public void entityAdded(Object entity) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].entityAdded(entity);
+            } catch (Throwable e) {
+                fail(i, "entityAdded", e);
+            }
+        }
+    }
+
+    @Override
+    public void entityRemoved(Object entity) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].entityRemoved(entity);
+            } catch (Throwable e) {
+                fail(i, "entityRemoved", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean keyInputPre() {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].keyInputPre()) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "keyInputPre", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseInputPre() {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].mouseInputPre()) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "mouseInputPre", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void mouseLook(LookTurn turn) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].mouseLook(turn);
+            } catch (Throwable e) {
+                fail(i, "mouseLook", e);
+            }
+        }
+    }
+
+    @Override
+    public void movementInput(Object input) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].movementInput(input);
+            } catch (Throwable e) {
+                fail(i, "movementInput", e);
+            }
+        }
+    }
+
+    @Override
+    public int hotbarSelect(int previous, int slot) {
+        for (int i = 0; i < sinks.length && slot != previous; i++) {
+            try {
+                slot = sinks[i].hotbarSelect(previous, slot);
+            } catch (Throwable e) {
+                fail(i, "hotbarSelect", e);
+            }
+        }
+        return slot;
+    }
+
+    @Override
+    public Object screenOpen(Object current, Object screen) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                screen = sinks[i].screenOpen(current, screen);
+            } catch (Throwable e) {
+                fail(i, "screenOpen", e);
+            }
+            if (screen == KEEP_SCREEN) {
+                return KEEP_SCREEN; // the current screen stays: the next ones do not hear it
+            }
+        }
+        return screen;
+    }
+
+    @Override
+    public void screenInitPre(Object screen) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].screenInitPre(screen);
+            } catch (Throwable e) {
+                fail(i, "screenInitPre", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean screenDrawPre(Object screen, int mouseX, int mouseY, float partialTicks) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].screenDrawPre(screen, mouseX, mouseY, partialTicks)) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "screenDrawPre", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void guiKeyPost(Object screen, char c, int key) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].guiKeyPost(screen, c, key);
+            } catch (Throwable e) {
+                fail(i, "guiKeyPost", e);
+            }
+        }
+    }
+
+    @Override
+    public void guiMouseInputPost(Object screen) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].guiMouseInputPost(screen);
+            } catch (Throwable e) {
+                fail(i, "guiMouseInputPost", e);
+            }
+        }
+    }
+
+    @Override
+    public void guiActionPost(Object screen, Object button) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].guiActionPost(screen, button);
+            } catch (Throwable e) {
+                fail(i, "guiActionPost", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean screenBackground(Object screen, boolean post) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].screenBackground(screen, post) && !post) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "screenBackground", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void tooltip(Object stack, List<String> lines, boolean advanced) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].tooltip(stack, lines, advanced);
+            } catch (Throwable e) {
+                fail(i, "tooltip", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean tooltipDraw(Object stack, List<String> lines, int x, int y, boolean post) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].tooltipDraw(stack, lines, x, y, post) && !post) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "tooltipDraw", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void debugInfoLeft(List<String> lines) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].debugInfoLeft(lines);
+            } catch (Throwable e) {
+                fail(i, "debugInfoLeft", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean hudElement(
+            int part, boolean post, int x, int y, int width, int height, float partialTicks) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].hudElement(part, post, x, y, width, height, partialTicks) && !post) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "hudElement", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public Object chatReceived(Object message, int type) {
+        for (int i = 0; i < sinks.length && message != null; i++) {
+            try {
+                message = sinks[i].chatReceived(message, type);
+            } catch (Throwable e) {
+                fail(i, "chatReceived", e);
+            }
+        }
+        return message;
+    }
+
+    @Override
+    public boolean titleReceived(TitleText title) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].titleReceived(title)) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "titleReceived", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void cameraSetup(CameraAngles angles) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].cameraSetup(angles);
+            } catch (Throwable e) {
+                fail(i, "cameraSetup", e);
+            }
+        }
+    }
+
+    @Override
+    public float hurtCamera(float angle) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                angle = sinks[i].hurtCamera(angle);
+            } catch (Throwable e) {
+                fail(i, "hurtCamera", e);
+            }
+        }
+        return angle;
+    }
+
+    @Override
+    public boolean viewBobbing() {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].viewBobbing()) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "viewBobbing", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean handDraw(float partialTicks) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].handDraw(partialTicks)) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "handDraw", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean particleSpawn(Object particle) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].particleSpawn(particle)) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "particleSpawn", e);
+            }
+        }
+        return false;
+    }
+
+    /** On the network thread: no state here besides the error counter. */
+    @Override
+    public boolean packetIn(Object packet) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].packetIn(packet)) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "packetIn", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public Object packetOut(Object packet) {
+        for (int i = 0; i < sinks.length && packet != null; i++) {
+            try {
+                packet = sinks[i].packetOut(packet);
+            } catch (Throwable e) {
+                fail(i, "packetOut", e);
+            }
+        }
+        return packet;
+    }
+
+    @Override
+    public boolean interactBlock(boolean right, Object pos, Object face) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].interactBlock(right, pos, face)) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "interactBlock", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean useItem(Object stack) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].useItem(stack)) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "useItem", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void livingUpdate(Object player, boolean post) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].livingUpdate(player, post);
+            } catch (Throwable e) {
+                fail(i, "livingUpdate", e);
+            }
+        }
+    }
+
+    @Override
+    public void playerMove(Object player) {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                sinks[i].playerMove(player);
+            } catch (Throwable e) {
+                fail(i, "playerMove", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean missPenalty() {
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                if (sinks[i].missPenalty()) {
+                    return true;
+                }
+            } catch (Throwable e) {
+                fail(i, "missPenalty", e);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public int hitSlowdown() {
+        int keep = 0;
+        for (int i = 0; i < sinks.length; i++) {
+            try {
+                keep |= sinks[i].hitSlowdown();
+            } catch (Throwable e) {
+                fail(i, "hitSlowdown", e);
+            }
+        }
+        return keep;
+    }
 }

@@ -326,9 +326,35 @@ final class GameHooksHud {
         backgroundPost(screen);
     }
 
+    /**
+     * The last item tooltip built (ItemStack.getTooltip, through GameHooksInput.tooltip) while
+     * someone listens to TooltipDraw: renderToolTip draws that same list right after, so the list
+     * tells which stack it belongs to. Dropped when drawn.
+     */
+    private static Object builtStack;
+
+    private static Object builtLines;
+
+    static void tooltipBuilt(Object stack, Object lines) {
+        builtStack = stack;
+        builtLines = lines;
+    }
+
     /** In place of drawHoveringText in GuiScreen.renderToolTip (an item's tooltip). */
     @SuppressWarnings("unchecked")
     static void itemTooltip(Object screen, Object lines, int x, int y) {
+        Object stack = lines == builtLines ? builtStack : null;
+        builtStack = null;
+        builtLines = null;
+        tooltipDraw(screen, stack, (List<String>) lines, x, y);
+    }
+
+    /**
+     * In place of drawHoveringText in GuiScreen.handleComponentHover (a chat component's hover
+     * text) and drawCreativeTabHoveringText (a tab's or button's name): a text tooltip.
+     */
+    @SuppressWarnings("unchecked")
+    static void textTooltip(Object screen, Object lines, int x, int y) {
         tooltipDraw(screen, null, (List<String>) lines, x, y);
     }
 

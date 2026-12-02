@@ -162,6 +162,7 @@ public final class GameHooks {
     /** After each runTick (ave.s), in runGameLoop. */
     public static void tickEnd() {
         FrameTime.ticked();
+        GameHooksWorld.follow();
         Showcase.tick();
         if (SINK != null) {
             BenchZones.begin(BenchZones.MODS_TICK);
@@ -406,9 +407,21 @@ public final class GameHooks {
         return GameHooksRender.spriteAt(u, v);
     }
 
-    /** See {@link GameHooksRender#watchBlockModel}. */
+    /**
+     * Marks (or unmarks) a block for the model hook, for an unnamed source (the older API). See
+     * {@link #watchBlockModel(Object, Object, boolean)}.
+     */
     public static void watchBlockModel(Object block, boolean watched) {
-        GameHooksRender.watchBlockModel(block, watched);
+        GameHooksRender.watchBlockModel(null, block, watched);
+    }
+
+    /**
+     * Marks (or unmarks) a block for the model hook on behalf of {@code source} (compared with
+     * equals: a class, a mod id): the block stays marked while any source keeps it. See {@link
+     * GameHooksRender#watchBlockModel}.
+     */
+    public static void watchBlockModel(Object source, Object block, boolean watched) {
+        GameHooksRender.watchBlockModel(source, block, watched);
     }
 
     /** See {@link GameHooksRender#blockModel}. */
@@ -621,6 +634,14 @@ public final class GameHooks {
         return GameHooksEntity.drawnCount();
     }
 
+    /**
+     * Before RenderGlobal.renderEntities in each world pass: the list of drawn entities starts
+     * anew, so a frame with two world passes does not list an entity twice.
+     */
+    public static void drawnEntitiesBegin() {
+        GameHooksEntity.endDrawnEntities();
+    }
+
     /** See {@link GameHooksEntity#drawnEntity}. */
     public static Object drawnEntity(int i) {
         return GameHooksEntity.drawnEntity(i);
@@ -814,8 +835,8 @@ public final class GameHooks {
     }
 
     /** See {@link GameHooksWorld#chunkFilled}. */
-    public static void chunkFilled(Object chunk) {
-        GameHooksWorld.chunkFilled(chunk);
+    public static void chunkFilled(Object chunk, boolean full) {
+        GameHooksWorld.chunkFilled(chunk, full);
     }
 
     /** See {@link GameHooksWorld#chunkUnload}. */
@@ -841,6 +862,21 @@ public final class GameHooks {
     /** See {@link GameHooksInput#clickBlock}. */
     public static boolean clickBlock(Object controller, Object pos, Object face) {
         return GameHooksInput.clickBlock(controller, pos, face);
+    }
+
+    /** See {@link GameHooksCamera#renderInfoUpdated}. */
+    public static void renderInfoUpdated() {
+        GameHooksCamera.renderInfoUpdated();
+    }
+
+    /** See {@link GameHooksCamera#renderViewCached}. */
+    public static void renderViewCached(Object manager) {
+        GameHooksCamera.renderViewCached(manager);
+    }
+
+    /** See {@link GameHooksInput#damageBlock}. */
+    public static boolean damageBlock(Object controller, Object pos, Object face) {
+        return GameHooksInput.damageBlock(controller, pos, face);
     }
 
     /** See {@link GameHooksInput#rightClickBlock}. */
@@ -898,6 +934,11 @@ public final class GameHooks {
     /** See {@link GameHooksHud#itemTooltip}. */
     public static void itemTooltip(Object screen, Object lines, int x, int y) {
         GameHooksHud.itemTooltip(screen, lines, x, y);
+    }
+
+    /** See {@link GameHooksHud#textTooltip}. */
+    public static void textTooltip(Object screen, Object lines, int x, int y) {
+        GameHooksHud.textTooltip(screen, lines, x, y);
     }
 
     /** See {@link GameHooksHud#backgroundGradient}. */

@@ -60,8 +60,12 @@ public final class SteinSky {
     private static void register(Object role, Object vb, Object buffer) {
         ByteBuffer data = (ByteBuffer) buffer;
         ((VertexBuffer) vb).bufferData(data);
-        // Forgets the old VBO of this role (the game rebuilds the sky on reload).
-        ROLE.values().remove(role);
+        // Forgets the VBOs the game deleted (it rebuilds the sky on reload). Others of the same
+        // role stay: each RenderGlobal has its own sky (the video settings' showcase builds a
+        // second one), with the same geometry, and both draw through the role's slot. Dropping
+        // the other one sent it to the game's glDrawArrays with quads (an invalid enum in the core
+        // profile, dropped under Vulkan): the real world's sky after the showcase was built.
+        ROLE.keySet().removeIf(k -> ((VertexBuffer) k).glBufferId < 0);
         // All three are quads in the position-only format (the game builds them with begin(7,
         // POSITION)).
         boolean registered =
@@ -74,6 +78,8 @@ public final class SteinSky {
                                 ((VertexBuffer) vb).count);
         if (registered) {
             ROLE.put(vb, role);
+        } else {
+            ROLE.values().removeIf(role::equals);
         }
     }
 

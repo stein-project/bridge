@@ -187,7 +187,7 @@ public final class ChunkPrepare {
                 || p.sky != hasSky()) {
             chunk.fillChunk(data, mask, full);
             ChunkKeep.filled(chunk, full);
-            GameHooks.chunkFilled(chunk);
+            GameHooks.chunkFilled(chunk, full);
             return;
         }
         for (int i = 0; i < SECTIONS; i++) {
@@ -206,6 +206,6 @@ public final class ChunkPrepare {
         for (TileEntity te : chunk.chunkTileEntityMap.values()) {
             te.updateContainingBlockInfo();
         }
-        GameHooks.chunkFilled(chunk);
+        GameHooks.chunkFilled(chunk, full);
     }
 }

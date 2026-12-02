@@ -23,8 +23,10 @@ import net.minecraft.world.chunk.Chunk;
  * arriving and leaving, entities joining and leaving, particles being added.
  *
  * <p>Entities are seen through a world listener (the game's own IWorldAccess, the same interface
- * the renderer uses) that joins each client world as it is set, before the player spawns in it: no
- * patcher rule on the entity list, and nothing at all while nobody listens.
+ * the renderer uses) that joins the client world as it is set, before the player spawns in it, only
+ * while someone listens ({@link HookWanted#entities}): no patcher rule on the entity list, and the
+ * world's listener list keeps only the game's own while nobody listens. A listener that comes or
+ * goes while in a world joins or leaves it at the end of the tick ({@link #follow}).
  */
 final class GameHooksWorld implements IWorldAccess {
 
@@ -32,6 +34,9 @@ final class GameHooksWorld implements IWorldAccess {
 
     /** The world of the last announcement. */
     private static WorldClient last;
+
+    /** The world the listener joined, or null. */
+    private static WorldClient joined;
 
     private GameHooksWorld() {}
 
@@ -47,9 +52,7 @@ final class GameHooksWorld implements IWorldAccess {
         WorldClient was = last;
         last = now;
         GameHooksInput.worldChanged();
-        if (now != null) {
-            now.addWorldAccess(LISTENER);
-        }
+        follow(); // leaves the old world, joins the new one
         if (HookWanted.world && GameHooks.SINK != null) {
             try {
                 GameHooks.SINK.worldChanged(was, now);
@@ -59,9 +62,32 @@ final class GameHooksWorld implements IWorldAccess {
         }
     }
 
-    /** A chunk's data was just filled in (ChunkPrepare.fill, from the two chunk packets). */
-    static void chunkFilled(Object chunk) {
-        if (HookWanted.chunks && GameHooks.SINK != null) {
+    /**
+     * Joins the current world as its listener while someone listens to entities, and leaves it when
+     * nobody does (on a world change and at the end of each tick: two field reads).
+     */
+    static void follow() {
+        boolean want = HookWanted.entities && GameHooks.SINK != null;
+        WorldClient world = last;
+        if (want ? joined == world && world != null : joined == null) {
+            return;
+        }
+        if (joined != null) {
+            joined.removeWorldAccess(LISTENER);
+            joined = null;
+        }
+        if (want && world != null) {
+            world.addWorldAccess(LISTENER);
+            joined = world;
+        }
+    }
+
+    /**
+     * A chunk's data was just filled in (ChunkPrepare.fill, from the two chunk packets). Only a
+     * whole chunk is announced: an update of some of its sections is not a chunk arriving.
+     */
+    static void chunkFilled(Object chunk, boolean full) {
+        if (full && HookWanted.chunks && GameHooks.SINK != null) {
             try {
                 GameHooks.SINK.chunkLoaded(chunk);
             } catch (Throwable e) {

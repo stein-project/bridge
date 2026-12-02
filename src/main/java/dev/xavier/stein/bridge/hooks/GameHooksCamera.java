@@ -12,11 +12,15 @@ import dev.xavier.stein.bridge.engine.GLMatrix;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.ItemRenderer;
 import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.MathHelper;
 
 import org.lwjgl.input.Mouse;
 
@@ -117,6 +121,8 @@ final class GameHooksCamera {
      */
     static void orientCamera(Object renderer, float partialTicks) {
         EntityRenderer r = (EntityRenderer) renderer;
+        turnYaw = 0.0F;
+        turnPitch = 0.0F;
         if (!HookWanted.cameraSetup || GameHooks.SINK == null) {
             r.orientCamera(partialTicks);
             return;
@@ -143,6 +149,8 @@ final class GameHooksCamera {
             a.pitch = pitch;
             a.roll = 0.0F;
         }
+        turnYaw = a.yaw - yaw;
+        turnPitch = a.pitch - pitch;
         if (a.roll != 0.0F) {
             GLMatrix.rotate(a.roll, 0.0F, 0.0F, 1.0F);
         }
@@ -153,6 +161,56 @@ final class GameHooksCamera {
         if (a.yaw != yaw) {
             GLMatrix.rotate(a.yaw - yaw, 0.0F, 1.0F, 0.0F);
         }
+    }
+
+    /** The view's extra turn of this frame's CameraSetup (degrees; 0 without a listener). */
+    private static float turnYaw;
+
+    private static float turnPitch;
+
+    /** The front view's value of GameSettings.thirdPersonView. */
+    private static final int FRONT_VIEW = 2;
+
+    private static final float RADIANS = (float) (Math.PI / 180.0);
+
+    /**
+     * After ActiveRenderInfo.updateRenderInfo in EntityRenderer.renderWorldPass: the camera-facing
+     * axes the particles are drawn with follow a view turned by CameraSetup (the game computes them
+     * from the player's own angles, the same way, with the turn added).
+     */
+    static void renderInfoUpdated() {
+        if (turnYaw == 0.0F && turnPitch == 0.0F) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityPlayer p = mc.thePlayer;
+        if (p == null) {
+            return;
+        }
+        // In the front view the game flips the axes, and that camera's pitch is the opposite one.
+        float sign = mc.gameSettings.thirdPersonView == FRONT_VIEW ? -1.0F : 1.0F;
+        float pitch = (p.rotationPitch + sign * turnPitch) * RADIANS;
+        float yaw = (p.rotationYaw + turnYaw) * RADIANS;
+        float x = MathHelper.cos(yaw) * sign;
+        float z = MathHelper.sin(yaw) * sign;
+        ActiveRenderInfo.rotationX = x;
+        ActiveRenderInfo.rotationZ = z;
+        ActiveRenderInfo.rotationYZ = -z * MathHelper.sin(pitch) * sign;
+        ActiveRenderInfo.rotationXY = x * MathHelper.sin(pitch) * sign;
+        ActiveRenderInfo.rotationXZ = MathHelper.cos(pitch);
+    }
+
+    /**
+     * After RenderManager.cacheActiveRenderInfo (engine.TagPitch): the angles name labels and
+     * sprites face the camera with follow the turned view too.
+     */
+    static void renderViewCached(Object manager) {
+        if (turnYaw == 0.0F && turnPitch == 0.0F) {
+            return;
+        }
+        RenderManager rm = (RenderManager) manager;
+        rm.playerViewY += turnYaw;
+        rm.playerViewX += turnPitch;
     }
 
     /** In place of hurtCameraEffect in setupCameraTransform and renderHand. */

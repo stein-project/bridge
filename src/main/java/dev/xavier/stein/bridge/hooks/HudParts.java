@@ -76,14 +76,44 @@ public final class HudParts {
 
     static int height;
 
-    /** Takes the screen's scaled size from the frame's ScaledResolution (or a new one). */
+    /**
+     * The scaled size computed without the frame's ScaledResolution, and what it was computed from
+     * (window size, GUI scale, forced Unicode font): recomputed only when one of these changes.
+     */
+    private static int ownWidth;
+
+    private static int ownHeight;
+    private static int fromWidth = -1;
+    private static int fromHeight = -1;
+    private static int fromScale = -1;
+    private static boolean fromUnicode;
+
+    /**
+     * Takes the screen's scaled size from the frame's ScaledResolution, or else from the window
+     * (with no allocation while the window and the GUI scale stay).
+     */
     static void size(Object resolution) {
-        ScaledResolution r =
-                resolution instanceof ScaledResolution s
-                        ? s
-                        : new ScaledResolution(Minecraft.getMinecraft());
-        width = r.getScaledWidth();
-        height = r.getScaledHeight();
+        if (resolution instanceof ScaledResolution r) {
+            width = r.getScaledWidth();
+            height = r.getScaledHeight();
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        boolean unicode = mc.isUnicode();
+        if (mc.displayWidth != fromWidth
+                || mc.displayHeight != fromHeight
+                || mc.gameSettings.guiScale != fromScale
+                || unicode != fromUnicode) {
+            ScaledResolution r = new ScaledResolution(mc);
+            ownWidth = r.getScaledWidth();
+            ownHeight = r.getScaledHeight();
+            fromWidth = mc.displayWidth;
+            fromHeight = mc.displayHeight;
+            fromScale = mc.gameSettings.guiScale;
+            fromUnicode = unicode;
+        }
+        width = ownWidth;
+        height = ownHeight;
     }
 
     /** The crosshair is about to be drawn (it has no call of its own: its after comes later). */

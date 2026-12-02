@@ -208,6 +208,8 @@ use	dev/xavier/stein/bridge/hooks/GameHooks.addEffect	Use the ParticleSpawn even
 use	dev/xavier/stein/bridge/hooks/GameHooks.chunkUnload	Use the ChunkUnloaded event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.packetOut	Use the PacketOut event (or PluginMessage OUT).
 use	dev/xavier/stein/bridge/hooks/GameHooks.clickBlock	Use the InteractBlock event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.damageBlock	Use the InteractBlock event (LEFT, while the button is held on a block).
+use	dev/xavier/stein/bridge/hooks/GameHooks.textTooltip	Use the TooltipDraw event (stack null for a text tooltip).
 use	dev/xavier/stein/bridge/hooks/GameHooks.rightClickBlock	Use the InteractBlock event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.useItem	Use the UseItem event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.livingUpdate	Use the LivingUpdate event (or SprintChange).

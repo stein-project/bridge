@@ -60,11 +60,17 @@ final class GameHooksInput {
         }
     }
 
-    /** In place of NetworkManager.sendPacket in NetHandlerPlayClient.addToSendQueue. */
+    /**
+     * In place of NetworkManager.sendPacket in NetHandlerPlayClient.addToSendQueue. Only on the
+     * game thread: the network thread also sends through here (the keep-alive answer), and the
+     * event is the game thread's, so those go out without it.
+     */
     @SuppressWarnings("rawtypes")
     static void packetOut(Object manager, Object packet) {
         Object p = packet;
-        if (HookWanted.packetOut && GameHooks.SINK != null) {
+        if (HookWanted.packetOut
+                && GameHooks.SINK != null
+                && Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
             try {
                 p = GameHooks.SINK.packetOut(packet);
             } catch (Throwable e) {
@@ -78,18 +84,66 @@ final class GameHooksInput {
         ((NetworkManager) manager).sendPacket((Packet) p);
     }
 
-    /** In place of PlayerControllerMP.clickBlock in Minecraft.clickMouse (start breaking). */
+    /**
+     * In place of PlayerControllerMP.clickBlock (start breaking) in Minecraft.clickMouse and inside
+     * PlayerControllerMP.onPlayerDamageBlock (holding the button on a block not being broken yet).
+     * Cancelled: nothing starts and nothing is sent.
+     */
     static boolean clickBlock(Object controller, Object pos, Object face) {
-        if (HookWanted.interactBlock && GameHooks.SINK != null) {
-            try {
-                if (GameHooks.SINK.interactBlock(false, pos, face)) {
-                    return false;
-                }
-            } catch (Throwable e) {
-                GameHooks.fail("interactBlock", e);
-            }
+        if (leftCancelled(pos, face)) {
+            return false;
         }
         return ((PlayerControllerMP) controller).clickBlock((BlockPos) pos, (EnumFacing) face);
+    }
+
+    /**
+     * In place of PlayerControllerMP.onPlayerDamageBlock in Minecraft.sendClickBlockToController
+     * (every tick the attack button is held on a block). In creative it breaks the block itself,
+     * without clickBlock: that start goes through the listeners here. Cancelled, it returns false
+     * (no hit particles, no swing) and nothing is sent. In survival it reaches clickBlock, which is
+     * hooked inside it ({@link #clickBlock}).
+     */
+    static boolean damageBlock(Object controller, Object pos, Object face) {
+        PlayerControllerMP c = (PlayerControllerMP) controller;
+        if (HookWanted.interactBlock
+                && GameHooks.SINK != null
+                && !c.isNotCreative()
+                && c.blockHitDelay <= 0
+                && leftCancelled(pos, face)) {
+            return false;
+        }
+        return c.onPlayerDamageBlock((BlockPos) pos, (EnumFacing) face);
+    }
+
+    /** The tick, block and answer of the last left click the listeners heard (-1: none). */
+    private static int leftAt = -1;
+
+    private static Object leftPos;
+    private static boolean leftAnswer;
+
+    /**
+     * Asks the listeners about a left click on the block, once per tick and block: the click and
+     * the held button reach the game twice in the same tick (clickMouse, then
+     * sendClickBlockToController), and both get the first answer.
+     */
+    private static boolean leftCancelled(Object pos, Object face) {
+        if (!HookWanted.interactBlock || GameHooks.SINK == null) {
+            return false;
+        }
+        int now = ticks();
+        if (leftAt == now && pos.equals(leftPos)) {
+            return leftAnswer;
+        }
+        boolean cancelled = false;
+        try {
+            cancelled = GameHooks.SINK.interactBlock(false, pos, face);
+        } catch (Throwable e) {
+            GameHooks.fail("interactBlock", e);
+        }
+        leftAt = now;
+        leftPos = pos;
+        leftAnswer = cancelled;
+        return cancelled;
     }
 
     /**
@@ -284,6 +338,9 @@ final class GameHooksInput {
             } catch (Throwable e) {
                 GameHooks.fail("tooltip", e);
             }
+        }
+        if (HookWanted.tooltipDraw) {
+            GameHooksHud.tooltipBuilt(stack, lines);
         }
         return lines;
     }

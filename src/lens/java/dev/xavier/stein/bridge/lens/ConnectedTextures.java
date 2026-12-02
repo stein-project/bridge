@@ -398,7 +398,7 @@ final class ConnectedTextures {
     void setEnabled(boolean on, boolean rebuild) {
         enabled = on;
         for (Block b : state.watched) {
-            GameHooks.watchBlockModel(b, on);
+            GameHooks.watchBlockModel(ConnectedTextures.class, b, on);
         }
         Minecraft mc = Minecraft.func_71410_x();
         if (rebuild && mc.field_71438_f != null && mc.field_71441_e != null) {
@@ -441,7 +441,7 @@ final class ConnectedTextures {
             return;
         }
         for (Block b : state.watched) {
-            GameHooks.watchBlockModel(b, false);
+            GameHooks.watchBlockModel(ConnectedTextures.class, b, false);
         }
         TextureMap map = mc.func_147117_R();
         Map<String, List<Rule>> bySprite = new HashMap<>();
@@ -487,7 +487,7 @@ final class ConnectedTextures {
         state = s;
         ruleCount = valid;
         for (Block b : s.watched) {
-            GameHooks.watchBlockModel(b, enabled);
+            GameHooks.watchBlockModel(ConnectedTextures.class, b, enabled);
         }
         if (valid > 0) {
             Log.info(

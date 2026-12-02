@@ -10,6 +10,7 @@ package dev.xavier.stein.gfx;
 
 import static dev.xavier.stein.gfx.SteinEntityDeferred.*;
 
+import dev.xavier.stein.bridge.engine.GLMatrix;
 import dev.xavier.stein.bridge.engine.NameStyle;
 import dev.xavier.stein.bridge.engine.Visuals;
 import dev.xavier.stein.bridge.hooks.EntityLooks;
@@ -33,6 +34,10 @@ final class SteinDeferredNames {
     static Object[] nameEntity = new Object[64];
     static double[] nameXyz = new double[64 * 3];
     static float[] nameLight = new float[64 * 2];
+
+    /** The entity's visual scale (a mod's EntityLook), 1 for none: the label grows with it. */
+    static float[] nameScale = new float[64];
+
     static int names;
 
     /** Render.renderName inside doRender (patcher rule): during the pass, stores it for the end. */
@@ -58,6 +63,7 @@ final class SteinDeferredNames {
             nameEntity = Arrays.copyOf(nameEntity, n);
             nameXyz = Arrays.copyOf(nameXyz, n * 3);
             nameLight = Arrays.copyOf(nameLight, n * 2);
+            nameScale = Arrays.copyOf(nameScale, n);
         }
         nameRender[names] = render;
         nameEntity[names] = entity;
@@ -66,6 +72,7 @@ final class SteinDeferredNames {
         nameXyz[names * 3 + 2] = z;
         nameLight[names * 2] = SteinGameState.lightmapU();
         nameLight[names * 2 + 1] = SteinGameState.lightmapV();
+        nameScale[names] = EntityLooks.active() ? EntityLooks.of(entity).scale : 1.0F;
         names++;
     }
 
@@ -123,18 +130,36 @@ final class SteinDeferredNames {
         }
     }
 
-    /** Name {@code i} of the drain: the direct label, or the game's renderName. */
+    /**
+     * Name {@code i} of the drain: the direct label, or the game's renderName. A scaled entity's
+     * label is drawn under the same scale about the feet as its body (Visuals.doRender, where the
+     * immediate label is drawn), so it sits on the scaled head with the scaled size.
+     */
     private static void drainOne(boolean labels, int i) throws Throwable {
         double x = nameXyz[i * 3];
         double y = nameXyz[i * 3 + 1];
         double z = nameXyz[i * 3 + 2];
-        if (labels && SteinNameLabels.draw(nameRender[i], nameEntity[i], x, y, z)) {
-            return;
+        float s = nameScale[i];
+        boolean scaled = s != 1.0F && s > 0.0F;
+        if (scaled) {
+            GLMatrix.pushMatrix();
+            GLMatrix.translate((float) x, (float) y, (float) z);
+            GLMatrix.scale(s, s, s);
+            GLMatrix.translate((float) -x, (float) -y, (float) -z);
         }
-        if (labels) {
-            SteinNameLabels.slow();
+        try {
+            if (labels && SteinNameLabels.draw(nameRender[i], nameEntity[i], x, y, z)) {
+                return;
+            }
+            if (labels) {
+                SteinNameLabels.slow();
+            }
+            ((Render) nameRender[i]).renderName((Entity) nameEntity[i], x, y, z);
+        } finally {
+            if (scaled) {
+                GLMatrix.popMatrix();
+            }
         }
-        ((Render) nameRender[i]).renderName((Entity) nameEntity[i], x, y, z);
     }
 
     /**
