@@ -151,8 +151,7 @@ public final class Draw2D {
     }
 
     /** {@link #picture}'s sources, read once per resource (null kept for a missing one). */
-    private static final Map<String, java.awt.image.BufferedImage> pictureSources =
-            new HashMap<>();
+    private static final Map<String, java.awt.image.BufferedImage> pictureSources = new HashMap<>();
 
     /**
      * A resource image ("domain:path") as a picture: reduced to exactly the screen pixels it covers

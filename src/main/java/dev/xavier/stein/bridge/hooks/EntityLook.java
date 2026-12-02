@@ -54,7 +54,10 @@ public final class EntityLook {
     /** The ghost's alpha, 0.01 to 1. */
     public float ghostAlpha = GHOST_ALPHA;
 
-    /** Tint ARGB, the alpha is how strong; 0 = none. The damage red wins unless {@link #tintOverDamage}. */
+    /**
+     * Tint ARGB, the alpha is how strong; 0 = none. The damage red wins unless {@link
+     * #tintOverDamage}.
+     */
     public int tint;
 
     /** The tint stays on while the entity is red from damage, mixed over the red. */
