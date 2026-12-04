@@ -23,8 +23,6 @@ import java.util.Objects;
  * <p>{@link Desc#texture} and {@link Desc#uniforms} give the slot of each sampler and uniform block
  * by name in the shader (works on OpenGL 4.1, without layout(binding)); the commands bind resources
  * by slot.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinPipeline {
 

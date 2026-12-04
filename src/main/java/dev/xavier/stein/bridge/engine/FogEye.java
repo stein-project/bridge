@@ -21,9 +21,8 @@ import net.minecraft.world.World;
  * Standing in a dark block (half slabs, stairs, a door, a carpet under a roof...) the fog and sky
  * darkened although the eyes, a block and a half higher, were in the light. Here the same call
  * reads the block at the eyes, the camera's own block. Once a tick, on the client thread, with one
- * kept mutable position (the call only reads it). Both pipelines: the fog colour is the game's,
- * which Stein GFX reads from its state. {@code -Dsteinbridge.opt.vanillaFogLight=true} brings back
- * 1.8.9's feet.
+ * kept mutable position (the call only reads it). The fog colour is the game's, which Stein GFX
+ * reads from its state. {@code -Dsteinbridge.opt.vanillaFogLight=true} brings back 1.8.9's feet.
  */
 public final class FogEye {
     private FogEye() {}

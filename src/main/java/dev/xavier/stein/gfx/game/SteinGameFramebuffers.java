@@ -43,7 +43,7 @@ import java.util.Arrays;
  * <p>The game's glClear clears the bound target inside the scissor, with the clear colour and depth
  * of the moment ({@link #clear}); glReadPixels reads it.
  *
- * <p>Pipeline: Stein GFX only (the game's framebuffers in the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 public final class SteinGameFramebuffers {
 

@@ -25,8 +25,6 @@ import org.lwjgl.system.MemoryUtil;
  * RendererLivingEntity.doRender numbers, the root matrix, ModelBiped.setRotationAngles, and the
  * matrix of every part, in the same order of float operations as the game. {@link #write} runs it
  * for one stored player and writes the instances into the reserved memory.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseCompute {
     private SteinPlayerPoseCompute() {}

@@ -43,8 +43,6 @@ import java.nio.FloatBuffer;
  *
  * <p>Off, nothing is allocated and nothing runs. Any failure turns it off for the session with one
  * line in the log.
- *
- * <p>Pipeline: Stein GFX only (OpenGL and Vulkan), through {@link SteinPostFx}.
  */
 public final class SteinMotionBlur {
 

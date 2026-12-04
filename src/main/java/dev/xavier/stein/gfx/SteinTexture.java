@@ -14,8 +14,6 @@ import java.nio.ByteBuffer;
  * A GPU texture: 2D or a 2D array (layers of the same size — the skins, the armor), color or depth,
  * with or without mipmaps. The size and the format are fixed at creation. How to sample (filter,
  * wrapping) belongs to the {@link SteinSampler}, not to the texture.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinTexture {
 

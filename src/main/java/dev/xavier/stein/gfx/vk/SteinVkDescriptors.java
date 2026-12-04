@@ -30,7 +30,7 @@ import java.util.ArrayDeque;
  * Descriptor sets without push descriptors: one pool per submission, reset and reused when the GPU
  * finishes it.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkDescriptors {
     private final SteinVkDevice dev;

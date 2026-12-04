@@ -28,8 +28,8 @@ import net.minecraft.client.renderer.GlStateManager;
  * unchanged.
  *
  * <p>The fire runs inside an entity's render, after the arrow's or bobber's own section ended, so
- * each section keeps its own saved state. Both pipelines: Stein GFX records these draws with the
- * GlStateManager state, which this sets through its own methods. {@code
+ * each section keeps its own saved state. Stein GFX records these draws with the GlStateManager
+ * state, which this sets through its own methods. {@code
  * -Dsteinbridge.opt.vanillaProjectileAlpha=true} brings back the leaked state.
  */
 public final class ProjectileAlpha {

@@ -38,7 +38,7 @@ import org.lwjgl.opengl.GL;
  * presents to it), nothing of it is left and {@link #create} returns 0 with the reason in {@link
  * SteinBackend}: the caller then creates the OpenGL window.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 public final class SteinVkWindow {
 
@@ -87,8 +87,7 @@ public final class SteinVkWindow {
      * A hidden 1x1 window with an OpenGL context, current on the game thread. The game and the
      * Loader reach OpenGL only through the Bridge (which, with Vulkan, never calls the driver), but
      * a mod may call OpenGL directly in a way no rule covers; without a context that call would
-     * abort the JVM. Here it lands on a context nobody sees, and what it draws does not show up —
-     * as the fixed-function pipeline's calls in the core context.
+     * abort the JVM. Here it lands on a context nobody sees, and what it draws does not show up.
      */
     private static void createGlSink() {
         if (!CoreOptions.VK_GL_SINK) {

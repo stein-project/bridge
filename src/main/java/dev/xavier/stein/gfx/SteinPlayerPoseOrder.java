@@ -37,8 +37,6 @@ import java.util.Arrays;
  * <p>Only with the pose on the GPU and without its check (which keeps one reference pose at a
  * time). Off by default (no gain measured on AMD): {@code -Dsteinbridge.gfx.entityNearFirst=true}
  * turns it on, {@code entityArmorFirst=false} keeps the armor in the game's order.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseOrder {
     private SteinPlayerPoseOrder() {}

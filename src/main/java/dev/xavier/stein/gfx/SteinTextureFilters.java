@@ -22,8 +22,6 @@ import java.util.Arrays;
  * Bookkeeping of the game textures' min/mag filters while a pass is recorded (the atlas switches
  * between item and world filtering in the middle of the pass): which filter each texture has, which
  * ones the driver has not received yet, and how to apply or restore one.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTextureFilters {
     private SteinTextureFilters() {}

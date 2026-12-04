@@ -27,8 +27,6 @@ import org.lwjgl.opengl.GL32;
  * forcing anything); waiting on it inserts the pending ones (and sends the list, if any).
  *
  * <p>Without the recorded frame, at the current point of the queue, as always.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlFence extends SteinFence {
 

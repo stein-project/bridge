@@ -19,8 +19,6 @@ import org.lwjgl.system.MemoryUtil;
  * Converts the game's Tessellator vertices (any {@link SteinCaptureFormat}, any draw mode) into
  * triangles and line segments in the capture's own 32-byte vertex format, plus the check of the
  * dedicated quad loop.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinVertexConverter {
     private SteinVertexConverter() {}

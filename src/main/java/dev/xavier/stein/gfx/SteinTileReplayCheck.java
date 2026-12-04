@@ -16,8 +16,6 @@ import org.lwjgl.system.MemoryUtil;
  * The retainTilesReplayCheck mode: every re-emitted retained tile is also computed the plain way
  * (corrected matrix rows read back from the native instance copy, groups straight from the map) and
  * the mismatches with the fast path are counted and printed every 5 s.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTileReplayCheck {
     private SteinTileReplayCheck() {}

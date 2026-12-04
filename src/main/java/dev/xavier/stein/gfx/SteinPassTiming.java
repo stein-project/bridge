@@ -15,8 +15,6 @@ import dev.xavier.stein.bridge.core.Log;
 /**
  * CPU time and draw counts of the extra passes (particles, sky, clouds, hand, HUD...) of {@link
  * SteinEntityDeferred}, reported every few seconds with {@code -Dsteinbridge.gfx.passTiming=true}.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPassTiming {
 

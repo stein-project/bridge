@@ -8,11 +8,7 @@
 
 package dev.xavier.stein.gfx;
 
-/**
- * A chunk layer on the GPU: the region, the vertex range and the chunk's origin in the world.
- *
- * <p>Pipeline: Stein GFX only.
- */
+/** A chunk layer on the GPU: the region, the vertex range and the chunk's origin in the world. */
 final class SteinTerrainSlice {
     final SteinTerrainRegion region;
     final int first;

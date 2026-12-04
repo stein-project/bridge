@@ -24,8 +24,6 @@ package dev.xavier.stein.gfx;
  *       the texture stops shimmering. Its taps are kept in the cell too (free, they drew the
  *       neighbouring textures as lines along the blocks' edges), so it also needs mipmaps.
  * </ul>
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinTextureFilter {
 
@@ -47,11 +45,11 @@ public final class SteinTextureFilter {
 
     /** The anisotropic taps of the terrain (1: off). */
     public static int anisotropy() {
-        return SteinGfxOptions.ENABLED ? anisotropy : 1;
+        return anisotropy;
     }
 
     /** Whether the terrain samples its pixels four times. */
     public static boolean supersample() {
-        return supersample && SteinGfxOptions.ENABLED;
+        return supersample;
     }
 }

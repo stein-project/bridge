@@ -8,11 +8,7 @@
 
 package dev.xavier.stein.gfx.gl;
 
-/**
- * The command codes of the recorded frame's list ({@link SteinGlFrame}) and their names.
- *
- * <p>Pipeline: Stein GFX only.
- */
+/** The command codes of the recorded frame's list ({@link SteinGlFrame}) and their names. */
 final class SteinGlOps {
 
     private SteinGlOps() {}

@@ -23,8 +23,6 @@ import java.util.Map;
 /**
  * The groups of the deferred entities ({@link SteinEntityDeferred}): draws with the same key (same
  * pipeline and resources), their commands, and the segments of the strict-order passes.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredGroups {
 

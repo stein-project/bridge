@@ -35,8 +35,6 @@ import java.util.Random;
  * the pose's, and, for the layers (held item, arrows, head, cape, ears), with the matrices the pose
  * predicts beforehand. The counters are printed (and reset) every 5 s by {@link #printChecks}.
  * Nothing here runs without that flag.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseCheck {
     private SteinPlayerPoseCheck() {}

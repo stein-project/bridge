@@ -90,7 +90,7 @@ import java.util.ArrayDeque;
  * At most {@link #FRAMES} frames in flight: before reusing a slot, the CPU waits for the GPU to
  * finish the frame that used it.
  *
- * <p>Pipeline: Stein GFX only (the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 final class SteinVkSwapchain {
 

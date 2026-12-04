@@ -25,8 +25,6 @@ import java.util.Map;
  * void below the horizon) are registered in the recording's fixed geometry when the game fills them
  * ({@link #stars}, {@link #sky}, {@link #sky2}), one range per role; at draw time ({@link #draw})
  * they become an instance with the current matrix, with no per-frame conversion.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinSky {
 
@@ -62,8 +60,12 @@ public final class SteinSky {
     private static void register(Object role, Object vb, Object buffer) {
         ByteBuffer data = (ByteBuffer) buffer;
         ((VertexBuffer) vb).bufferData(data);
-        // Forgets the old VBO of this role (the game rebuilds the sky on reload).
-        ROLE.values().remove(role);
+        // Forgets the VBOs the game deleted (it rebuilds the sky on reload). Others of the same
+        // role stay: each RenderGlobal has its own sky (the video settings' showcase builds a
+        // second one), with the same geometry, and both draw through the role's slot. Dropping
+        // the other one sent it to the game's glDrawArrays with quads (an invalid enum in the core
+        // profile, dropped under Vulkan): the real world's sky after the showcase was built.
+        ROLE.keySet().removeIf(k -> ((VertexBuffer) k).glBufferId < 0);
         // All three are quads in the position-only format (the game builds them with begin(7,
         // POSITION)).
         boolean registered =
@@ -76,6 +78,13 @@ public final class SteinSky {
                                 ((VertexBuffer) vb).count);
         if (registered) {
             ROLE.put(vb, role);
+        } else {
+            // The slot failed, so it holds nothing of this role any more: every VBO of the role
+            // (another RenderGlobal's too) goes back to the game's own draw. Rare, and only the
+            // quads under Vulkan are lost then. The showcase keeps one RenderGlobal per session
+            // and rebuilds it with loadRenderers, whose generateSky deletes the old VBOs (they
+            // leave ROLE above), so the map does not grow.
+            ROLE.values().removeIf(role::equals);
         }
     }
 

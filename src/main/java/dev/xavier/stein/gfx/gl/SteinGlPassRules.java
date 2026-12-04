@@ -14,8 +14,6 @@ import dev.xavier.stein.gfx.SteinCaps;
  * The validations of a pass that the immediate pass ({@link SteinGlCommands}) and the recorded one
  * ({@link SteinGlRecorder}) share, with the same messages: the recorded pass raises the errors at
  * recording time, as the immediate one would.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlPassRules {
 

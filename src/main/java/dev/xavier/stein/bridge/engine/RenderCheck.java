@@ -10,7 +10,6 @@ package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.compat.GLCompat;
 import dev.xavier.stein.bridge.core.SteinLog;
-import dev.xavier.stein.gfx.SteinGfxOptions;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -41,8 +40,6 @@ import java.util.Map;
  *
  * <p>Off, it costs one volatile read per item drawn ({@link #on()}); on, one identity lookup.
  * Render thread only.
- *
- * <p>Pipeline: both.
  */
 public final class RenderCheck {
 
@@ -213,7 +210,7 @@ public final class RenderCheck {
                         + GLCompat.glGetString(GL11.GL_VERSION));
         write(
                 "pipeline: "
-                        + (SteinGfxOptions.ENABLED ? "Stein GFX" : "fixed function")
+                        + "Stein GFX"
                         + " | item model cache "
                         + (EngineOptions.VANILLA_ITEM_MODEL ? "off" : "on")
                         + " | 1.7 animations "

@@ -15,8 +15,6 @@ import java.util.Arrays;
 /**
  * What is retained of one block: its key, the state it was recorded in, the recorded instances and
  * the exit state.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTileEntry {
     static final byte PART = 0;

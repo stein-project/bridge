@@ -34,8 +34,7 @@ import org.lwjgl.opengl.GL43;
  *       the test when it goes through there. Stein's passes change both and give the game's back.
  *   <li><b>VAO, indirect buffer, generic uniform and storage, array texture and sampler per unit,
  *       copy target</b>: the game does not use them; only Stein code does, and it always restores
- *       what was there (or leaves 0, the default: the model batch of {@code SteinModelInstancer}
- *       reports through {@link #resetAfterOwnDraw}). They stay constant after the first read.
+ *       what was there (or leaves 0, the default). They stay constant after the first read.
  * </ul>
  *
  * The pass only reads from here (and restores the driver to the value read at the end), so it
@@ -44,8 +43,6 @@ import org.lwjgl.opengl.GL43;
  *
  * <p>{@code -Dsteinbridge.gfx.passStateCheck=true} checks every value against the driver on every
  * pass ({@link SteinGlPassCheck}). On the context thread.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlBindings {
 
@@ -368,15 +365,5 @@ public final class SteinGlBindings {
     public static void bindDrawFramebuffer(int fb) {
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fb);
         noteFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fb);
-    }
-
-    /**
-     * The engine's model batch ({@code SteinModelInstancer.flush}) drew with its program, VAO and
-     * indirect buffer and returned all three to 0.
-     */
-    public static void resetAfterOwnDraw() {
-        program = 0;
-        vao = 0;
-        indirect = 0;
     }
 }

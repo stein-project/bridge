@@ -11,8 +11,6 @@ package dev.xavier.stein.gfx;
 /**
  * Formats of the Stein graphics API: texture (pixel) and vertex attribute. Each backend translates
  * them to its own (OpenGL: internal format, format and type; Vulkan: VkFormat).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public enum SteinFormat {
     // ---- texture ----

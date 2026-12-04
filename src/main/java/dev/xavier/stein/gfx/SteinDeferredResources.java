@@ -19,8 +19,6 @@ import dev.xavier.stein.bridge.core.Log;
 /**
  * The GPU objects of the deferred entities ({@link SteinEntityDeferred}): rings, shaders, vertex
  * layouts and pipelines, created on first use, and the ring operations on them.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredResources {
 

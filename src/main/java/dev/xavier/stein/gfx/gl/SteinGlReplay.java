@@ -41,8 +41,6 @@ import org.lwjgl.system.MemoryUtil;
  * driver state the previous one left, and only what differs is sent. Saving and giving back the
  * game's state around every pass cost a few dozen calls per pass, which on some drivers (Intel's)
  * was most of the submission.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlReplay {
 

@@ -13,8 +13,6 @@ package dev.xavier.stein.gfx;
  * prepare, the game's tail, the check) instead of passing the same dozen values from one to the
  * other. Static and reused: nothing is allocated per label. Only the game thread writes it, once
  * per name, before any step reads.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelContext {
 
@@ -36,6 +34,12 @@ final class SteinLabelContext {
     static double y;
     static double z;
     static double d;
+
+    /** The entity's slot (the name and its texts kept); null outside the drain. */
+    static SteinLabelSlots.Slot slot;
+
+    /** A mod's second line above the name ({@code EntityLook.labelLine2}), or null. */
+    static String line2;
 
     private SteinLabelContext() {}
 
@@ -73,5 +77,7 @@ final class SteinLabelContext {
         manager = null;
         font = null;
         name = null;
+        slot = null;
+        line2 = null;
     }
 }

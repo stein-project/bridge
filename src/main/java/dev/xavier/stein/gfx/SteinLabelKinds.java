@@ -19,8 +19,6 @@ import java.lang.reflect.Modifier;
 /**
  * Which renderer classes are the common case for the direct name label ({@link SteinNameLabels}):
  * what counts is whether the classes on the path override anything of the name.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelKinds {
 

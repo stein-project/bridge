@@ -17,6 +17,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.util.MathHelper;
 
 /**
  * Parts of the game's own HUD that the Stein Loader can take over (HUD grid): the action bar (the
@@ -137,35 +138,95 @@ public final class VanillaHud {
     /** In place of renderTooltip (the hotbar) in renderGameOverlay. */
     public static void hotbar(Object gui, Object resolution, float partialTicks) throws Throwable {
         if (!hotbarTakenOver) {
+            boolean parts = HudParts.wanted();
+            if (parts) {
+                HudParts.size(resolution);
+                if (HudParts.pre(
+                        HudParts.HOTBAR, HudParts.width / 2 - 91, HudParts.height - 22, 182, 22)) {
+                    return;
+                }
+            }
             ((GuiIngame) gui).renderTooltip((ScaledResolution) resolution, partialTicks);
+            if (parts) {
+                HudParts.post(
+                        HudParts.HOTBAR, HudParts.width / 2 - 91, HudParts.height - 22, 182, 22);
+            }
         }
     }
 
     /** In place of renderPlayerStats (health, armor, hunger, air, mount health). */
     public static void playerStats(Object gui, Object resolution) throws Throwable {
         if (!statsTakenOver) {
+            boolean parts = HudParts.wanted();
+            if (parts) {
+                HudParts.size(resolution);
+                if (HudParts.pre(
+                        HudParts.STATUS, HudParts.width / 2 - 91, HudParts.height - 49, 182, 20)) {
+                    return;
+                }
+            }
             ((GuiIngame) gui).renderPlayerStats((ScaledResolution) resolution);
+            if (parts) {
+                HudParts.post(
+                        HudParts.STATUS, HudParts.width / 2 - 91, HudParts.height - 49, 182, 20);
+            }
         }
     }
 
     /** In place of renderHorseJumpBar (the horse jump bar, in place of the experience one). */
     public static void horseJumpBar(Object gui, Object resolution, int x) throws Throwable {
         if (!experienceTakenOver) {
+            boolean parts = HudParts.wanted();
+            if (parts) {
+                HudParts.size(resolution);
+                if (HudParts.pre(HudParts.JUMP_BAR, x, HudParts.height - 29, 182, 5)) {
+                    return;
+                }
+            }
             ((GuiIngame) gui).renderHorseJumpBar((ScaledResolution) resolution, x);
+            if (parts) {
+                HudParts.post(HudParts.JUMP_BAR, x, HudParts.height - 29, 182, 5);
+            }
         }
     }
 
     /** In place of renderExpBar. */
     public static void expBar(Object gui, Object resolution, int x) throws Throwable {
         if (!experienceTakenOver) {
+            boolean parts = HudParts.wanted();
+            if (parts) {
+                HudParts.size(resolution);
+                if (HudParts.pre(HudParts.EXPERIENCE, x, HudParts.height - 29, 182, 5)) {
+                    return;
+                }
+            }
             ((GuiIngame) gui).renderExpBar((ScaledResolution) resolution, x);
+            if (parts) {
+                HudParts.post(HudParts.EXPERIENCE, x, HudParts.height - 29, 182, 5);
+            }
         }
     }
 
     /** In place of renderSelectedItem (the item name above the bar when switching slots). */
     public static void selectedItem(Object gui, Object resolution) throws Throwable {
         if (!itemNameTakenOver) {
+            boolean parts = HudParts.wanted();
+            if (parts) {
+                HudParts.size(resolution);
+                if (HudParts.pre(
+                        HudParts.ITEM_NAME,
+                        HudParts.width / 2 - 91,
+                        HudParts.height - 59,
+                        182,
+                        9)) {
+                    return;
+                }
+            }
             ((GuiIngame) gui).renderSelectedItem((ScaledResolution) resolution);
+            if (parts) {
+                HudParts.post(
+                        HudParts.ITEM_NAME, HudParts.width / 2 - 91, HudParts.height - 59, 182, 9);
+            }
         }
     }
 
@@ -204,7 +265,21 @@ public final class VanillaHud {
     /** In place of GuiNewChat.drawChat in renderGameOverlay. */
     public static void chat(Object chatGui, int updateCounter) throws Throwable {
         if (!chatTakenOver) {
-            ((GuiNewChat) chatGui).drawChat(updateCounter);
+            GuiNewChat chat = (GuiNewChat) chatGui;
+            if (HudParts.wanted()) {
+                HudParts.size(null);
+                float scale = chat.getChatScale();
+                int w = MathHelper.ceiling_float_int(chat.getChatWidth() * scale) + 4;
+                int h = MathHelper.ceiling_float_int(chat.getChatHeight() * scale);
+                int y = HudParts.height - 48 - h;
+                if (HudParts.pre(HudParts.CHAT, 0, y, w, h)) {
+                    return;
+                }
+                chat.drawChat(updateCounter);
+                HudParts.post(HudParts.CHAT, 0, y, w, h);
+                return;
+            }
+            chat.drawChat(updateCounter);
         }
     }
 
@@ -214,28 +289,50 @@ public final class VanillaHud {
      */
     public static Object chatComponent(Object chatGui, int mouseX, int mouseY) throws Throwable {
         if (chatTakenOver) {
-            float[] m = chatMouse;
-            if (m == null) {
+            long at = chatMouseAt(mouseX, mouseY);
+            if (at == NO_CHAT) {
                 return null;
             }
-            float sf = m[5];
-            float sh = m[6];
-            float gx = mouseX / sf;
-            float gy = sh - mouseY / sf;
-            float ox = m[2] + (gx - m[0]) / m[4];
-            float oy = m[3] + (gy - m[1]) / m[4];
             // The words are found by width: the same font the grid's chat was drawn in.
             int depth = chatGameFont ? 0 : 1;
             TextHook.hudDepth += depth;
             try {
                 return dev.xavier.stein.bridge.engine.ChatFixes.component(
-                        chatGui, Math.round(ox * sf), Math.round((sh - oy) * sf));
+                        chatGui, (int) (at >> 32), (int) at);
             } finally {
                 TextHook.hudDepth -= depth;
             }
         }
         // ChatFixes: the game's lookup, but nothing above the lines on show.
         return dev.xavier.stein.bridge.engine.ChatFixes.component(chatGui, mouseX, mouseY);
+    }
+
+    /** {@link #chatMouseAt} when the chat is turned off: there is nothing under the mouse. */
+    public static final long NO_CHAT = Long.MIN_VALUE;
+
+    /**
+     * The mouse, in window pixels as Mouse.getX/getY give it, taken to where it would be over the
+     * game's own chat box: the same point unless the Loader moved the chat on the grid. Packed as x
+     * in the high half and y in the low half (no allocation per frame); {@link #NO_CHAT} with the
+     * chat turned off.
+     */
+    public static long chatMouseAt(int mouseX, int mouseY) {
+        if (!chatTakenOver) {
+            return ((long) mouseX << 32) | (mouseY & 0xFFFFFFFFL);
+        }
+        float[] m = chatMouse;
+        if (m == null) {
+            return NO_CHAT;
+        }
+        float sf = m[5];
+        float sh = m[6];
+        float gx = mouseX / sf;
+        float gy = sh - mouseY / sf;
+        float ox = m[2] + (gx - m[0]) / m[4];
+        float oy = m[3] + (gy - m[1]) / m[4];
+        long x = Math.round(ox * sf);
+        long y = Math.round((sh - oy) * sf);
+        return (x << 32) | (y & 0xFFFFFFFFL);
     }
 
     // ---- drawing of the game's parts by the Loader (with the grid position already applied) ----
@@ -318,7 +415,19 @@ public final class VanillaHud {
 
     /** In place of renderBossHealth() in renderGameOverlay. */
     public static void boss(Object gui) throws Throwable {
+        HudParts.crosshairDone(); // the game draws the boss bar right after the crosshair
         if (!bossBarTakenOver) {
+            if (HudParts.wanted() && BossStatus.bossName != null && BossStatus.statusBarTime > 0) {
+                HudParts.size(null);
+                int x = HudParts.width / 2 - 91;
+                if (HudParts.pre(HudParts.BOSS, x, 2, 182, 15)) {
+                    BossStatus.statusBarTime--; // the count the game's drawing makes
+                    return;
+                }
+                ((GuiIngame) gui).renderBossHealth();
+                HudParts.post(HudParts.BOSS, x, 2, 182, 15);
+                return;
+            }
             ((GuiIngame) gui).renderBossHealth();
             return;
         }
@@ -333,7 +442,28 @@ public final class VanillaHud {
     public static void scoreboard(Object gui, Object obj, Object resolution) throws Throwable {
         objective = obj;
         if (!sidebarTakenOver) {
+            boolean parts = HudParts.wanted();
+            if (parts) {
+                HudParts.size(resolution);
+                // approximate: the real width and height depend on the lines
+                if (HudParts.pre(
+                        HudParts.SCOREBOARD,
+                        HudParts.width - 103,
+                        HudParts.height / 2 - 60,
+                        103,
+                        120)) {
+                    return;
+                }
+            }
             ((GuiIngame) gui).renderScoreboard((ScoreObjective) obj, (ScaledResolution) resolution);
+            if (parts) {
+                HudParts.post(
+                        HudParts.SCOREBOARD,
+                        HudParts.width - 103,
+                        HudParts.height / 2 - 60,
+                        103,
+                        120);
+            }
         }
     }
 

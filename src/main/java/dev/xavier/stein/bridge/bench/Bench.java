@@ -862,9 +862,6 @@ public final class Bench {
         if (BenchOptions.SESSION == null) {
             return null;
         }
-        if ("false".equals(System.getProperty("steinbridge.gfx"))) {
-            return BenchModes.FIXED;
-        }
         String api = System.getProperty("steinbridge.gfx.api");
         return api == null ? null : api.toLowerCase(Locale.ROOT);
     }

@@ -39,8 +39,6 @@ import java.util.List;
  *   <li>a BGRA8 texture read in its own byte order and converted by a copy into RGBA8;
  *   <li>a clear inside the pass, inside a rectangle (Vulkan only).
  * </ul>
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGfxApiTest {
 

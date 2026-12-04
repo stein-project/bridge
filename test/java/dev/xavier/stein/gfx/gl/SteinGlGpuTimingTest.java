@@ -29,8 +29,6 @@ public final class SteinGlGpuTimingTest {
     private SteinGlGpuTimingTest() {}
 
     public static void main(String[] args) {
-        // As Display does in the game, before SteinGfxOptions loads: the context below is core.
-        dev.xavier.stein.bridge.core.Win.coreContext = true;
         if (!SteinGlGpuTiming.ON) {
             System.out.println("run with -Dsteinbridge.gfx.gpuPassTiming=true");
             return;

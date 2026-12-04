@@ -16,8 +16,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -49,6 +52,7 @@ public final class CoverageCheck {
         }
         Set<String> lwjgl3 = new HashSet<>(Files.readAllLines(Path.of(args[1])));
         Set<String> shim = new HashSet<>();
+        Map<String, List<String>> parents = new HashMap<>();
         for (int i = 2; i < args.length; i++) {
             Path dir = Path.of(args[i]);
             if (!Files.isDirectory(dir)) {
@@ -56,7 +60,7 @@ public final class CoverageCheck {
             }
             try (Stream<Path> files = Files.walk(dir)) {
                 for (Path f : files.filter(p -> p.toString().endsWith(".class")).toList()) {
-                    index(Files.readAllBytes(f), shim);
+                    index(Files.readAllBytes(f), shim, parents);
                 }
             }
         }
@@ -106,7 +110,7 @@ public final class CoverageCheck {
                     && shim.contains(cls + "#$VALUES")) {
                 continue;
             }
-            if (!shim.contains(ref)) {
+            if (!declared(shim, parents, cls, "." + member)) {
                 System.out.println("  MISSING (shim)  " + strip(ref));
                 fail = true;
             }
@@ -116,7 +120,7 @@ public final class CoverageCheck {
             if (isGl(cls) || own.contains(cls)) {
                 continue;
             }
-            if (!shim.contains(cls + "#" + f.substring(f.lastIndexOf('.') + 1))) {
+            if (!declared(shim, parents, cls, "#" + f.substring(f.lastIndexOf('.') + 1))) {
                 System.out.println("  MISSING field   " + strip(f));
                 fail = true;
             }
@@ -137,8 +141,36 @@ public final class CoverageCheck {
                     "hashCode:",
                     "toString:");
 
-    /** Every declared method ({@code owner.name:desc}) and field ({@code owner#name}). */
-    private static void index(byte[] bytes, Set<String> out) {
+    /**
+     * Whether the class or one of its superclasses and interfaces declares the member ({@code
+     * .name:desc} or {@code #name}): a call compiled against a subclass names the subclass as the
+     * owner of an inherited method (an event's {@code cancel()}).
+     */
+    private static boolean declared(
+            Set<String> shim, Map<String, List<String>> parents, String cls, String member) {
+        for (String c = cls; c != null; ) {
+            if (shim.contains(c + member)) {
+                return true;
+            }
+            List<String> up = parents.get(c);
+            if (up == null || up.isEmpty()) {
+                return false;
+            }
+            for (int i = 1; i < up.size(); i++) {
+                if (declared(shim, parents, up.get(i), member)) {
+                    return true;
+                }
+            }
+            c = up.get(0);
+        }
+        return false;
+    }
+
+    /**
+     * Every declared method ({@code owner.name:desc}) and field ({@code owner#name}), and each
+     * class's superclass and interfaces.
+     */
+    private static void index(byte[] bytes, Set<String> out, Map<String, List<String>> parents) {
         new ClassReader(bytes)
                 .accept(
                         new ClassVisitor(Opcodes.ASM9) {
@@ -153,6 +185,12 @@ public final class CoverageCheck {
                                     String superName,
                                     String[] interfaces) {
                                 owner = name;
+                                List<String> up = new ArrayList<>();
+                                up.add(superName);
+                                if (interfaces != null) {
+                                    up.addAll(List.of(interfaces));
+                                }
+                                parents.put(name, up);
                             }
 
                             @Override

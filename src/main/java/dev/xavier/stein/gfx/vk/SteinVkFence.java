@@ -15,7 +15,7 @@ import dev.xavier.stein.gfx.SteinFence;
  * still being recorded (everything requested so far goes in it or an earlier one); the GPU has
  * passed this point when the counter reaches it.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkFence extends SteinFence {
 

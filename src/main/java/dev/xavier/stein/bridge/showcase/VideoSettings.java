@@ -24,8 +24,6 @@ import java.util.function.Supplier;
  * <p>The Lens fills it ({@link #provide}); a screen reads {@link #sections()} when it opens and
  * calls {@link Source#changed()} after each change and {@link Source#closed()} when it closes.
  * Every text comes already translated. On the render thread.
- *
- * <p>Pipeline: both.
  */
 public final class VideoSettings {
 

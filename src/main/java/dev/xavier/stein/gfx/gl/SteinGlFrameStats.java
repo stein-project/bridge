@@ -18,8 +18,6 @@ import java.util.Map;
  * Submission counters of the recorded frame ({@link SteinGlFrame}): always counted (the out-of-game
  * test prints them) and, with {@code frameSubmitStats}, reported every 5 s with the reason of each
  * sync and the fence flushes.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlFrameStats {
 

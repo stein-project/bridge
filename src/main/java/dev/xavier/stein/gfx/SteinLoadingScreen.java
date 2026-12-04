@@ -20,8 +20,6 @@ import java.util.Map;
  * of {@code loading.frag} over the game's draw target — the window while a load holds the game, the
  * game's framebuffer during the fade at the end. Works the same on OpenGL and Vulkan, where the
  * game's own immediate drawing would not reach the screen before the renderer is ready.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinLoadingScreen {
 

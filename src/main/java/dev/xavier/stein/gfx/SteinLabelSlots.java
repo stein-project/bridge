@@ -8,6 +8,8 @@
 
 package dev.xavier.stein.gfx;
 
+import dev.xavier.stein.bridge.engine.NameStyle;
+
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IChatComponent;
@@ -16,8 +18,6 @@ import net.minecraft.util.IChatComponent;
  * Per entity, the last text of its label and the assemblies of the passes: a table of slots (open
  * addressing by the entity's identity) that drops the entities that stopped appearing in the name
  * drain.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelSlots {
 
@@ -33,24 +33,30 @@ final class SteinLabelSlots {
         Object font;
         boolean unicode;
         int gen = -1;
+
+        /** The {@link NameStyle} version of the assemblies (their color and shadow). */
+        int style;
+
         int width;
         boolean never;
 
         /**
          * The assemblies: [0] see-through, [1] normal, [2] the sneaking one (another position with
-         * deadmau5).
+         * deadmau5), [3] the normal one's shadow (a styled label).
          */
-        final Object[] entry = new Object[3];
+        final Object[] entry = new Object[4];
 
-        /** Font, flag or generation changed: width asked again, assemblies forgotten. */
+        /** Font, flag, generation or style changed: width asked again, assemblies forgotten. */
         void reset(Object font, boolean unicode, int gen, String s) {
             this.font = font;
             this.unicode = unicode;
             this.gen = gen;
+            style = NameStyle.version();
             width = SteinTextCache.stringWidth(font, s);
             entry[0] = null;
             entry[1] = null;
             entry[2] = null;
+            entry[3] = null;
         }
     }
 
@@ -60,11 +66,34 @@ final class SteinLabelSlots {
         final Text name = new Text();
         final Text score = new Text();
 
+        /** A mod's second line above the name (EntityLook.labelLine2). */
+        final Text line2 = new Text();
+
+        /**
+         * The name with a mod's text before and after it (EntityLook.labelBefore/After): the last
+         * parts and their concatenation, made again only when a part changes.
+         */
+        String decorBefore;
+
+        String decorName;
+        String decorAfter;
+        String decorated;
+
         /** The last plain name text and formatting code, and the formatted name made of them. */
         String nameRaw;
 
         String nameCode;
         String nameFormatted;
+
+        /**
+         * A styled label without formatting codes ({@link NameStyle#plainText}): the last text and
+         * the same without its codes, for the name and the scoreboard line.
+         */
+        String plainFrom;
+
+        String plain;
+        String scorePlainFrom;
+        String scorePlain;
     }
 
     private static final boolean NAME_CACHE = SteinGfxOptions.NAME_TEXT_CACHE;
@@ -185,9 +214,11 @@ final class SteinLabelSlots {
      */
     static Text text(Text t, String s, Object font, boolean unicode) {
         int gen = SteinTextCache.generation();
+        int style = NameStyle.version();
         if (t.s != s) {
             if (t.s == null
                     || t.gen != gen
+                    || t.style != style
                     || t.font != font
                     || t.unicode != unicode
                     || !t.s.equals(s)) {
@@ -195,17 +226,76 @@ final class SteinLabelSlots {
                 t.never = !SteinTextCache.cacheable(s);
             }
             t.s = s;
-        } else if (t.gen != gen || t.font != font || t.unicode != unicode) {
+        } else if (t.gen != gen || t.style != style || t.font != font || t.unicode != unicode) {
             t.reset(font, unicode, gen, s);
         }
         return t;
     }
 
     /**
-     * The assembly stored at {@code which} (0 see-through, 1 normal, 2 sneaking) at (x, y), with
-     * the pass's input color (white; alpha 0x20 for see-through and sneaking), resident; null if
-     * not. For each {@code which} the position depends only on the text (width, deadmau5): the
-     * stored one is valid as long as the text is the same.
+     * The name between a mod's {@code before} and {@code after} (either may be null), kept per
+     * entity: concatenated again only when a part changes (equal Strings compare without
+     * allocating).
+     */
+    static String decorated(Slot slot, String before, String name, String after) {
+        if (slot == null) {
+            return join(before, name, after);
+        }
+        if (!same(before, slot.decorBefore)
+                || !same(name, slot.decorName)
+                || !same(after, slot.decorAfter)
+                || slot.decorated == null) {
+            slot.decorBefore = before;
+            slot.decorName = name;
+            slot.decorAfter = after;
+            slot.decorated = join(before, name, after);
+        }
+        return slot.decorated;
+    }
+
+    private static boolean same(String a, String b) {
+        return a == b || a != null && a.equals(b);
+    }
+
+    private static String join(String before, String name, String after) {
+        StringBuilder b = new StringBuilder(name.length() + 16);
+        if (before != null) {
+            b.append(before).append("\u00a7r");
+        }
+        b.append(name);
+        if (after != null) {
+            b.append("\u00a7r").append(after);
+        }
+        return b.toString();
+    }
+
+    /**
+     * The name without its formatting codes, kept per entity: the codes are stripped again only
+     * when the text changes (an equal String compares without allocating).
+     */
+    static String plainName(Slot slot, String s) {
+        if (s != slot.plainFrom && !s.equals(slot.plainFrom)) {
+            slot.plain = EnumChatFormatting.getTextWithoutFormattingCodes(s);
+            slot.plainFrom = s;
+        }
+        return slot.plain;
+    }
+
+    /** The same for the scoreboard line below a player's name. */
+    static String plainScore(Slot slot, String s) {
+        if (s != slot.scorePlainFrom && !s.equals(slot.scorePlainFrom)) {
+            slot.scorePlain = EnumChatFormatting.getTextWithoutFormattingCodes(s);
+            slot.scorePlainFrom = s;
+        }
+        return slot.scorePlain;
+    }
+
+    /**
+     * The assembly stored at {@code which} (0 see-through, 1 normal, 2 sneaking, 3 the shadow) at
+     * (x, y), with the pass's input color (white, or the style's text color; alpha 0x20 for
+     * see-through and sneaking; the shadow's darkened color), resident; null if not. For each
+     * {@code which} the position depends only on the text (width, deadmau5) and the color only on
+     * the style: the stored one is valid as long as the text and the style are the same.
      */
     static Object entry(Text t, int which, float x, float y) {
         if (t.never) {
@@ -213,17 +303,31 @@ final class SteinLabelSlots {
         }
         Object e = t.entry[which];
         if (e == null || !SteinTextCache.resident(e)) {
+            boolean shadow = which == 3;
+            float r = 1f;
+            float g = 1f;
+            float b = 1f;
+            if (shadow) {
+                r = NameStyle.shadowR();
+                g = NameStyle.shadowG();
+                b = NameStyle.shadowB();
+            } else if (NameStyle.custom()) {
+                r = NameStyle.textR();
+                g = NameStyle.textG();
+                b = NameStyle.textB();
+            }
             e =
                     SteinTextCache.residentEntry(
                             t.font,
                             t.s,
                             t.unicode,
+                            shadow,
                             x,
                             y,
-                            1f,
-                            1f,
-                            1f,
-                            which == 1 ? 1f : SteinNameLabels.ALPHA_THROUGH);
+                            r,
+                            g,
+                            b,
+                            which == 1 || shadow ? 1f : SteinNameLabels.ALPHA_THROUGH);
             t.entry[which] = e;
         }
         return e;

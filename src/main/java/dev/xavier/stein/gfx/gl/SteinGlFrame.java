@@ -79,8 +79,6 @@ import java.nio.ByteBuffer;
  * replay ({@link SteinGlReplay}), the fences ({@link SteinGlFenceBatch}), the check ({@link
  * SteinGlFrameCheck}), the counters ({@link SteinGlFrameStats}) and the dump ({@link
  * SteinGlFrameDump}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlFrame {
 
@@ -100,12 +98,11 @@ public final class SteinGlFrame {
     static void decide(SteinGlDevice dev) {
         SteinGlReplay.device = dev;
         if (!REQUESTED) {
-            if (SteinGfxOptions.ENABLED) {
-                Log.info(
-                        "gfx",
-                        "recorded frame: off (-Dsteinbridge.gfx.recordFrame=false),"
-                                + " immediate submission");
-            }
+            Log.info(
+                    "gfx",
+                    "recorded frame: off (-Dsteinbridge.gfx.recordFrame=false),"
+                            + " immediate submission");
+
             return;
         }
         String why = null;

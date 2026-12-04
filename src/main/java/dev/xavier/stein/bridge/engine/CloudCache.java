@@ -9,11 +9,7 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.gfx.SteinGfxOptions;
 import dev.xavier.stein.gfx.SteinTessCapture;
-import dev.xavier.stein.gfx.gl.SteinCoreGl;
-import dev.xavier.stein.gfx.gl.SteinGlAudit;
-import dev.xavier.stein.gfx.gl.SteinGlFrame;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderGlobal;
@@ -25,8 +21,6 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL15;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -48,18 +42,14 @@ import java.nio.ByteOrder;
  *   <li>when the key changes, the game's own renderCloudsFancy runs with Tessellator.draw diverted
  *       to here: instead of drawing, the vertices are copied — the geometry is the game's, not a
  *       rewrite of it;
- *   <li>every frame, the copy is handed to Stein GFX ({@link SteinTessCapture#drawSlot}) or,
- *       without it, drawn from a VBO, with the difference in offset and height since the capture
- *       applied as a translation: the same GL state, the same quad order, one draw per pass instead
- *       of 64.
+ *   <li>every frame, the copy is handed to Stein GFX ({@link SteinTessCapture#drawSlot}), with the
+ *       difference in offset and height since the capture applied as a translation: the same GL
+ *       state, the same quad order, one draw per pass instead of 64.
  * </ul>
  *
  * <p>{@code -Dsteinbridge.opt.vanillaClouds=true}: clouds rebuilt every frame, as in 1.8.9. {@code
  * -Dsteinbridge.opt.checkClouds=true}: uses the cache and, every second, captures the game's
  * geometry again and compares it vertex by vertex with the translated copy.
- *
- * <p>Pipeline: both — the cached clouds are drawn straight from a buffer; Stein GFX draws a copy
- * kept in its fixed geometry.
  */
 public final class CloudCache {
 
@@ -99,7 +89,6 @@ public final class CloudCache {
     /** One pass of the captured geometry, the same one that Stein GFX or the VBO holds. */
     private static ByteBuffer cache;
 
-    private static int vbo;
     private static int vertices;
     private static boolean valid;
     private static boolean broken;
@@ -253,7 +242,7 @@ public final class CloudCache {
         return (int) (c * 255.0F) & 0xFF;
     }
 
-    /** Captures the current frame's geometry and hands it to Stein GFX or takes it to the VBO. */
+    /** Captures the current frame's geometry and hands it to Stein GFX. */
     private static boolean recapture(Object rg, float pt, int pass) throws Throwable {
         int total = capture(rg, pt, pass, captureBuf);
         captureBuf = captureTarget;
@@ -268,26 +257,14 @@ public final class CloudCache {
         cache.put(0, captureBuf, 0, half);
         cache.limit(half);
         vertices = half / STRIDE;
-        // The VBO is filled whenever there is OpenGL: it is the fixed-function draw, and Stein
-        // GFX's fallback when its copy cannot be drawn (see drawCopy). With Vulkan there is only
-        // the copy.
-        if (!SteinGfxOptions.VULKAN) {
-            if (vbo == 0) {
-                vbo = GL15.glGenBuffers();
-            }
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, cache, GL15.GL_STATIC_DRAW);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
-        }
-        if (SteinGfxOptions.ENABLED) {
-            // The same copy in Stein GFX's fixed geometry, drawn by the API.
-            SteinTessCapture.slot(
-                    SLOT,
-                    org.lwjgl.system.MemoryUtil.memAddress(cache),
-                    FORMAT,
-                    GL11.GL_QUADS,
-                    vertices);
-        }
+        // The copy in Stein GFX's fixed geometry, drawn by the API.
+        SteinTessCapture.slot(
+                SLOT,
+                org.lwjgl.system.MemoryUtil.memAddress(cache),
+                FORMAT,
+                GL11.GL_QUADS,
+                vertices);
+
         capturedCellX = cellX;
         capturedCellZ = cellZ;
         capturedTop = top;
@@ -384,12 +361,8 @@ public final class CloudCache {
             }
             GLMatrix.pushMatrix();
             GLMatrix.translate(capturedDx - dx, dy - capturedDy, capturedDz - dz);
-            if (SteinGfxOptions.ENABLED) {
-                drawCopy();
-            } else {
-                GLMatrix.flush();
-                drawVbo();
-            }
+            drawCopy();
+
             GLMatrix.popMatrix();
         }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -407,50 +380,17 @@ public final class CloudCache {
     /**
      * The cached copy of the pass, recorded by Stein GFX with the current state and matrix. The GL
      * color ends as the last vertex's, like the game's draw. When Stein GFX cannot draw the copy
-     * (outside the recorded pass, no copy yet, or the recording refused it), the pass is drawn from
-     * the VBO instead.
+     * (outside the recorded pass, no copy yet, or the recording refused it), the pass is skipped.
      */
     private static void drawCopy() {
         if (SteinTessCapture.drawSlot(SLOT)) {
             GlStateManager.resetColor();
             return;
         }
-        if (SteinGfxOptions.VULKAN) {
-            if (!warnedNoCopy) {
-                warnedNoCopy = true;
-                Log.warn("clouds", "vulkan: the cloud copy was refused, clouds skipped this frame");
-            }
-            return;
+        if (!warnedNoCopy) {
+            warnedNoCopy = true;
+            Log.warn("clouds", "the cloud copy was refused, clouds skipped this frame");
         }
-        GLMatrix.flush();
-        drawVbo();
-    }
-
-    /** The pointers and states of WorldVertexBufferUploader.draw, reading from the VBO. */
-    private static void drawVbo() {
-        // the recorded frame goes before binding buffer and arrays: replay swaps those bindings
-        SteinGlFrame.sync("direct draw of the old clouds");
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
-        SteinCoreGl.glVertexPointer(3, GL11.GL_FLOAT, STRIDE, 0L);
-        SteinCoreGl.glEnableClientState(GL11.GL_VERTEX_ARRAY);
-        SteinCoreGl.glClientActiveTexture(GL13.GL_TEXTURE0);
-        SteinCoreGl.glTexCoordPointer(2, GL11.GL_FLOAT, STRIDE, 12L);
-        SteinCoreGl.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
-        SteinCoreGl.glColorPointer(4, GL11.GL_UNSIGNED_BYTE, STRIDE, 20L);
-        SteinCoreGl.glEnableClientState(GL11.GL_COLOR_ARRAY);
-        SteinCoreGl.glNormalPointer(GL11.GL_BYTE, STRIDE, 24L);
-        SteinCoreGl.glEnableClientState(GL11.GL_NORMAL_ARRAY);
-        if (SteinGlAudit.ON) {
-            SteinGlAudit.draw("drawArrays");
-        }
-        GL11.glDrawArrays(GL11.GL_QUADS, 0, vertices);
-        SteinCoreGl.glDisableClientState(GL11.GL_VERTEX_ARRAY);
-        SteinCoreGl.glClientActiveTexture(GL13.GL_TEXTURE0);
-        SteinCoreGl.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
-        SteinCoreGl.glDisableClientState(GL11.GL_COLOR_ARRAY);
-        GlStateManager.resetColor();
-        SteinCoreGl.glDisableClientState(GL11.GL_NORMAL_ARRAY);
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
     }
 
     /** Check: the geometry the game would give now x the translated copy. */

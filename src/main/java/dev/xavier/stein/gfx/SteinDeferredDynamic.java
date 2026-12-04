@@ -29,8 +29,6 @@ import org.lwjgl.opengl.GL11;
  * Recording of dynamic geometry (Tessellator, font, item lists) for {@link SteinEntityDeferred}:
  * reads the game state at {@code beginDynamic}, reserves the vertices in the frame ring and writes
  * the instance.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredDynamic {
 

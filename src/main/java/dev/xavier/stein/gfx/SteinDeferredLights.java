@@ -23,8 +23,6 @@ import java.util.Arrays;
 /**
  * The entity lights and the Frame uniform block of the deferred entities: reads the lights in force
  * from the driver and writes the block once per flush.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredLights {
 

@@ -21,8 +21,6 @@ import org.lwjgl.opengl.GL11;
  * The draw state the game's doRender would leave behind for what comes after the player: what the
  * collect step noted (the last colour, the blend, the alpha function) and the calls that re-create
  * it, so the GlStateManager cache and the GL state agree with a game-drawn player.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseEndState {
     private SteinPlayerPoseEndState() {}

@@ -11,8 +11,6 @@ package dev.xavier.stein.gfx;
 /**
  * A point in the GPU queue: the CPU knows when the GPU has gone past it (the earlier work
  * finished).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public abstract class SteinFence {
 

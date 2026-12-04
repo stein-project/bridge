@@ -33,15 +33,9 @@ public final class Win {
     public static long handle;
 
     /**
-     * The window has an OpenGL core context (4.6 or 4.1), so Stein GFX draws; false: the
-     * compatibility context and the game's fixed-function pipeline. Set by Display before anything
-     * reads {@code SteinGfxOptions}.
-     */
-    public static boolean coreContext;
-
-    /**
      * The window has no OpenGL context: it presents through Vulkan, and Stein GFX draws with its
-     * Vulkan backend. Set by Display before anything reads {@code SteinGfxOptions}.
+     * Vulkan backend; false: an OpenGL core context (4.6 or 4.1). Set by Display before anything
+     * reads {@code SteinGfxOptions}.
      */
     public static boolean vulkan;
 

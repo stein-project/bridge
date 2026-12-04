@@ -26,8 +26,6 @@ import org.lwjgl.system.MemoryUtil;
  * Retained tile entities for {@link SteinEntityDeferred} ({@link SteinTileRetain}): the annotated
  * recording of instances and dynamic draws, and the re-emission of a retained block in one ring
  * reservation.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredRetained {
 
@@ -50,9 +48,6 @@ final class SteinDeferredRetained {
         fillRest(t, 12, curTex);
         putFloats(instances.address(inst), t);
         command(verts, first, (int) (inst / INSTANCE_BYTES));
-        if (recording) {
-            mirror(verts, first, m, o);
-        }
         boolean gameTex = (curKey & KEY_GAMETEX) != 0;
         int packed = curTexName < 0 ? curClass : gameTex ? -1 : curClass << 16 | (int) curLayer;
         SteinTileRetain.notePart(

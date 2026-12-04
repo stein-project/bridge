@@ -13,8 +13,6 @@ import dev.xavier.stein.bridge.core.Log;
 /**
  * The counters of {@link SteinTextCache} and their 5-second report ({@code
  * -Dsteinbridge.gfx.deferredStats=true}, or the text cache check).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTextCacheStats {
 

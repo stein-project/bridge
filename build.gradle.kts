@@ -41,7 +41,7 @@ java {
 repositories {
     mavenCentral()
     exclusiveContent {
-        // MCP 1.8.9 (names only, for compiling): the Forge maven is the one place that still serves it.
+        // MCP 1.8.9 (names only, for compiling): this maven is the one place that still serves it.
         forRepository {
             maven("https://maven.minecraftforge.net") {
                 // The MCP zips are published without a pom.
@@ -412,8 +412,8 @@ val patchLens = tasks.register<JavaExec>("patchLens") {
     standardOutput = OutputStream.nullOutputStream()
 }
 
-// The screens to the obfuscated names, with the list of their GL calls: each one gets the fixed pipeline's batch hook
-// (flush, or restore for what reads client arrays), as the Loader's do.
+// The screens to the obfuscated names, with the list of their GL calls: each one gets the batch hook (flush, or restore
+// for what reads client arrays), which sends Stein GFX's deferred state first, as the Loader's do.
 val remapUi = tasks.register<JavaExec>("remapUi") {
     description = "Takes the screens to the game's obfuscated names, checking every reference to the game."
     dependsOn(extractMcp)
@@ -480,6 +480,38 @@ val bridgeClasses = tasks.register<Sync>("bridgeClasses") {
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
+// The rewritten-targets table (tools/RewrittenTargets.java): the game methods the patcher rules (and Stein GFX) took
+// over, for the Loader's check of the mods' mixins (steinbridge/rewritten-targets.json in the jar) and, in Markdown,
+// for the SDK documentation (build/docs/rewritten-targets.md). Prints the counts per kind.
+val targetsDir = layout.buildDirectory.dir("generated/rewritten-targets")
+val targetRules = listOf("redirects-mc.tsv", "redirects-opt.tsv", "redirects-batch.tsv", "redirects-mods.tsv")
+val rewrittenTargets = tasks.register<JavaExec>("rewrittenTargets") {
+    group = "build"
+    description = "Writes the table of game methods the Bridge rewrote (JSON for the jar, Markdown for the docs)."
+    dependsOn(extractMcp)
+    val json = targetsDir.map { it.file("steinbridge/rewritten-targets.json") }
+    val md = layout.buildDirectory.file("docs/rewritten-targets.md")
+    val classes = bridgeClasses.map { it.destinationDir }
+    inputs.files(targetRules.map { "patcher/$it" }, "patcher/rewritten-targets.txt")
+    inputs.files(srgFile, mcpCsv.map { it.file("methods.csv") }, gameJar)
+    inputs.files(bridgeClasses)
+    outputs.files(json, md)
+    classpath = toolsSet.runtimeClasspath
+    mainClass = "RewrittenTargets"
+    argumentProviders.add {
+        listOf(json.get().asFile.path, md.get().asFile.path, srgFile.get().asFile.path,
+            mcpCsv.get().file("methods.csv").asFile.path, gameJar.path, classes.get().path,
+            file("patcher/rewritten-targets.txt").path) + targetRules.map { file("patcher/$it").path }
+    }
+    doFirst { requireGame() }
+}
+val rewrittenTargetsTest = tasks.register<JavaExec>("rewrittenTargetsTest") {
+    group = "verification"
+    description = "Checks how the rewritten-targets table classifies the patcher rules."
+    classpath = sourceSets.test.get().runtimeClasspath + toolsSet.runtimeClasspath
+    mainClass = "RewrittenTargetsTest"
+}
+
 // The java plugin's own jar would hold the classes as compiled (readable names): the Bridge jar is this one.
 tasks.jar { enabled = false }
 val bridgeJar = tasks.register<Jar>("bridgeJar") {
@@ -490,6 +522,7 @@ val bridgeJar = tasks.register<Jar>("bridgeJar") {
     // The patcher rules, which the Loader's ModPatch applies to mods when loading them.
     from(fileTree("patcher") { include("*.tsv") }) { into("steinbridge/rules") }
     from("scan/name-mapping.txt") { into("steinbridge/rules") }
+    from(rewrittenTargets.map { targetsDir.get() })
     // The licence and the third-party notices travel with the jar (LWJGL 2 code and LWJGL 3 are in it or with it).
     from(files("LICENSE", "NOTICE")) { into("META-INF") }
     from(fileTree("licenses")) { into("META-INF/licenses") }
@@ -579,7 +612,21 @@ val sanityTest = tasks.register<JavaExec>("sanityTest") {
     mainClass = "SanityTest"
 }
 
-dependencies { testCompileOnly(files(bridgeJar)) }
+val sinksCoverage = tasks.register<JavaExec>("sinksCoverage") {
+    group = "verification"
+    description = "Checks that Sinks forwards every HookSink method (a new hook cannot drop events)."
+    inputs.files(bridgeJar)
+    outputs.upToDateWhen { true }
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "SinksCoverage"
+    argumentProviders.add { listOf(bridgeJar.get().archiveFile.get().asFile.path) }
+}
+
+dependencies {
+    testCompileOnly(files(bridgeJar))
+    testImplementation(toolsSet.output)
+    testImplementation(files(asm))
+}
 
 // docs/OPTIONS.md: every -D option, from the Javadoc of the *Options classes (tools/OptionsDoc.java).
 tasks.register<JavaExec>("options") {
@@ -648,7 +695,7 @@ gpuProgram("vkSelfTest", "dev.xavier.stein.gfx.vk.SteinVkSelfTest",
     "The Stein GFX API tests on the experimental Vulkan backend, offscreen.")
 
 tasks.assemble { dependsOn(bridgeJar, patchGame, patchSound, gameRuntime) }
-tasks.check { dependsOn(coverage, preflight, sanityTest, optionsCheck) }
+tasks.check { dependsOn(coverage, preflight, sanityTest, optionsCheck, rewrittenTargetsTest, sinksCoverage) }
 
 // ---- running the game ----
 
@@ -700,7 +747,7 @@ class Tee(private val a: OutputStream, private val b: OutputStream) : OutputStre
  * Plays the patched game on Java 25 + LWJGL 3, in an isolated game folder (build/gamedir) so the user's real
  * installation is untouched; the assets are read from it. Options (-P):
  *   stein.gameDir, stein.runLog   where the game folder and the log go
- *   stein.jvmArgs                 extra JVM flags, e.g. "-Dsteinbridge.gfx=false"
+ *   stein.jvmArgs                 extra JVM flags, e.g. "-Dsteinbridge.gfx.api=opengl"
  *   stein.user, stein.mem         player name (default SteinBridge) and maximum heap in GB (default 2)
  * The loader repository has its own runClient, with the Loader and the mods.
  */

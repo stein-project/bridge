@@ -34,8 +34,6 @@ import java.util.Properties;
  * GPU with Vulkan 1.2, the window refuses a surface) the game falls back to OpenGL and {@link
  * #fallback()} says why. Without a saved choice (a first start, or a launcher that writes none) it
  * is Vulkan: OpenGL only where Vulkan cannot run.
- *
- * <p>Pipeline: both — read before the window exists.
  */
 public enum SteinBackend {
     OPENGL("opengl"),

@@ -36,8 +36,6 @@ import java.nio.ByteBuffer;
  * <p>To create and write, the buffer is bound to {@code GL_COPY_WRITE_BUFFER} (which the game does
  * not use) and whatever was bound there is restored afterwards; the game's {@code GL_ARRAY_BUFFER}
  * is never touched.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlBuffer extends SteinBuffer {
 

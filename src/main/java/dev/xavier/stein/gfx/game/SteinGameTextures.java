@@ -39,7 +39,7 @@ import java.util.Arrays;
  * TextureUtil (the texture is then {@link SteinFormat#BGRA8}, uploaded with no conversion) or RGBA
  * bytes (framebuffers, the Loader). An upload in the other order is swizzled on the way.
  *
- * <p>Pipeline: Stein GFX only (the game's textures in the Vulkan backend).
+ * <p>Vulkan backend only.
  */
 public final class SteinGameTextures {
 

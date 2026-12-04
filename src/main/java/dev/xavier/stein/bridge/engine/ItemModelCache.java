@@ -9,7 +9,7 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.gfx.SteinGfxOptions;
+import dev.xavier.stein.bridge.hooks.ItemLooks;
 import dev.xavier.stein.gfx.SteinHeldItem;
 import dev.xavier.stein.gfx.SteinLazyGl;
 import dev.xavier.stein.gfx.SteinTessCapture;
@@ -68,9 +68,6 @@ import java.util.Map;
  * {@code -Dsteinbridge.opt.checkItemModel=true}: original path, and the bytes that would go to the
  * driver are compared with those of the first time for each (model, colour) — the white-tint item
  * is compared with the same model at colour -1.
- *
- * <p>Pipeline: both — the fixed pipeline calls the recorded display list; Stein GFX records the
- * geometry and draws it through the API.
  */
 public final class ItemModelCache {
 
@@ -173,6 +170,10 @@ public final class ItemModelCache {
 
     /** RenderItem.renderModel(model, colour, stack), diverted from its call sites in RenderItem. */
     public static void renderModel(Object renderItem, Object model, int color, Object stack) {
+        if (color == -1 && stack != null) {
+            // a mod's tint for this draw (ItemLook): one more list per color, like any other
+            color = ItemLooks.color(stack);
+        }
         if (RenderCheck.on()) {
             // The diagnostic counts the vertices of this model's draw (beforeDraw).
             RenderCheck.drawing(model);
@@ -312,10 +313,6 @@ public final class ItemModelCache {
      */
     private static void callList(int list) {
         if (!SteinTessCapture.callList(list)) {
-            if (!SteinGfxOptions.ENABLED) {
-                GLMatrix.flush();
-                SteinLazyGl.sync();
-            }
             // Refused with Stein GFX on (SteinGlAudit says why): the core profile has no display
             // list to call, so the audit only notes the draw that did not happen.
             SteinCoreGl.glCallList(list);
@@ -330,7 +327,7 @@ public final class ItemModelCache {
      * the colour -1 list.
      */
     public static boolean plainList(Object model, Object stack) {
-        if (VANILLA || CHECK) {
+        if (VANILLA || CHECK || ItemLooks.color(stack) != -1) {
             return false;
         }
         Entry e = CACHE.get(model);

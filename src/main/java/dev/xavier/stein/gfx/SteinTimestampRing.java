@@ -18,8 +18,6 @@ import java.util.Map;
  * The bookkeeping that the GPU timers (per pass on both backends, per command on OpenGL) share: a
  * ring of timestamp slots (label and frame of each), read frames later and never waited for, and
  * the totals per label. The query objects themselves stay with whoever owns the ring.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinTimestampRing {
 

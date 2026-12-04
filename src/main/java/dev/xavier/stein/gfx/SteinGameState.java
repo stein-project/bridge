@@ -11,6 +11,8 @@ package dev.xavier.stein.gfx;
 import static java.lang.invoke.MethodType.methodType;
 
 import dev.xavier.stein.bridge.engine.Obf;
+import dev.xavier.stein.bridge.hooks.EntityLook;
+import dev.xavier.stein.bridge.hooks.EntityLooks;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -35,8 +37,6 @@ import java.nio.FloatBuffer;
  * compiled on its own (not inlined into a large caller such as the pose collection). A shared
  * helper taking the handle as a parameter only folds when inlined, and otherwise pays a generic
  * method-handle call per read, which the crowd profile showed in the pose's colour reads.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGameState {
 
@@ -248,9 +248,13 @@ public final class SteinGameState {
 
     /**
      * After the game's setBrightness / setDoRenderBrightness: if it turned on, saves the color (its
-     * FloatBuffer).
+     * FloatBuffer). While the entity is red from damage and a mod asked for its tint over the
+     * damage ({@code EntityAppearance.tintOverDamage}), the tint goes over the red. Every entity
+     * drawn by the game's renderer passes here (doRender through GameHooks.ghostHurt, each layer
+     * through setBrightness), in the world and in screens; players in the world take the same rule
+     * in SteinPlayerPoseCollect.
      */
-    public static void brightnessSet(Object renderer, boolean on) {
+    public static void brightnessSet(Object renderer, Object entity, boolean on) {
         overlay = on;
         if (on) {
             FloatBuffer b = ((RendererLivingEntity) renderer).brightnessBuffer;
@@ -258,7 +262,18 @@ public final class SteinGameState {
             OVERLAY[1] = b.get(1);
             OVERLAY[2] = b.get(2);
             OVERLAY[3] = b.get(3);
+            if (entity instanceof EntityLivingBase l && (l.hurtTime > 0 || l.deathTime > 0)) {
+                EntityLook look = EntityLooks.of(entity);
+                if (look.tintOverDamage && look.tint >>> 24 != 0) {
+                    overDamage(look.tint, OVERLAY);
+                }
+            }
         }
+    }
+
+    /** See {@link SteinOverDamage#overDamage}. */
+    public static void overDamage(int tint, float[] out) {
+        SteinOverDamage.overDamage(tint, out);
     }
 
     /** RendererLivingEntity.setBrightness inside renderLayers (patcher rule). */
@@ -267,7 +282,7 @@ public final class SteinGameState {
         boolean on =
                 ((RendererLivingEntity) renderer)
                         .setBrightness((EntityLivingBase) entity, partialTicks, combine);
-        brightnessSet(renderer, on);
+        brightnessSet(renderer, entity, on);
         return on;
     }
 

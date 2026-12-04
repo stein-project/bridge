@@ -140,6 +140,18 @@ public final class Icons {
         // The views: Stein's landscape (mountains and the sun) or the player's own (a person).
         put("mountain", "M2.5 19.5l6.5-10 4.5 6 3-4 5 8z", "o 17 6 1.8");
         put("person", "o 12 8 3.6", "M5 20.5a7 7 0 0 1 14 0");
+        // Discord: the outline of its mark (the rounded head, the two eyes, the smile), the link
+        // to the project's server.
+        put(
+                "discord",
+                "M8.6 6.1C7.3 6.4 6.1 6.9 5 7.6 3.1 10.5 2.3 13.4 2.5 16.4c1.4 1.1 2.9 1.9 4.5"
+                        + " 2.4l1.2-1.9",
+                "M15.4 6.1c1.3.3 2.5.8 3.6 1.5 1.9 2.9 2.7 5.8 2.5 8.8-1.4 1.1-2.9 1.9-4.5"
+                        + " 2.4l-1.2-1.9",
+                "M8.6 6.1l.6 1.2c1.9-.4 3.7-.4 5.6 0l.6-1.2",
+                "M7.2 15.6c3.2 1.5 6.4 1.5 9.6 0",
+                "d 9.3 12.3 1.3",
+                "d 14.7 12.3 1.3");
         // Back: the arrow to the left.
         put("back", "M10 5.5L3.5 12l6.5 6.5", "M4 12h16.5");
     }

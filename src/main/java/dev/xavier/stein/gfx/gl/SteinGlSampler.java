@@ -20,8 +20,6 @@ import org.lwjgl.opengl.GL33;
 /**
  * OpenGL sampler (GL 3.3 sampler object): bound together with the texture, it applies in place of
  * the texture's own filter.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlSampler extends SteinSampler {
 

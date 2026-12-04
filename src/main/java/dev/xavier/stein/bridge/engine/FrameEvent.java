@@ -18,8 +18,6 @@ import jdk.jfr.StackTrace;
  * One frame of the game in a Java Flight Recorder recording (diagnostic): its start, its end and
  * whether it ran a game tick, so the CPU samples of slow frames can be told apart from the others.
  * Costs nothing unless a recording enables {@code dev.xavier.stein.Frame}.
- *
- * <p>Pipeline: both.
  */
 @Name("dev.xavier.stein.Frame")
 @Label("Stein frame")

@@ -19,7 +19,7 @@ import java.util.Arrays;
  * Vulkan render target: just the list of textures (with dynamic rendering there is no framebuffer).
  * Their formats are the key to the variant of the pipeline that draws here ({@link Formats}).
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkRenderTarget extends SteinRenderTarget {
 

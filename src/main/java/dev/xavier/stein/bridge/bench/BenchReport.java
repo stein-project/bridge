@@ -187,11 +187,8 @@ final class BenchReport {
             List<String> skipped,
             List<String> segments,
             Map<String, Object> environment) {
-        boolean gpu =
-                environment != null
-                        && Boolean.TRUE.equals(
-                                ((Map<String, Object>) environment.get("graphics"))
-                                        .get("stein_gfx"));
+        // GPU times exist with Stein GFX, the only renderer
+        boolean gpu = environment != null;
         List<Object> parts = (List<Object>) summary.get("parts");
         int pass = 0;
         int warn = 0;

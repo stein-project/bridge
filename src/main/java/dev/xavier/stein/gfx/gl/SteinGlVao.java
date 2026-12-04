@@ -20,8 +20,6 @@ import java.util.Arrays;
  * <p>Only Stein binds its VAOs, so the tracked state is exact. A deleted buffer stays attached to a
  * VAO that is not bound, and its name can be reused for another buffer: every deleted buffer
  * advances {@link SteinGlBuffer#generation}, and tracked state with an old generation is dropped.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlVao {
 

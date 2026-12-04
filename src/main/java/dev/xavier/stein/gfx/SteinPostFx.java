@@ -30,8 +30,6 @@ import org.lwjgl.system.MemoryUtil;
  *
  * <p>Any failure turns it off for the session with one line in the log, instead of taking the game
  * down.
- *
- * <p>Pipeline: Stein GFX only (OpenGL and Vulkan).
  */
 public final class SteinPostFx {
 
@@ -206,9 +204,9 @@ public final class SteinPostFx {
         sharpen = Math.max(0, Math.min(SHARPEN_MAX, sharpening));
     }
 
-    /** Whether the options can act: Stein GFX draws (not the fixed-function fallback). */
+    /** Whether the options can act: the effects started. */
     public static boolean available() {
-        return SteinGfxOptions.ENABLED && !failed;
+        return !failed;
     }
 
     /**

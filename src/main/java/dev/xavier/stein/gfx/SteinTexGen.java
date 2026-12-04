@@ -27,8 +27,6 @@ import org.lwjgl.system.MemoryUtil;
  * and divides per pixel, which gives the same result when q is constant across the draw (the
  * portal: the eye-plane Q is the height, and the face is horizontal). A Q that varies across the
  * draw is drawn immediately.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTexGen {
 

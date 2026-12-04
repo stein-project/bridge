@@ -16,8 +16,6 @@ import org.lwjgl.system.MemoryUtil;
  * {@code -Dsteinbridge.gfx.gpuLabelCheck=true}: the direct label generated without recording (if
  * possible) and the recorded game path, compared command by command (key, first vertex, vertices)
  * and each one's candidate record, byte by byte. Draws through the game.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinLabelCheck {
 

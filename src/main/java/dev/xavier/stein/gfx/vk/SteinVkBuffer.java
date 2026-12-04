@@ -43,7 +43,7 @@ import java.nio.ByteBuffer;
  * submission, so anyone rewriting the same range between draws needs the ring with a fence ({@link
  * #ring}) — with no frame in the API, submission only happens when someone waits for the GPU.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkBuffer extends SteinBuffer {
 

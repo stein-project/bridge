@@ -40,8 +40,6 @@ import java.util.Arrays;
  *
  * <p>Outside strict order only (the entity pass); a group that would gain little (more than half of
  * its commands distinct) or does not fit stays as it was.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinEntityBatch {
     private SteinEntityBatch() {}

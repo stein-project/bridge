@@ -13,7 +13,7 @@ import dev.xavier.stein.bridge.core.Opt;
 /**
  * The system properties read by the Vulkan backend of Stein GFX (experimental).
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 public final class SteinVkOptions {
 

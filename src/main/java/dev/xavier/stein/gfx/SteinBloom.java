@@ -16,8 +16,6 @@ package dev.xavier.stein.gfx;
  *
  * <p>Up to {@link #MAX_LEVELS} levels, fewer when the screen is small (none below 8 pixels). The
  * images are RGBA16F: the sums of the way up pass 1.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinBloom {
 

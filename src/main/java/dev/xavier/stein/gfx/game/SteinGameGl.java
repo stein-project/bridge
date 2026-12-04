@@ -40,8 +40,6 @@ import java.nio.IntBuffer;
  * through them (Stein GFX draws everything, and with it the game's post-processing is off on OpenGL
  * too). A draw that still arrives ({@link #glDrawArrays}) is dropped and logged with where it came
  * from.
- *
- * <p>Pipeline: both — passes to the driver with OpenGL; the objects on the API with Vulkan.
  */
 public final class SteinGameGl {
 

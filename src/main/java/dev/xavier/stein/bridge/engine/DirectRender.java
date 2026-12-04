@@ -9,17 +9,14 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.gfx.SteinGfxOptions;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.IChatComponent;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.ScreenShotHelper;
 
 import java.io.File;
@@ -43,9 +40,6 @@ import java.io.File;
  * <p>Turning it on deletes the game's framebuffer (texture and depth on the card); turning it off
  * creates it again at the window size. {@code -Dsteinbridge.visuals.directRender=true} turns it on
  * from the start (the framebuffer is not even created).
- *
- * <p>Pipeline: both — the direct window draw is shared; Stein GFX also turns off the game's
- * post-processing shaders and entity outlines.
  */
 public final class DirectRender {
 
@@ -137,24 +131,14 @@ public final class DirectRender {
     }
 
     /**
-     * EntityRenderer.loadShader: no post-processing shader in direct rendering, nor with Stein's
-     * renderer (the effects are GLSL programs of the old pipeline, outside the API; they stay
-     * disabled as in direct rendering).
+     * EntityRenderer.loadShader: no post-processing shader (the effects are GLSL programs of the
+     * old pipeline, outside Stein GFX's API).
      */
-    public static void loadShader(Object renderer, Object location) {
-        if (!direct && !SteinGfxOptions.ENABLED) {
-            ((EntityRenderer) renderer).loadShader((ResourceLocation) location);
-        }
-    }
+    public static void loadShader(Object renderer, Object location) {}
 
-    /**
-     * RenderGlobal.isRenderEntityOutlines: no spectator outline in direct rendering nor with
-     * Stein's renderer.
-     */
+    /** RenderGlobal.isRenderEntityOutlines: no spectator outline (Stein GFX draws none). */
     public static boolean entityOutlines(Object renderGlobal) {
-        return !direct
-                && !SteinGfxOptions.ENABLED
-                && ((RenderGlobal) renderGlobal).isRenderEntityOutlines();
+        return false;
     }
 
     /**

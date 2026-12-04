@@ -96,8 +96,6 @@ import java.util.Map;
  * {@code -Dsteinbridge.gfx.retainTilesStats=true}: only the numbers. {@code
  * -Dsteinbridge.gfx.retainTilesReplayCheck=true}: every re-emission is also computed the plain way
  * ({@link SteinTileReplayCheck}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinTileRetain {
 

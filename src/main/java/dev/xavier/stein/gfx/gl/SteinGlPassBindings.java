@@ -23,8 +23,6 @@ import org.lwjgl.opengl.GL43;
  * SteinGlBindings} and the GlStateManager cache (without asking the driver), and given back at
  * {@link SteinGlCommands#end()} only where the pass changed them. The state itself lives in the
  * pass; this is the code that moves it.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlPassBindings {
 

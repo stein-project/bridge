@@ -26,8 +26,8 @@ import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 
 /**
- * Fixed points in the game through which the events pass — the same ones where Forge 1.8.9 fires
- * the equivalents (patcher/redirects-mods.tsv).
+ * Fixed points in the game through which the events pass — the places where mods most often need to
+ * act (patcher/redirects-mods.tsv).
  *
  * <p>Each hook hands the event to a {@link HookSink}, if there is one on the classpath (the Stein
  * Loader). Without it, each hook goes straight to what the game would do: nothing changes.
@@ -38,8 +38,10 @@ import java.util.ServiceLoader;
  * <p>This class is the stable face the patcher and the Loader call: the method names and
  * descriptors are frozen. The lifecycle and input hooks are implemented here; the rest delegate to
  * {@link GameHooksHud} (screens and HUD), {@link GameHooksRender} (camera, atlas, models), {@link
- * GameHooksNet} (player actions, packets) and {@link GameHooksEntity} (hidden and ghost entities,
- * health), each holding the obfuscated handles of its area.
+ * GameHooksNet} (player actions, packets), {@link GameHooksEntity} (hidden and ghost entities,
+ * health) and {@link GameHooksChat} (chat messages and rows, screen keys), each holding the
+ * obfuscated handles of its area. The points added for the typed events and the draw descriptions
+ * are in {@link GameHooksPoints}.
  */
 public final class GameHooks {
 
@@ -83,6 +85,23 @@ public final class GameHooks {
         } catch (ServiceConfigurationError | LinkageError e) {
             Log.error("hooks", "listener failed to load, the game goes on without it", e);
         }
+        // A dispatcher (the Stein Loader) that accepts becomes the only listener, with the others
+        // (the Lens) handed to it: it calls them through the same dispatcher as the mods, at a
+        // fixed priority, so the order between them is defined (D23).
+        for (HookSink s : found) {
+            if (s instanceof HookDispatcher d) {
+                List<HookSink> others = new ArrayList<>(found);
+                others.remove(s);
+                try {
+                    if (d.adopt(others.toArray(new HookSink[0]))) {
+                        Log.info("hooks", "every listener through " + s.getClass().getName());
+                        return d;
+                    }
+                } catch (Throwable e) {
+                    Log.error("hooks", "the dispatcher failed to take the listeners", e);
+                }
+            }
+        }
         return found.isEmpty() ? null : found.size() == 1 ? found.get(0) : new Sinks(found);
     }
 
@@ -119,9 +138,32 @@ public final class GameHooks {
         }
     }
 
+    /** Before each runTick (ave.s), in runGameLoop. */
+    public static void tickStart() {
+        if (HookWanted.tickStart && SINK != null) {
+            try {
+                SINK.tickStart();
+            } catch (Throwable e) {
+                fail("tickStart", e);
+            }
+        }
+    }
+
+    /** Before each updateCameraAndRender (bfk.a(FJ)V), in runGameLoop. */
+    public static void frameStart() {
+        if (HookWanted.frameStart && SINK != null) {
+            try {
+                SINK.frameStart();
+            } catch (Throwable e) {
+                fail("frameStart", e);
+            }
+        }
+    }
+
     /** After each runTick (ave.s), in runGameLoop. */
     public static void tickEnd() {
         FrameTime.ticked();
+        GameHooksWorld.follow();
         Showcase.tick();
         if (SINK != null) {
             BenchZones.begin(BenchZones.MODS_TICK);
@@ -136,10 +178,24 @@ public final class GameHooks {
         Bench.tick();
     }
 
+    /** At the end of Display.update, every frame (org.lwjgl.opengl.Display). */
+    public static void frameEnd() {
+        GameHooksEntity.endDrawnEntities();
+        EntityLooks.frameEnd();
+        ItemLooks.frameEnd();
+        FrameLook.frameEnd();
+        if (SINK != null) {
+            try {
+                SINK.frameEnd();
+            } catch (Throwable e) {
+                fail("frameEnd", e);
+            }
+        }
+    }
+
     /**
      * In place of Keyboard.next() in runTick's keyboard loop. The loop calls next() at the end of
-     * each handled event: that is where Forge fires KeyInputEvent, so the previous event is
-     * announced before fetching the next one.
+     * each handled event, so the previous event is announced before fetching the next one.
      */
     public static boolean keyboardNext() {
         if (keyEvent) {
@@ -151,6 +207,10 @@ public final class GameHooks {
             }
         }
         boolean next = Keyboard.next();
+        // A key a listener takes before the game never reaches the loop's body (nor the "after").
+        while (next && HookWanted.keyPre && SINK != null && keyPre()) {
+            next = Keyboard.next();
+        }
         keyEvent = next && SINK != null;
         if (DEBUG && next) {
             Log.info(
@@ -160,6 +220,24 @@ public final class GameHooks {
                             + (Keyboard.getEventKeyState() ? " down" : " up"));
         }
         return next;
+    }
+
+    private static boolean keyPre() {
+        try {
+            return SINK.keyInputPre();
+        } catch (Throwable e) {
+            fail("keyInputPre", e);
+            return false;
+        }
+    }
+
+    private static boolean mousePre() {
+        try {
+            return SINK.mouseInputPre();
+        } catch (Throwable e) {
+            fail("mouseInputPre", e);
+            return false;
+        }
     }
 
     /** Likewise for runTick's mouse loop (MouseInputEvent). */
@@ -173,6 +251,9 @@ public final class GameHooks {
             }
         }
         boolean next = Mouse.next();
+        while (next && HookWanted.mousePre && SINK != null && mousePre()) {
+            next = Mouse.next();
+        }
         mouseEvent = next && SINK != null;
         if (DEBUG && next && Mouse.getEventButton() >= 0) {
             Log.info(
@@ -216,6 +297,26 @@ public final class GameHooks {
     /** See {@link GameHooksHud#printChat}. */
     public static void printChat(Object chatGui, Object message) throws Throwable {
         GameHooksHud.printChat(chatGui, message);
+    }
+
+    /** See {@link GameHooksChat#chatLine}. */
+    public static Object chatLine(Object message, int id) {
+        return GameHooksChat.chatLine(message, id);
+    }
+
+    /** See {@link GameHooksChat#chatRowDrawn}. */
+    public static void chatRowDrawn(Object message, int x, int y, int width, int alpha) {
+        GameHooksChat.chatRowDrawn(message, x, y, width, alpha);
+    }
+
+    /** See {@link GameHooksChat#keyTyped}. */
+    public static void keyTyped(Object screen, char c, int key) {
+        GameHooksChat.keyTyped(screen, c, key);
+    }
+
+    /** See {@link GameHooksChat#chatClick}. */
+    public static boolean chatClick(Object screen, Object component) {
+        return GameHooksChat.chatClick(screen, component);
     }
 
     /** After handleJoinGame (S01PacketJoinGame.processPacket), on the game thread. */
@@ -292,17 +393,6 @@ public final class GameHooks {
         GameHooksNet.sendChat(player, message);
     }
 
-    /**
-     * Whoever can keep a chest's screen instead of it being shown (the Loader: the virtual
-     * container).
-     */
-    public interface ChestScreenFilter {
-        /** true: the screen was handled (do not show). */
-        boolean consume(Object screen);
-    }
-
-    public static volatile ChestScreenFilter chestScreen;
-
     /** See {@link GameHooksNet#openChestScreen}. */
     public static void openChestScreen(Object mc, Object screen) throws Throwable {
         GameHooksNet.openChestScreen(mc, screen);
@@ -318,9 +408,26 @@ public final class GameHooks {
         return GameHooksRender.spriteAt(u, v);
     }
 
-    /** See {@link GameHooksRender#watchBlockModel}. */
+    /**
+     * Marks (or unmarks) a block for the model hook, for an unnamed source (the older API). See
+     * {@link #watchBlockModel(Object, Object, boolean)}.
+     */
     public static void watchBlockModel(Object block, boolean watched) {
-        GameHooksRender.watchBlockModel(block, watched);
+        GameHooksRender.watchBlockModel(null, block, watched);
+    }
+
+    /**
+     * Marks (or unmarks) a block for the model hook on behalf of {@code source} (compared with
+     * equals: a class, a mod id): the block stays marked while any source keeps it. See {@link
+     * GameHooksRender#watchBlockModel}.
+     */
+    public static void watchBlockModel(Object source, Object block, boolean watched) {
+        GameHooksRender.watchBlockModel(source, block, watched);
+    }
+
+    /** See {@link GameHooksRender#unwatchAll}. */
+    public static List<Object> unwatchBlockModels(Object source) {
+        return GameHooksRender.unwatchAll(source);
     }
 
     /** See {@link GameHooksRender#blockModel}. */
@@ -371,9 +478,47 @@ public final class GameHooks {
         GameHooksRender.resetCameraSmoothing();
     }
 
+    /** See {@link GameHooksCamera#look}. */
+    public static void look(Object player, float yaw, float pitch) {
+        GameHooksCamera.look(player, yaw, pitch);
+    }
+
+    /** See {@link GameHooksCamera#firstPersonHand}. */
+    public static void firstPersonHand(Object itemRenderer, float partialTicks) {
+        GameHooksCamera.firstPersonHand(itemRenderer, partialTicks);
+    }
+
+    /** See {@link GameHooksCamera#eventWheel}. */
+    public static int eventWheel() {
+        return GameHooksCamera.eventWheel();
+    }
+
+    /**
+     * Multiplies the mouse turn of every frame (1 = the player's sensitivity; a zoom of 4x turns
+     * about a quarter). Only the view: it is what a lower sensitivity option would do.
+     */
+    public static void setLookScale(float scale) {
+        GameHooksCamera.setLookScale(scale);
+    }
+
+    /** The held item and the arm in first person are not drawn (the overlays stay). */
+    public static void setHandHidden(boolean hidden) {
+        GameHooksCamera.setHandHidden(hidden);
+    }
+
+    /** See {@link GameHooksCamera#setSmoothCamera}. */
+    public static void setSmoothCamera(boolean on) {
+        GameHooksCamera.setSmoothCamera(on);
+    }
+
     /** See {@link GameHooksHud#setInventoryEffectsHidden}. */
     public static void setInventoryEffectsHidden(boolean hide) {
         GameHooksHud.setInventoryEffectsHidden(hide);
+    }
+
+    /** See {@link GameHooksHud#crosshair}. */
+    public static boolean crosshair(Object gui) throws Throwable {
+        return GameHooksHud.crosshair(gui);
     }
 
     /** See {@link GameHooksHud#inventoryEffects}. */
@@ -384,11 +529,6 @@ public final class GameHooks {
     /** See {@link GameHooksRender#partialTicks}. */
     public static float partialTicks() {
         return GameHooksRender.partialTicks();
-    }
-
-    /** See {@link GameHooksNet#setMissPenalty}. */
-    public static void setMissPenalty(boolean on) {
-        GameHooksNet.setMissPenalty(on);
     }
 
     /** See {@link GameHooksNet#missedClicks}. */
@@ -480,6 +620,42 @@ public final class GameHooks {
     public static boolean renderEntity(Object manager, Object entity, float partialTicks)
             throws Throwable {
         return GameHooksEntity.renderEntity(manager, entity, partialTicks);
+    }
+
+    /** See {@link GameHooksEntity#gameHitbox}. */
+    public static void gameHitbox(
+            Object manager,
+            Object entity,
+            double x,
+            double y,
+            double z,
+            float yaw,
+            float partialTicks)
+            throws Throwable {
+        GameHooksEntity.gameHitbox(manager, entity, x, y, z, yaw, partialTicks);
+    }
+
+    /** See {@link GameHooksEntity#drawnCount}. */
+    public static int drawnEntityCount() {
+        return GameHooksEntity.drawnCount();
+    }
+
+    /**
+     * Before RenderGlobal.renderEntities in each world pass: the list of drawn entities starts
+     * anew, so a frame with two world passes does not list an entity twice.
+     */
+    public static void drawnEntitiesBegin() {
+        GameHooksEntity.endDrawnEntities();
+    }
+
+    /** See {@link GameHooksEntity#drawnEntity}. */
+    public static Object drawnEntity(int i) {
+        return GameHooksEntity.drawnEntity(i);
+    }
+
+    /** See {@link GameHooksRender#worldFov}. */
+    public static float worldFov() {
+        return GameHooksRender.worldFov();
     }
 
     /** See {@link GameHooksEntity#renderMultipass}. */
@@ -578,4 +754,10 @@ public final class GameHooks {
     public static Object nametag(Object entity) throws Throwable {
         return GameHooksEntity.nametag(entity);
     }
+
+    /**
+     * What a listener's {@link HookSink#blockModel} returns to leave the block out of the chunk
+     * mesh: its model is not drawn at all.
+     */
+    public static final Object NO_BLOCK_MODEL = new Object();
 }

@@ -49,8 +49,6 @@ import java.util.Map;
  * Counts divergences per field, prints the first 30 with the value on each side and, every 5 s, the
  * summary (with zero too, to show that it ran). The pass proceeds with the tracked state (the check
  * only looks).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlPassCheck {
 

@@ -20,6 +20,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.IChatComponent;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -32,17 +33,13 @@ import java.util.List;
 final class GameHooksEntity {
 
     /**
-     * The alpha of a mod's ghost, in place of the 15% the game uses for an invisible teammate: a
-     * ghost exists to let whoever is fighting behind be seen, and 15% still covered too much.
+     * The alpha of the mod's ghost renderModel is drawing, or -1 when it is not a ghost: written by
+     * {@link #ghostInvisible}, which the game asks first, and read by {@link #ghostColor} a few
+     * calls later in the same method. Entities are drawn on one thread, one at a time. The default
+     * ghost ({@link EntityLook#GHOST_ALPHA}) is fainter than the 15% the game uses for an invisible
+     * teammate: a ghost exists to let whoever is fighting behind be seen.
      */
-    private static final float GHOST_ALPHA = 0.08F;
-
-    /**
-     * The entity renderModel is drawing is a mod's ghost: written by {@link #ghostInvisible}, which
-     * the game asks first, and read by {@link #ghostColor} a few calls later in the same method.
-     * Entities are drawn on one thread, one at a time.
-     */
-    private static boolean drawingGhost;
+    private static float drawingGhost = -1.0F;
 
     private GameHooksEntity() {}
 
@@ -135,7 +132,76 @@ final class GameHooksEntity {
         if (hidden(entity)) {
             return false;
         }
-        return ((RenderManager) manager).renderEntitySimple((Entity) entity, partialTicks);
+        boolean drawn = ((RenderManager) manager).renderEntitySimple((Entity) entity, partialTicks);
+        if (drawn && drawnCount < MAX_DRAWN) {
+            if (drawnCount == drawnEntities.length) {
+                drawnEntities = Arrays.copyOf(drawnEntities, drawnCount * 2);
+            }
+            drawnEntities[drawnCount++] = entity;
+        }
+        return drawn;
+    }
+
+    /**
+     * More than any world has on screen: if a frame never reaches its end (GameHooks.frameEnd,
+     * which empties the list), the list stops growing here.
+     */
+    private static final int MAX_DRAWN = 16384;
+
+    /**
+     * The entities RenderGlobal.renderEntities drew in this frame, in its order: the ones the game
+     * itself chose to show (in the frustum, within the entity distance, not hidden by a mod). The
+     * array is reused from frame to frame and only grows.
+     */
+    private static Object[] drawnEntities = new Object[256];
+
+    private static int drawnCount;
+
+    /** How many entities the game drew in this frame so far. */
+    static int drawnCount() {
+        return drawnCount;
+    }
+
+    /** The i-th of them, or null past the end. */
+    static Object drawnEntity(int i) {
+        return i >= 0 && i < drawnCount ? drawnEntities[i] : null;
+    }
+
+    /**
+     * The frame is over (end of Display.update): the next one starts a new list. The old references
+     * are cleared so a removed entity is not kept alive by it.
+     */
+    static void endDrawnEntities() {
+        Arrays.fill(drawnEntities, 0, drawnCount, null);
+        drawnCount = 0;
+    }
+
+    /**
+     * In place of renderDebugBoundingBox inside RenderManager.doRenderEntity (the F3+B box, asked
+     * only while it is on): a mod that draws hit boxes of its own can leave the game's out.
+     */
+    static void gameHitbox(
+            Object manager,
+            Object entity,
+            double x,
+            double y,
+            double z,
+            float yaw,
+            float partialTicks) {
+        if (GameHooks.SINK != null) {
+            if (EntityLooks.of(entity).hides(EntityLook.PART_GAME_HITBOX)) {
+                return;
+            }
+            try {
+                if (GameHooks.SINK.hideGameHitbox(entity)) {
+                    return;
+                }
+            } catch (Throwable e) {
+                GameHooks.fail("hideGameHitbox", e);
+            }
+        }
+        ((RenderManager) manager)
+                .renderDebugBoundingBox((Entity) entity, x, y, z, yaw, partialTicks);
     }
 
     /** The same in the second pass (renderMultipass), for the entities drawn in two. */
@@ -158,7 +224,7 @@ final class GameHooksEntity {
      */
     static boolean ghostInvisible(Object entity) {
         boolean g = ghost(entity);
-        drawingGhost = g;
+        drawingGhost = g ? EntityLooks.of(entity).ghostAlpha : -1.0F;
         return g || ((Entity) entity).isInvisible();
     }
 
@@ -168,7 +234,7 @@ final class GameHooksEntity {
      * the game's invisible teammate keeps its 15%.
      */
     static void ghostColor(float r, float g, float b, float a) {
-        GlStateManager.color(r, g, b, drawingGhost ? GHOST_ALPHA : a);
+        GlStateManager.color(r, g, b, drawingGhost >= 0.0F ? drawingGhost : a);
     }
 
     /**
@@ -198,6 +264,21 @@ final class GameHooksEntity {
             float headPitch,
             float scale) {
         if (ghost(entity)) {
+            return;
+        }
+        int hidden = EntityLooks.of(entity).hiddenParts;
+        if ((hidden & EntityLayers.LAYER_PARTS) != 0) {
+            EntityLayers.render(
+                    renderer,
+                    entity,
+                    hidden,
+                    limbSwing,
+                    limbSwingAmount,
+                    partialTicks,
+                    ageInTicks,
+                    netHeadYaw,
+                    headPitch,
+                    scale);
             return;
         }
         ((RendererLivingEntity) renderer)
@@ -253,14 +334,14 @@ final class GameHooksEntity {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static boolean ghostHurt(Object renderer, Object entity, float partialTicks) {
         if (ghost(entity)) {
-            SteinGameState.brightnessSet(renderer, false);
+            SteinGameState.brightnessSet(renderer, entity, false);
             return false;
         }
         boolean on =
                 ((RendererLivingEntity) renderer)
                         .setDoRenderBrightness((EntityLivingBase) entity, partialTicks);
         // The damage color, for the new renderer.
-        SteinGameState.brightnessSet(renderer, on);
+        SteinGameState.brightnessSet(renderer, entity, on);
         return on;
     }
 
@@ -269,39 +350,24 @@ final class GameHooksEntity {
      * ghost.
      */
     static boolean ghost(Object entity) {
-        if (GameHooks.SINK == null || SKIP_GHOST_QUERY) {
+        if (SKIP_GHOST_QUERY) {
             return false;
         }
-        // The "hidden" question is **not** asked here, and does not need to be: whoever is hidden
-        // does not even reach renderModel — its whole draw was already skipped back in
-        // renderEntitySimple. Asking again doubled the round trip through the mods for every entity
-        // in every frame, and that is five questions per entity.
-        try {
-            return GameHooks.SINK.ghostEntity(entity);
-        } catch (Throwable e) {
-            GameHooks.fail("ghostEntity", e);
-            return false;
-        }
+        // The frame's look, asked of the listeners once per entity per frame (EntityLooks): the
+        // game's five call sites, the player pose and the potion particles all read the same one.
+        return EntityLooks.of(entity).visibility == EntityLook.GHOST;
     }
 
     /**
      * {@code -Dsteinbridge.diag.noGhost=true}: does not ask the mods whether the entity is a ghost.
-     * Only for measuring — it is what isolates, in an A/B comparison, the cost of asking, which
-     * happens five times per entity per frame.
+     * Only for measuring — it is what isolates, in an A/B comparison, the cost of the ghost (since
+     * EntityLooks, the question itself is asked once per entity per frame).
      */
     private static final boolean SKIP_GHOST_QUERY = HookOptions.SKIP_GHOST_QUERY;
 
     /** Is the entity hidden by any mod? Also serves our own passes (entity shadow). */
     static boolean hidden(Object entity) {
-        if (GameHooks.SINK == null) {
-            return false;
-        }
-        try {
-            return GameHooks.SINK.hideEntity(entity);
-        } catch (Throwable e) {
-            GameHooks.fail("hideEntity", e);
-            return false;
-        }
+        return EntityLooks.of(entity).visibility == EntityLook.HIDDEN;
     }
 
     /** The entity {@link #nameShown} last asked about, and the name the listeners gave it. */
@@ -315,6 +381,10 @@ final class GameHooksEntity {
      * found here is the one {@link #nametag} hands out next, so the listeners run once.
      */
     static boolean nameShown(Object entity) {
+        if (EntityLooks.of(entity).hides(EntityLook.PART_NAME_LABEL)) {
+            lastEntity = null;
+            return false;
+        }
         Object name = askName(entity);
         lastEntity = entity;
         lastName = name;
@@ -334,15 +404,10 @@ final class GameHooksEntity {
         int color =
                 ((RendererLivingEntity<EntityLivingBase>) renderer)
                         .getColorMultiplier((EntityLivingBase) entity, brightness, partialTicks);
-        if (GameHooks.SINK == null || color >>> 24 != 0) {
+        if (color >>> 24 != 0) {
             return color;
         }
-        try {
-            return toGame(GameHooks.SINK.entityColor(entity, color));
-        } catch (Throwable e) {
-            GameHooks.fail("entityColor", e);
-            return color;
-        }
+        return toGame(EntityLooks.of(entity).tint);
     }
 
     /** A listener's color (alpha = strength) as getColorMultiplier's (alpha = 1 - strength). */
@@ -357,15 +422,7 @@ final class GameHooksEntity {
      * setBrightness. The alpha is the strength.
      */
     static int tint(Object entity) {
-        if (GameHooks.SINK == null) {
-            return 0;
-        }
-        try {
-            return GameHooks.SINK.entityColor(entity, 0);
-        } catch (Throwable e) {
-            GameHooks.fail("entityColor", e);
-            return 0;
-        }
+        return EntityLooks.of(entity).tint;
     }
 
     /**

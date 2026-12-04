@@ -35,9 +35,6 @@ import org.lwjgl.opengl.GL14;
  * which these methods do themselves when they need to. Outside the pass (or without {@code
  * -Dsteinbridge.gfx.lazyState=true}) each method here is the original call with the flush before
  * it, as before.
- *
- * <p>Pipeline: both — the fixed pipeline always makes the original call; deferral only exists in
- * Stein GFX.
  */
 public final class SteinLazyGl {
 
@@ -154,14 +151,8 @@ public final class SteinLazyGl {
     private static float offsetUnits;
     private static int logicOp;
 
-    /**
-     * Before recording a change: the pending batch of parts (drawn immediately) goes out with the
-     * previous state.
-     */
+    /** Before recording a change: the state is marked as pending for the driver. */
     static void before() {
-        if (ModelBatch.hasPending()) {
-            ModelBatch.flush();
-        }
         dirty = true;
     }
 
@@ -529,7 +520,7 @@ public final class SteinLazyGl {
      * waits until something draws. Outside it, the usual flush.
      */
     public static void glNormal3f(float x, float y, float z) {
-        if (!active || ModelBatch.hasPending()) {
+        if (!active) {
             ModelBatch.flush();
         }
         SteinGlTrack.glNormal3f(x, y, z);

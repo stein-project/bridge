@@ -9,21 +9,14 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.gfx.SteinGfxOptions;
 import dev.xavier.stein.gfx.SteinLoadingScreen;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.ScreenShotHelper;
 
 import java.awt.Graphics2D;
@@ -58,8 +51,6 @@ import javax.imageio.ImageIO;
  * the screen on Vulkan.
  *
  * <p>The same logo stays in the inventory's top right corner ({@link #inventoryLogo}).
- *
- * <p>Pipeline: Stein GFX only (the inventory's logo: both).
  */
 public final class LoadingScreen {
 
@@ -72,18 +63,12 @@ public final class LoadingScreen {
     private static final long BAR_FADE = 400_000_000L;
     private static final long SCREEN_FADE = 500_000_000L;
 
-    /** The inventory's logo, in the game's texture manager (drawn inside the game's frame). */
-    private static final ResourceLocation LOGO = new ResourceLocation("steinbridge", "logo/ui");
-
     private static boolean broken;
     private static BufferedImage source;
     private static float aspect = 2f;
 
     /** The logo scaled with care to each height drawn. */
     private static final Map<Integer, BufferedImage> SIZES = new HashMap<>();
-
-    /** The height the inventory's texture was made for. */
-    private static int inventoryHeight = -1;
 
     /** The opening in progress (beforeStartGame to afterStartGame). */
     private static boolean startup;
@@ -104,7 +89,7 @@ public final class LoadingScreen {
     private LoadingScreen() {}
 
     private static boolean enabled() {
-        return !broken && SteinGfxOptions.ENABLED;
+        return !broken;
     }
 
     // ---- the opening ----
@@ -304,10 +289,18 @@ public final class LoadingScreen {
     // ---- the inventory ----
 
     /**
+     * Where the corner logo ({@link #inventoryLogo}) ends, in window pixels from the top: a screen
+     * that shows it checks that its own content starts below.
+     */
+    public static int cornerLogoBottom() {
+        int lh = logoPixels(Minecraft.getMinecraft().displayHeight);
+        return Math.round(lh * 0.9f) + lh;
+    }
+
+    /**
      * After the inventory's screen is drawn: the logo in the top right corner, where the loading
-     * screen has it and at the same size. The screen's projection is in GUI units: the pixels are
-     * divided by the GUI scale, and the texture is the logo at exactly that many pixels. With Stein
-     * GFX it goes through the loading screen's own pass instead.
+     * screen has it and at the same size, through the loading screen's own pass (in pixels: {@code
+     * guiScale} is not needed there).
      */
     public static void inventoryLogo(int guiScale) {
         if (broken) {
@@ -317,53 +310,23 @@ public final class LoadingScreen {
             Minecraft mc = Minecraft.getMinecraft();
             int lh = logoPixels(mc.displayHeight);
             BufferedImage img = sized(lh);
-            if (SteinGfxOptions.ENABLED) {
-                // the same pass as the loading screen's, without the dark and the bar: the
-                // game's own immediate drawing after the screen would not reach Vulkan
-                int margin = Math.round(lh * 0.9f);
-                int lx = mc.displayWidth - margin - img.getWidth();
-                SteinLoadingScreen.draw(
-                        mc.displayWidth,
-                        mc.displayHeight,
-                        img,
-                        lx,
-                        margin,
-                        lx,
-                        0,
-                        0,
-                        0,
-                        0f,
-                        0f,
-                        0.9f,
-                        0f);
-                return;
-            }
-            TextureManager tm = mc.getTextureManager();
-            if (lh != inventoryHeight || tm.getTexture(LOGO) == null) {
-                tm.deleteTexture(LOGO);
-                tm.loadTexture(LOGO, new DynamicTexture(img));
-                inventoryHeight = lh;
-            }
-            float s = Math.max(1, guiScale);
-            float h = lh / s;
-            float w = img.getWidth() / s;
-            float margin = Math.round(lh * 0.9f) / s;
-            float x = mc.displayWidth / s - margin - w;
-            GlStateManager.disableDepth();
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-            GlStateManager.enableTexture2D();
-            tm.bindTexture(LOGO);
-            GlStateManager.color(0xE8 / 255f, 0xE1 / 255f, 0xF5 / 255f, 0.9f);
-            WorldRenderer wr = Tessellator.getInstance().getWorldRenderer();
-            wr.begin(7, DefaultVertexFormats.POSITION_TEX);
-            wr.pos(x, margin + h, 0.0).tex(0.0, 1.0).endVertex();
-            wr.pos(x + w, margin + h, 0.0).tex(1.0, 1.0).endVertex();
-            wr.pos(x + w, margin, 0.0).tex(1.0, 0.0).endVertex();
-            wr.pos(x, margin, 0.0).tex(0.0, 0.0).endVertex();
-            Tessellator.getInstance().draw();
-            GlStateManager.color(1f, 1f, 1f, 1f);
-            GlStateManager.enableDepth();
+            // the same pass as the loading screen's, without the dark and the bar
+            int margin = Math.round(lh * 0.9f);
+            int lx = mc.displayWidth - margin - img.getWidth();
+            SteinLoadingScreen.draw(
+                    mc.displayWidth,
+                    mc.displayHeight,
+                    img,
+                    lx,
+                    margin,
+                    lx,
+                    0,
+                    0,
+                    0,
+                    0f,
+                    0f,
+                    0.9f,
+                    0f);
         } catch (RuntimeException | LinkageError e) {
             fail(e);
         }

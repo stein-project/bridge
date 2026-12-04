@@ -48,8 +48,6 @@ import net.minecraft.util.MovingObjectPosition;
  * camera) or before dawn (the moon low in the west). {@link #setNight} runs the clock forward in a
  * few seconds, eased: the sun sets in front, the stars come out, the moon comes down into view —
  * and back, through the dawn behind the camera.
- *
- * <p>Pipeline: both.
  */
 public final class Showcase {
 

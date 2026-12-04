@@ -30,8 +30,6 @@ import java.util.Arrays;
  * The drawing of {@link SteinEntityDeferred}: at flush, writes the commands of every group and
  * draws them in one pass, with an indirect draw per group (or a sorted instanced draw per part
  * below GL 4.4).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredFrame {
 

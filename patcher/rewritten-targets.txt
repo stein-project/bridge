@@ -1,0 +1,217 @@
+# The hand-maintained part of the rewritten-targets table (tools/RewrittenTargets.java; the class comment has the rules).
+# Not a patcher rule file (it is .txt on purpose: the jar's steinbridge/rules are the .tsv files). Tab-separated:
+#
+#   gfx    <owner> <name> <desc> <use>   a game method Stein GFX does not call any more (in the cases the text names):
+#                                         kind gfx, severity error; wins over what the rules say about it
+#   use    <Bridge class>[.<method>] <use> the alternative for every rule whose destination is that Bridge method or
+#                                         class (the method wins); without one, a default text by kind
+#   keeps  <owner> <name> <desc>         a global redirect whose replacement still calls the original in the normal
+#                                         path, in a way the build's call graph cannot see (a MethodHandle looked up by
+#                                         name): severity warn
+#   drops  <owner> <name> <desc>         a global redirect whose replacement only calls the original on a path Stein GFX
+#                                         does not take (the call graph finds the call, but it never runs): severity error
+#
+# Names are obfuscated 1.8.9, as in the rule files; the MCP name of each is in the comment above it. The "use" texts are
+# English, for mod authors, and name the Stein Loader API events and draw descriptions (spec D18, D21).
+
+# ---- drawn by Stein GFX ----
+
+# Players (gfx/SteinPlayerPose): in the world pass an ordinary player's pose, body, armor and glint are computed and
+# drawn by Stein GFX; RendererLivingEntity.doRender for players, renderModel, rotateCorpse and RenderPlayer's
+# preRenderCallback / renderLivingAt, ModelPlayer.render and the armor layer do not run for them (they still run for
+# mobs, the inventory doll and screens). Held item, arrows, cape, ears and head still go through the game's layers.
+# RendererLivingEntity.doRender
+gfx	bjl	a	(Lpr;DDDFF)V	For players in the world this method does not run (Stein GFX draws them). Use EntityAppearance (visibility, ghost, tint, outline, visible parts, scale) and EntityTint.
+# RendererLivingEntity.renderModel
+gfx	bjl	a	(Lpr;FFFFFF)V	Does not run for players in the world (Stein GFX draws them). Use EntityAppearance; for mobs it still runs.
+# RendererLivingEntity.rotateCorpse
+gfx	bjl	a	(Lpr;FFF)V	Does not run for players in the world (Stein GFX computes their pose). Use EntityAppearance (scale) or change the entity's own rotation fields.
+# RenderPlayer.rotateCorpse
+gfx	bln	a	(Lbet;FFF)V	Does not run in the world (Stein GFX computes the player's pose). Use EntityAppearance (scale) or change the entity's own rotation fields.
+# RenderPlayer.preRenderCallback
+gfx	bln	a	(Lbet;F)V	Does not run in the world (Stein GFX computes the player's pose). Use EntityAppearance (scale).
+# RenderPlayer.renderLivingAt
+gfx	bln	a	(Lbet;DDD)V	Does not run in the world (Stein GFX computes the player's pose). Use EntityAppearance.
+# ModelPlayer.render
+gfx	bbr	a	(Lpk;FFFFFF)V	Players' models are drawn by Stein GFX in the world. Use EntityAppearance (visible parts, tint, scale).
+# LayerArmorBase.doRenderLayer
+gfx	bkn	a	(Lpr;FFFFFFF)V	Players' armor is drawn by Stein GFX in the world. Use EntityAppearance (armor per slot) and the ArmorTexture event; for mobs it still runs.
+# LayerHeldItem.doRenderLayer
+gfx	bky	a	(Lpr;FFFFFFF)V	Common held items of players are drawn by Stein GFX in the world. Use ItemAppearance and the ItemModelSelect event.
+
+# Model parts (gfx/SteinEntityInstancer): every ModelRenderer.render call becomes GPU instances; the game's part walk
+# only runs the first time a part shows up.
+# ModelRenderer.render
+gfx	bct	a	(F)V	Model parts are drawn as GPU instances by Stein GFX: this method only runs the first time a part shows up. Use EntityAppearance (visible parts, tint, scale) or WorldDraw.
+
+# Particles (gfx/SteinParticles, a replaced body): the base drawing writes the four vertices itself.
+# EntityFX.renderParticle
+gfx	beb	a	(Lbfd;Lpk;FFFFFF)V	The base particle drawing is Stein GFX's own. Use the ParticleSpawn event (change or cancel a particle) or WorldDraw.
+
+# Name labels (gfx/SteinNameLabels, SteinTextGpu): in the common case the label above a living entity is drawn on the
+# GPU without the game's renderName / renderLivingLabel (canRenderName and getDisplayName still run).
+# Render.renderName
+gfx	biv	a	(Lpk;DDD)V	Name labels are drawn on the GPU by Stein GFX. Use NameLabelText (the text), NameLabelStyle and NameLabelDecor (look, icons, second line).
+# RendererLivingEntity.renderName
+gfx	bjl	b	(Lpr;DDD)V	Name labels are drawn on the GPU by Stein GFX. Use NameLabelText (the text), NameLabelStyle and NameLabelDecor (look, icons, second line).
+# Render.renderLivingLabel
+gfx	biv	a	(Lpk;Ljava/lang/String;DDDI)V	Name labels are drawn on the GPU by Stein GFX. Use NameLabelStyle and NameLabelDecor.
+# Render.renderOffsetLivingLabel
+gfx	biv	a	(Lpk;DDDLjava/lang/String;FD)V	Name labels are drawn on the GPU by Stein GFX. Use NameLabelDecor (second line).
+# RenderPlayer.renderOffsetLivingLabel (the scoreboard line below a player's name)
+gfx	bln	a	(Lbet;DDDLjava/lang/String;FD)V	Name labels are drawn on the GPU by Stein GFX. Use NameLabelDecor (second line).
+
+# Cached text (gfx/SteinTextCache): a text drawn again is repeated from the cache (world labels, signs and, with GPU
+# text, the HUD), without the game's letter-by-letter assembly.
+# FontRenderer.renderStringAtPos
+gfx	avn	a	(Ljava/lang/String;Z)V	Repeated text is drawn from Stein GFX's cache, so this runs only the first time a text appears. Change the text before it is drawn (ChatReceived, NameLabelText, Tooltip, DebugText) or draw your own with the Stein Render API.
+# FontRenderer.renderChar
+gfx	avn	a	(CZ)F	Repeated text is drawn from Stein GFX's cache, so this runs only the first time a text appears. Draw your own text with the Stein Render API.
+
+# Terrain (gfx/SteinTerrain through engine/ChunkArena): the chunk layers are drawn by Stein GFX from its own buffers.
+# VboRenderList.renderChunkLayer
+gfx	bfy	a	(Ladf;)V	Terrain is drawn by Stein GFX. Use BlockModelRule (block models, on the chunk threads) or WorldDraw (after a layer).
+# RenderList.renderChunkLayer
+gfx	bft	a	(Ladf;)V	Terrain is drawn by Stein GFX. Use BlockModelRule (block models, on the chunk threads) or WorldDraw (after a layer).
+
+# Retained block entities (gfx/SteinTileRetain): a chest, ender chest, sign or skull that has not changed since the
+# last frame is drawn again from what was recorded, without its renderer.
+# TileEntityChestRenderer.renderTileEntityAt
+gfx	bhe	a	(Laky;DDDFI)V	Unchanged chests are redrawn by Stein GFX without this renderer. Use WorldDraw.
+# TileEntityEnderChestRenderer.renderTileEntityAt
+gfx	bhg	a	(Lalf;DDDFI)V	Unchanged ender chests are redrawn by Stein GFX without this renderer. Use WorldDraw.
+# TileEntitySignRenderer.renderTileEntityAt
+gfx	bhj	a	(Laln;DDDFI)V	Unchanged signs are redrawn by Stein GFX without this renderer. Use WorldDraw.
+# TileEntitySkullRenderer.renderTileEntityAt
+gfx	bhk	a	(Lalo;DDDFI)V	Unchanged skulls are redrawn by Stein GFX without this renderer. Use WorldDraw.
+
+# ---- global redirects: original only on paths Stein GFX does not take ----
+
+# The GlStateManager matrix (engine/GLMatrix): the Java stack is the matrix; the driver only gets the finished one.
+# GlStateManager.matrixMode, loadIdentity, pushMatrix, popMatrix, getFloat, ortho, rotate, scale (float, double),
+# translate (float, double), multMatrix
+drops	bfl	n	(I)V
+drops	bfl	D	()V
+drops	bfl	E	()V
+drops	bfl	F	()V
+drops	bfl	a	(ILjava/nio/FloatBuffer;)V
+drops	bfl	a	(DDDDDD)V
+drops	bfl	b	(FFFF)V
+drops	bfl	a	(FFF)V
+drops	bfl	a	(DDD)V
+drops	bfl	b	(FFF)V
+drops	bfl	b	(DDD)V
+drops	bfl	a	(Ljava/nio/FloatBuffer;)V
+# Tessellator.draw (gfx/SteinTessCapture): recorded; the game's draw only outside any Stein GFX pass.
+drops	bfx	b	()V
+# EntityRenderer.loadShader, RenderGlobal.isRenderEntityOutlines (engine/DirectRender): never with Stein GFX.
+drops	bfk	a	(Ljy;)V
+drops	bfr	d	()Z
+
+# ---- the alternatives, by destination ----
+
+use	dev/xavier/stein/bridge/engine/GLMatrix	Matrix calls go to the Bridge's matrix stack. Draw with the Stein Render / WorldRender API (WorldDraw); to change a transform the game applies, inject into the method that applies it.
+use	dev/xavier/stein/gfx/SteinTessCapture	Tessellator draws are recorded by Stein GFX. Draw with the Stein Render / WorldRender API (Mesh, WorldDraw).
+use	dev/xavier/stein/bridge/engine/CloudCache	Fancy clouds are cached: they are rebuilt only when their geometry changes. Use WorldDraw to draw with the clouds.
+use	dev/xavier/stein/gfx/SteinSky	The sky's buffers belong to Stein GFX. Use SkyColor and FogParams, or WorldDraw (after the sky).
+use	dev/xavier/stein/sky/CustomSky	The sky is drawn with the resource packs' sky layers here. Use SkyColor, or WorldDraw (after the sky).
+use	dev/xavier/stein/bridge/engine/ChunkArena	Terrain buffers belong to Stein GFX. Use BlockModelRule or WorldDraw.
+use	dev/xavier/stein/gfx/SteinEntityDeferred.renderName	Name labels are drawn by Stein GFX at the end of the entity pass. Use NameLabelText, NameLabelStyle and NameLabelDecor.
+use	dev/xavier/stein/gfx/SteinEntityDeferred.renderTile	Block entities are recorded by Stein GFX. Use WorldDraw.
+use	dev/xavier/stein/gfx/SteinPlayerPose	Players are drawn by Stein GFX. Use EntityAppearance.
+use	dev/xavier/stein/gfx/SteinTextCache	Text is drawn from Stein GFX's cache. Change the text before it is drawn (ChatReceived, NameLabelText, Tooltip) or draw with the Stein Render API.
+use	dev/xavier/stein/gfx/SteinGameState.setBrightness	Use EntityAppearance (tint).
+use	dev/xavier/stein/gfx/SteinGameState.unsetBrightness	Use EntityAppearance (tint).
+use	dev/xavier/stein/bridge/hooks/VanillaHud	The vanilla HUD is drawn in the Stein HUD grid. Use HudElementDraw (PRE to replace or cancel an element, POST to draw over it).
+use	dev/xavier/stein/bridge/hooks/VanillaHud.chatComponent	Use the ChatClick event (and ChatRowDraw for the chat lines).
+use	dev/xavier/stein/bridge/hooks/VanillaHud.setRecordPlaying	Use HudElementDraw (action bar) or the TitleReceived event.
+use	dev/xavier/stein/bridge/engine/HudBatch	The HUD is drawn in the Stein HUD grid. Use HudElementDraw.
+use	dev/xavier/stein/bridge/engine/SpectatorPumpkin	Use HudElementDraw (pumpkin overlay).
+use	dev/xavier/stein/bridge/engine/SidebarText	Use HudElementDraw (scoreboard).
+use	dev/xavier/stein/bridge/engine/ChatView	The chat is drawn by the Bridge. Use ChatRowDraw (each row) or HudElementDraw (chat).
+use	dev/xavier/stein/bridge/engine/ChatLines	The chat history is the Bridge's. Use ChatLineAdded (a line added), or ChatReceived to change or cancel a message.
+use	dev/xavier/stein/bridge/engine/ChatFixes	The chat history is the Bridge's. Use ChatLineAdded, or ChatReceived to change or cancel a message.
+use	dev/xavier/stein/bridge/engine/AngleTable	Inject at HEAD or RETURN only (the Bridge computes sine and cosine from its own table, with the game's values).
+use	dev/xavier/stein/bridge/engine/DataWatchers	Inject at HEAD or RETURN only (the Bridge's own lookup); to see entity data changes, use the PacketIn event.
+use	dev/xavier/stein/bridge/engine/EntityFlags	Inject at HEAD or RETURN only; to change whether an entity is shown, use EntityAppearance.
+use	dev/xavier/stein/bridge/engine/ItemModelCache	Item models are cached. Use the ItemModelSelect event and ItemAppearance.
+
+# Event hooks (bridge/hooks/GameHooks): the call goes to the Bridge, which hands it to the Stein Loader's events.
+use	dev/xavier/stein/bridge/hooks/GameHooks	This call goes through the Bridge's event hooks: use the matching Stein Loader API event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints	This call goes through the Bridge's event hooks: use the matching Stein Loader API event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.actionPerformed	Use the ScreenAction event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.armMissPenalty	Use the MissPenalty event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.armorStack	Use EntityAppearance (armor per slot).
+use	dev/xavier/stein/bridge/hooks/GameHooks.armorTexture	Use the ArmorTexture event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.armorTextureOverlay	Use the ArmorTexture event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.attackEntity	Use the AttackEntity event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.blockModel	Use the BlockModelSelect event or BlockModelRule.
+use	dev/xavier/stein/bridge/hooks/GameHooks.chatClick	Use the ChatClick event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.crosshair	Use HudElementDraw (crosshair).
+use	dev/xavier/stein/bridge/hooks/GameHooks.customPayload	Use the PluginMessage event (IN).
+use	dev/xavier/stein/bridge/hooks/GameHooks.debugInfoRight	Use the DebugText event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.drawScreen	Use the ScreenDraw event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.entityColor	Use EntityAppearance (tint).
+use	dev/xavier/stein/bridge/hooks/GameHooks.entityMetadata	Use the HealthChanged event (or PacketIn).
+use	dev/xavier/stein/bridge/hooks/GameHooks.entityStatus	Use the EntityHurt or EntityDeath event, or PacketIn.
+use	dev/xavier/stein/bridge/hooks/GameHooks.firstPersonHand	Use the HandDraw event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.fov	Use the FovCompute event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.fovModifier	Use the FovFactor event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.gameHitbox	Use the GameHitboxDraw event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.gameOverlay	Use HudDraw or HudElementDraw.
+use	dev/xavier/stein/bridge/hooks/GameHooks.ghostColor	Use EntityAppearance (ghost, alpha).
+use	dev/xavier/stein/bridge/hooks/GameHooks.ghostFire	Use EntityAppearance (ghost).
+use	dev/xavier/stein/bridge/hooks/GameHooks.ghostHurt	Use EntityAppearance (ghost, tint).
+use	dev/xavier/stein/bridge/hooks/GameHooks.ghostInvisible	Use EntityAppearance (ghost).
+use	dev/xavier/stein/bridge/hooks/GameHooks.ghostInvisibleToPlayer	Use EntityAppearance (ghost).
+use	dev/xavier/stein/bridge/hooks/GameHooks.ghostLayers	Use EntityAppearance (visible parts).
+use	dev/xavier/stein/bridge/hooks/GameHooks.ghostPotionColor	Use EntityAppearance (ghost) or the ParticleSpawn event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.handleMouseInput	Use the ScreenMouse event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.initGui	Use the ScreenInit event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.interactEntity	Use the InteractEntity event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.rightClickEntityAt	Use the InteractEntity event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.inventoryEffects	Use the ScreenDraw or ScreenInit event (the inventory screen).
+use	dev/xavier/stein/bridge/hooks/GameHooks.itemModel	Use the ItemModelSelect event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.keyTyped	Use the ScreenKey event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.loadTextureAtlas	Use the AtlasStitch event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.spriteLocation	Use the AtlasStitch event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.look	Use the MouseLook event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.mainMenuString	Use the MainMenuBranding event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.nametag	Use the NameLabelText event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.openChestScreen	Use the ScreenOpen event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.playSound	Use the SoundPlay event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.playerHealth	Use the HealthChanged event (or PacketIn).
+use	dev/xavier/stein/bridge/hooks/GameHooks.playerList	Use the PlayerListDraw event or HudElementDraw (player list).
+use	dev/xavier/stein/bridge/hooks/GameHooks.playerListName	Use the PlayerListName event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.printChat	Use the ChatReceived event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.renderEntity	Use EntityAppearance.
+use	dev/xavier/stein/bridge/hooks/GameHooks.renderMultipass	Use EntityAppearance.
+use	dev/xavier/stein/bridge/hooks/GameHooks.sendChat	Use the ChatSend event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.setCursor	Use the PacketIn event.
+use	dev/xavier/stein/bridge/hooks/GameHooks.setSlot	Use the SlotChanged event (or PacketIn).
+use	dev/xavier/stein/bridge/hooks/GameHooks.setWindowItems	Use the WindowItems event (or PacketIn).
+use	dev/xavier/stein/bridge/hooks/GameHooks.windowClick	Use the WindowClick event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.displayScreen	Use the ScreenOpen event (replace or cancel a screen).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.tooltip	Use the Tooltip event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.itemTooltip	Use the TooltipDraw event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.backgroundGradient	Use the ScreenBackground event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.backgroundDirt	Use the ScreenBackground event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.portal	Use HudElementDraw (portal).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.debugScreen	Use HudElementDraw (F3 screen) or the DebugText event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.debugInfoLeft	Use the DebugText event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.chatType	Use the ChatReceived event (it has the type).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.actionBar	Use the ChatReceived event (type 2).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.title	Use the TitleReceived event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.orientCamera	Use the CameraSetup event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.hurtCamera	Use the HurtCamera event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.viewBobbing	Use the ViewBobbing event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.addEffect	Use the ParticleSpawn event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.chunkUnload	Use the ChunkUnloaded event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.packetOut	Use the PacketOut event (or PluginMessage OUT).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.clickBlock	Use the InteractBlock event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.damageBlock	Use the InteractBlock event (LEFT, while the button is held on a block).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.textTooltip	Use the TooltipDraw event (stack null for a text tooltip).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.rightClickBlock	Use the InteractBlock event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.useItem	Use the UseItem event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.livingUpdate	Use the LivingUpdate event (or SprintChange).
+use	dev/xavier/stein/bridge/engine/Sprint.sprintOnHit	Use the HitSlowdown event.

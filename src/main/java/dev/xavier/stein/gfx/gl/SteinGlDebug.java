@@ -25,8 +25,6 @@ import java.util.Map;
  * (the output is synchronous: the message arrives inside the call itself), and the total count
  * every 5 s. Meant for the port to the core profile (what still calls the fixed-function pipeline)
  * and for the AMD hangs (the driver usually warns beforehand).
- *
- * <p>Pipeline: both — driver debug output, installed in either context.
  */
 public final class SteinGlDebug {
 

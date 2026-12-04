@@ -20,15 +20,10 @@ import static dev.xavier.stein.gfx.SteinInstanceWriter.*;
 import dev.xavier.stein.bridge.engine.GLMatrix;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.system.MemoryUtil;
-
-import java.util.Arrays;
 
 /**
  * Recording of model parts for {@link SteinEntityDeferred}: reads the game state at {@code
  * beginModel}, writes one instance per part and keeps the parts recorded for the enchantment glint.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinDeferredModel {
 
@@ -279,9 +274,6 @@ final class SteinDeferredModel {
         putMatrixRows(p, m, o);
         putRest(p + 48, curTex);
         command(verts, first, (int) (inst / INSTANCE_BYTES));
-        if (recording) {
-            mirror(verts, first, m, o);
-        }
     }
 
     /** Texture, colour, lightmap and damage of the instance, from byte 48 (after the 3 rows). */
@@ -290,69 +282,5 @@ final class SteinDeferredModel {
         putMaterial(
                 p + 32, curR, curG, curB, curA, curLmU, curLmV, curFlags, curOvR, curOvG, curOvB,
                 curOvA);
-    }
-
-    // ---- enchantment glint: the base parts recorded and re-recorded with the glint state ----
-
-    static boolean recording;
-    static int recStart;
-
-    /**
-     * Per recorded part: vertices, first vertex, and the matrix (12 floats) in {@link #mirrorM}.
-     */
-    static int[] mirrorL = new int[2 * 1024];
-
-    static float[] mirrorM = new float[12 * 1024];
-    static int mirrorN;
-
-    static void mirror(int verts, int first, float[] m, int o) {
-        if (mirrorN * 2 + 2 > mirrorL.length) {
-            mirrorL = Arrays.copyOf(mirrorL, mirrorL.length * 2);
-            mirrorM = Arrays.copyOf(mirrorM, mirrorM.length * 2);
-        }
-        mirrorL[mirrorN * 2] = verts;
-        mirrorL[mirrorN * 2 + 1] = first;
-        putMatrixRows(mirrorM, mirrorN * 12, m, o);
-        mirrorN++;
-    }
-
-    static void startRecording() {
-        recording = true;
-        recStart = mirrorN;
-    }
-
-    /** {start, end} of the recorded parts, or null. */
-    static int[] stopRecording() {
-        boolean was = recording;
-        recording = false;
-        return was && mirrorN > recStart ? new int[] {recStart, mirrorN} : null;
-    }
-
-    /**
-     * The parts recorded again, in the current state (the glint's) and with texture matrix {@code
-     * tex}.
-     */
-    static void replay(int[][] recs, int n, float[] tex) {
-        SteinTileRetain.taint();
-        if (!beginModel()) {
-            lostGlint++;
-            return;
-        }
-        for (int i = 0; i < n; i++) {
-            int[] r = recs[i];
-            for (int e = r[0]; e < r[1]; e++) {
-                long inst = reserveInstance();
-                if (inst < 0) {
-                    return;
-                }
-                long p = instances.address(inst);
-                int at = e * 12;
-                for (int k = 0; k < 12; k++) {
-                    MemoryUtil.memPutFloat(p + k * 4L, mirrorM[at + k]);
-                }
-                putRest(p + 48, tex);
-                command(mirrorL[e * 2], mirrorL[e * 2 + 1], (int) (inst / INSTANCE_BYTES));
-            }
-        }
     }
 }

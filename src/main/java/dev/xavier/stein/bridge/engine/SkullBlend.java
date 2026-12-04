@@ -26,9 +26,9 @@ import net.minecraft.client.renderer.GlStateManager;
  * own function. Fully transparent pixels are still discarded by the alpha test, so only the partial
  * ones look different.
  *
- * <p>Both pipelines: Stein GFX records the head with the state it is drawn in, so it goes into a
- * blended group (drawn after the opaque ones, in order, depth test and writes as before); a
- * retained head ({@code SteinTileRetain}) sees the same entry and exit state as the game's. {@code
+ * <p>Stein GFX records the head with the state it is drawn in, so it goes into a blended group
+ * (drawn after the opaque ones, in order, depth test and writes as before); a retained head ({@code
+ * SteinTileRetain}) sees the same entry and exit state as the game's. {@code
  * -Dsteinbridge.opt.vanillaSkullBlend=true} brings back 1.8.9's opaque heads.
  */
 public final class SkullBlend {

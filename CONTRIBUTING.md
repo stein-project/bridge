@@ -13,7 +13,7 @@ pull request asks you to sign. This page is what is specific to the Bridge.
 
 `./gradlew build` must pass the coverage and preflight checks (`FULL COVERAGE`, `PREFLIGHT OK`). For changes to
 rendering, the engine or a patcher rule, also build the Loader next to this repository and run its `./gradlew verify -Pstein.world=<world>`.
-Every rendering change must work in both pipelines (Stein GFX and the fixed-function fallback); see
+Every rendering change must work on both backends of Stein GFX (Vulkan and OpenGL); see
 [docs/PIPELINES.md](docs/PIPELINES.md).
 
 ## Where things go

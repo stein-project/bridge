@@ -17,8 +17,6 @@ import java.util.IdentityHashMap;
 /**
  * Verification mode of the strict-order segments ({@code -Dsteinbridge.gfx.segmentCheck=true}):
  * checks at each flush that the segments cover every command of every group in order.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinSegmentCheck {
 

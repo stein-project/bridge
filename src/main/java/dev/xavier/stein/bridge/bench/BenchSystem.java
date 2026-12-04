@@ -144,19 +144,17 @@ final class BenchSystem {
     private static Map<String, Object> graphics() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("pipeline", SteinGfxOptions.describe());
-        m.put("stein_gfx", SteinGfxOptions.ENABLED);
         m.put("api_requested", SteinBackend.peekRequested().key);
         m.put("api_running", SteinBackend.running().key);
         m.put("vulkan_fallback", String.valueOf(SteinBackend.fallback()));
-        if (SteinGfxOptions.ENABLED) {
-            try {
-                SteinDevice d = SteinDevice.get();
-                m.put("device_backend", d.caps().backend);
-                m.put("device_renderer", d.caps().renderer);
-            } catch (RuntimeException e) {
-                m.put("device", "unavailable: " + e);
-            }
+        try {
+            SteinDevice d = SteinDevice.get();
+            m.put("device_backend", d.caps().backend);
+            m.put("device_renderer", d.caps().renderer);
+        } catch (RuntimeException e) {
+            m.put("device", "unavailable: " + e);
         }
+
         if (!Win.vulkan) {
             m.put("gl_vendor", GLCompat.glGetString(GL11.GL_VENDOR));
             m.put("gl_renderer", GLCompat.glGetString(GL11.GL_RENDERER));

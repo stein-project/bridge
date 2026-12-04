@@ -19,8 +19,6 @@ import org.lwjgl.system.MemoryUtil;
  * redone only recording (without drawing) and compared with the kept one — batches, textures,
  * colors and vertices, and the font's final state. Catches a key that does not cover everything
  * (the generation of Stein's font, a reloaded page). The drawing is the cache's.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTextCacheCheck {
 

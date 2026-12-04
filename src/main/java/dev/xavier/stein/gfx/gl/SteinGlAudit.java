@@ -9,7 +9,6 @@
 package dev.xavier.stein.gfx.gl;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.gfx.SteinGfxOptions;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,12 +24,10 @@ import java.util.Map;
  * <p>The Stein backend calls OpenGL directly and does not go through here; the game goes through
  * the patcher's rules ({@link SteinCoreGl}), and the engine calls {@link #draw} before each draw of
  * its own. A draw into a display list being compiled does not count (it does not go to the screen).
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinGlAudit {
 
-    public static final boolean ON = SteinGlOptions.AUDIT && SteinGfxOptions.ENABLED;
+    public static final boolean ON = SteinGlOptions.AUDIT;
 
     private static final HashMap<String, long[]> SITES = new HashMap<>();
 

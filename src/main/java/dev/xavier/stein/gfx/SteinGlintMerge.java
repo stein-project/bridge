@@ -24,8 +24,6 @@ import dev.xavier.stein.bridge.core.Log;
  * entity.vert, the same floats as SteinPlayerPoseCollect.addGlint); the 6 numbers of the second
  * matrix fit in 4 because it is a scaled rotation plus a translation ({@code t1 = -t4}, {@code t5 =
  * t0}), which {@link #pack} checks bit for bit before merging (otherwise both passes stay).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlintMerge {
     private SteinGlintMerge() {}

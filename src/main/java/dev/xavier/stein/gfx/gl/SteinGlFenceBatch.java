@@ -18,8 +18,6 @@ import java.util.List;
 /**
  * The pending fences ({@link SteinGlFence}): inserted together at the end of the replay, never in
  * the middle of the queue.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlFenceBatch {
 

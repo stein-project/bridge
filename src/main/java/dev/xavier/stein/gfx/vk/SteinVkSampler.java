@@ -29,7 +29,7 @@ import java.nio.LongBuffer;
  * Vulkan sampler. Without mipmaps ({@link Mip#NONE}): maximum lod 0.25, which only reads level 0
  * and still chooses min or mag.
  *
- * <p>Pipeline: Stein GFX only (experimental Vulkan backend, not used by the game).
+ * <p>Vulkan backend only.
  */
 final class SteinVkSampler extends SteinSampler {
 

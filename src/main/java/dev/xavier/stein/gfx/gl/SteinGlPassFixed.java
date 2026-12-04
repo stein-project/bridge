@@ -22,8 +22,6 @@ import java.util.Arrays;
  * opening (in core, from the GlStateManager cache), the pass's viewport, clears and scissor,
  * emitting what a pipeline changes, and giving the game's back at {@link SteinGlCommands#end()}.
  * The state itself lives in the pass; this is the code that moves it.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinGlPassFixed {
 

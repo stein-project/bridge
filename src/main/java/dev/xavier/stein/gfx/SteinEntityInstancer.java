@@ -9,7 +9,6 @@
 package dev.xavier.stein.gfx;
 
 import dev.xavier.stein.bridge.engine.GLMatrix;
-import dev.xavier.stein.bridge.engine.ModelBatch;
 
 import net.minecraft.client.model.ModelRenderer;
 
@@ -29,8 +28,6 @@ import java.util.List;
  * <p>Only with per-instance parts on. A visible part that does not yet have its geometry on the GPU
  * (the first time it appears), an unusable matrix or a display list being built: the game's render,
  * as always.
- *
- * <p>Pipeline: both — forwards to the game's ModelRenderer.render in the fixed pipeline.
  */
 public final class SteinEntityInstancer {
 
@@ -41,10 +38,7 @@ public final class SteinEntityInstancer {
 
     /** ModelRenderer.render(scale), throughout the game (patcher rule). */
     public static void render(Object part, float scale) {
-        boolean direct = SteinModelInstancer.active();
-        // On 4.1 there is no direct per-instance draw, only the geometry on the GPU and the
-        // deferred renderer.
-        if (!direct && !(SteinEntityDeferred.capturing() && SteinModelInstancer.geometryReady())
+        if (!(SteinEntityDeferred.capturing() && SteinModelInstancer.geometryReady())
                 || !GLMatrix.batchable()
                 || !check((ModelRenderer) part)) {
             SteinTileRetain
@@ -54,20 +48,14 @@ public final class SteinEntityInstancer {
         }
         // In the entity pass with the deferred renderer: it becomes data, drawn at the end grouped
         // by state.
-        deferred = SteinEntityDeferred.capturing() && SteinEntityDeferred.beginModel();
-        if (!deferred && !direct) {
+        if (!SteinEntityDeferred.beginModel()) {
             SteinTileRetain.taint();
             ((ModelRenderer) part).render(scale);
             return;
         }
-        if (!deferred) {
-            ModelBatch.flushBatch();
-        }
         System.arraycopy(GLMatrix.current(), 0, stack, 0, 16);
         draw((ModelRenderer) part, scale, 0);
     }
-
-    private static boolean deferred;
 
     /**
      * Are the visible parts of the tree compiled and with their geometry on the GPU? (hidden ones
@@ -128,11 +116,7 @@ public final class SteinEntityInstancer {
         if (capture) {
             record(part.displayList, s, next);
         }
-        if (deferred) {
-            SteinEntityDeferred.add(part.displayList, s, next);
-        } else {
-            SteinModelInstancer.drawWith(part.displayList, s, next);
-        }
+        SteinEntityDeferred.add(part.displayList, s, next);
         List<ModelRenderer> kids = part.childModels;
         if (kids != null) {
             for (int i = 0; i < kids.size(); i++) {

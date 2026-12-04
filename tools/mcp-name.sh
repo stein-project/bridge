@@ -6,8 +6,7 @@
 # Copyright (c) 2026 Breno Xavier
 #
 # SRG name of a Minecraft 1.8.9 method or field, from the MCP readable name,
-# for writing Stein Loader mods, which use SRG names (like a compiled Forge
-# mod).
+# for writing Stein Loader mods, which use SRG names.
 #
 # Usage: tools/mcp-name.sh GuiScreen drawScreen [Class name ...]
 #        tools/mcp-name.sh < list.txt          (one "Class name" per line)

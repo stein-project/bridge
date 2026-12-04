@@ -21,8 +21,6 @@ import java.util.Map;
  * fade in from the fog, as if it had just loaded (testers' report, 16/11/2026). A section whose
  * column is already on screen, past the fade, appears at once ({@link #SETTLED}); only a column
  * arriving fades in.
- *
- * <p>Pipeline: Stein GFX only.
  */
 public final class SteinChunkFade {
     private SteinChunkFade() {}

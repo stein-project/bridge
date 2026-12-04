@@ -24,8 +24,6 @@ import net.minecraft.util.IChatComponent;
 /**
  * The key of the tile entity being rendered: everything its (allow-listed) game renderer reads,
  * built into reusable buffers, plus the classification of which blocks are retained at all.
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTileKey {
     private SteinTileKey() {}

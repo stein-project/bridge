@@ -1,8 +1,8 @@
-# Events for mods (dev.xavier.stein.bridge.hooks.GameHooks, which hand them to the Stein Loader), at the points where Forge 1.8.9
-# fires the equivalents. With no mod on the classpath, each hook checks an empty list
+# Events for mods (dev.xavier.stein.bridge.hooks.GameHooks, which hand them to the Stein Loader), at fixed points in the game where mods most often
+# need to act. With no mod on the classpath, each hook checks an empty list
 # and carries on.
 # class	name2	descriptor	name3	newOwner	mode	scope
-# Minecraft.run (a): startGame (am) — before (resource packs) and after (FMLInitializationEvent).
+# Minecraft.run (a): startGame (am) — before (resource packs) and after.
 ave	am	()V	beforeStartGame	dev/xavier/stein/bridge/hooks/GameHooks	before	ave.a
 ave	am	()V	afterStartGame	dev/xavier/stein/bridge/hooks/GameHooks	after	ave.a
 # runGameLoop (av): after each runTick (s) — ClientTickEvent END.
@@ -31,23 +31,30 @@ fj	a	(Lgt;)V	joinGame	dev/xavier/stein/bridge/hooks/GameHooks	after	gt.a(Lfj;)V
 # effect list from the inventory (the screen stops shifting sideways).
 bew	bl	()Ljava/util/Collection;	inventoryEffects	dev/xavier/stein/bridge/hooks/GameHooks	static	ayw.a()V
 # GuiMainMenu.drawScreen (aya.a(IIF)V): the "Minecraft 1.8.9" line becomes the version block
-# in the bottom-left corner (game, SteinBridge, Loader), like Forge's.
+# in the bottom-left corner (game, SteinBridge, Loader).
 aya	c	(Lavn;Ljava/lang/String;III)V	mainMenuString	dev/xavier/stein/bridge/hooks/GameHooks	static	aya.a(IIF)V
 # GuiScreen.setWorldAndResolution (axu.a(Lave;II)V): after initGui, mods add
-# buttons to the screen (Forge's InitGuiEvent.Post).
+# buttons to the screen.
 axu	b	()V	initGui	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(Lave;II)V
 # GuiScreen.mouseClicked (axu.a(III)V): a button click goes through the mods before the
-# screen's actionPerformed (Forge's ActionPerformedEvent.Pre).
+# screen's actionPerformed.
 axu	a	(Lavs;)V	actionPerformed	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(III)V
 # EntityRenderer.getFOVModifier (bfk.a(FZ)F, private; 6 calls inside EntityRenderer itself):
-# the frame's field of view goes through the mods (Forge's EntityViewRenderEvent.FOVModifier).
+# the frame's field of view goes through the mods.
 bfk	a	(FZ)F	fov	dev/xavier/stein/bridge/hooks/GameHooks	static
 # EntityRenderer.updateFovModifierHand (bfk.l): the player's FOV factor (speed, bow)
-# goes through the mods before smoothing (Forge's FOVUpdateEvent).
+# goes through the mods before smoothing.
 bet	o	()F	fovModifier	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.l()V
+# Camera for the Lens zoom (GameHooksCamera, HookSink.mouseWheel): the frame's mouse turn
+# (EntityPlayerSP.setAngles, both calls of EntityRenderer.updateCameraAndRender) scaled; the held item and arm in first
+# person (ItemRenderer.renderItemInFirstPerson inside EntityRenderer.renderHand; the overlays after it stay); and the
+# wheel of Minecraft.runTick's mouse loop (Mouse.getEventDWheel), which the zoom can take before the hotbar slot changes.
+bew	c	(FF)V	look	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(FJ)V
+bfn	a	(F)V	firstPersonHand	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.b(FI)V
+org/lwjgl/input/Mouse	getEventDWheel	()I	eventWheel	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.s()V
 # TextureMap (bmh): before the atlas is built (loadTextureAtlas, in loadSprites), mods register
-# textures (Forge's TextureStitchEvent.Pre); when stitching, a texture with a path under mcpatcher/ or
-# optifine/ is read from assets/<domain>/<path>.png, the way resource packs lay out custom item textures (CIT).
+# textures; when stitching, a texture with a path under one of the custom-texture
+# folders of resource packs is read from assets/<domain>/<path>.png, the way resource packs lay out custom item textures (CIT).
 bmh	b	(Lbni;)V	loadTextureAtlas	dev/xavier/stein/bridge/hooks/GameHooks	static	bmh.a(Lbni;Lbmb;)V
 bmh	a	(Ljy;I)Ljy;	spriteLocation	dev/xavier/stein/bridge/hooks/GameHooks	static	bmh.b(Lbni;)V
 # ModelManager.onResourceManagerReload (bou.a): after reloadModels, models and atlas are ready.
@@ -57,7 +64,7 @@ bfo	a	(Lzx;)Lboq;	itemModel	dev/xavier/stein/bridge/hooks/GameHooks	static
 # A slot on each ItemStack for mods to keep what they computed about it (Game.itemData).
 zx	sbModData	Ljava/lang/Object;	-	-	field
 # LayerArmorBase.renderLayer (bkn.a(Lpr;FFFFFFFI)V): the piece (getCurrentArmor) and its texture
-# (getArmorResource, with and without overlay) go through the mods (ForgeHooksClient.getArmorTexture).
+# (getArmorResource, with and without overlay) go through the mods.
 bkn	a	(Lpr;I)Lzx;	armorStack	dev/xavier/stein/bridge/hooks/GameHooks	static	bkn.a(Lpr;FFFFFFFI)V
 bkn	a	(Lyj;Z)Ljy;	armorTexture	dev/xavier/stein/bridge/hooks/GameHooks	static	bkn.a(Lpr;FFFFFFFI)V
 bkn	a	(Lyj;ZLjava/lang/String;)Ljy;	armorTextureOverlay	dev/xavier/stein/bridge/hooks/GameHooks	static	bkn.a(Lpr;FFFFFFFI)V
@@ -80,7 +87,7 @@ avt	a	(IIIII)V	chatBackground	dev/xavier/stein/bridge/hooks/VanillaHud	static	av
 # API 8: the click's hit (PlayerControllerMP.attackEntity in Minecraft.clickMouse) goes through the mods,
 # which can cancel it (allies); the name in the Tab list (GuiPlayerTabOverlay.getPlayerName in renderPlayerlist) and the name above
 # the head (getDisplayName in RendererLivingEntity.renderName) too; and, before the super.onLivingUpdate of
-# EntityPlayerSP (which moves the player), sprinting in all directions (engine/Sprint).
+# EntityPlayerSP (which moves the player), the PlayerMove event (engine/Sprint).
 bda	a	(Lwn;Lpk;)V	attackEntity	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.aw()V
 # API 0.1.15 (Inventory, Targeting): the entity interaction of rightClickMouse (both calls), which mods can
 # cancel; every PlayerControllerMP.windowClick in the game (no scope: it is the path of every slot click), which mods
@@ -99,7 +106,7 @@ pz	a	(Ljava/util/List;)V	entityMetadata	dev/xavier/stein/bridge/hooks/GameHooks	
 bew	n	(F)V	playerHealth	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lhp;)V
 # ... and the miss penalty (API 14): missing a click sets ten ticks (half a second) during which clickMouse returns at the
 # first line, so aiming at someone in the middle of an autoclick does not hit. The condition that sets it (isNotCreative) goes
-# through the Bridge, which answers as creative when the mod turns the penalty off; only inside clickMouse.
+# through the Bridge, which answers as creative when a listener cancels MissPenalty; only inside clickMouse.
 bda	g	()Z	armMissPenalty	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.aw()V
 awh	a	(Lbdc;)Ljava/lang/String;	playerListName	dev/xavier/stein/bridge/hooks/GameHooks	static	awh.a(ILauo;Lauk;)V
 pr	f_	()Leu;	nametag	dev/xavier/stein/bridge/hooks/GameHooks	static	bjl.b(Lpr;DDD)V
@@ -186,8 +193,25 @@ avo	a	(Lavr;I)V	horseJumpBar	dev/xavier/stein/bridge/hooks/VanillaHud	static	avo
 avo	b	(Lavr;I)V	expBar	dev/xavier/stein/bridge/hooks/VanillaHud	static	avo.a(F)V
 avo	a	(Lavr;)V	selectedItem	dev/xavier/stein/bridge/hooks/VanillaHud	static	avo.a(F)V
 avt	a	(I)V	chat	dev/xavier/stein/bridge/hooks/VanillaHud	static	avo.a(F)V
+# The crosshair (Hud.replaceCrosshair): showCrosshair in GuiIngame.renderGameOverlay goes through the Bridge, which keeps
+# the game's answer for the mods and leaves the game's crosshair out while a mod draws its own.
+avo	b	()Z	crosshair	dev/xavier/stein/bridge/hooks/GameHooks	static	avo.a(F)V
 # Click and mouse hover on the moved chat (GuiChat).
 avt	a	(II)Leu;	chatComponent	dev/xavier/stein/bridge/hooks/VanillaHud	static
+# Chat view (engine/ChatView): the rows reach drawChat, getChatComponent and scroll through ChatView (a search filter
+# shows only some messages; with none, the game's own list), and each row's text is drawn by ChatView.drawRow (a
+# message's highlight behind it, then HookSink.chatRowDrawn in the chat's coordinates).
+java/util/List	size	()I	size	dev/xavier/stein/bridge/engine/ChatView	static	avt.a(I)V
+java/util/List	get	(I)Ljava/lang/Object;	getDrawn	dev/xavier/stein/bridge/engine/ChatView	static	avt.a(I)V
+avn	a	(Ljava/lang/String;FFI)I	drawRow	dev/xavier/stein/bridge/engine/ChatView	static	avt.a(I)V
+java/util/List	size	()I	size	dev/xavier/stein/bridge/engine/ChatView	static	avt.a(II)Leu;
+java/util/List	get	(I)Ljava/lang/Object;	get	dev/xavier/stein/bridge/engine/ChatView	static	avt.a(II)Leu;
+java/util/List	size	()I	size	dev/xavier/stein/bridge/engine/ChatView	static	avt.b(I)V
+# GuiScreen.handleKeyboardInput (axu.l): a key typed on an open screen goes through the mods first (HookSink.guiKey).
+axu	a	(CI)V	keyTyped	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.l()V
+# GuiChat.mouseClicked (awv.a(III)V): a click on a chat text goes through the mods before its click event runs
+# (HookSink.chatClick).
+awv	a	(Leu;)Z	chatClick	dev/xavier/stein/bridge/hooks/GameHooks	static	awv.a(III)V
 # Freeze watchdog (engine/Watchdog): counts what arrives from the server (Packet.processPacket inside
 # NetworkManager.channelRead0), what goes out, and the game ticks. When the player is in a world and all of this stops, the
 # watchdog dumps the threads to the log — it is the only way to see a bottlenecked thread. What goes out passes through two
@@ -202,7 +226,13 @@ io/netty/channel/Channel	writeAndFlush	(Ljava/lang/Object;)Lio/netty/channel/Cha
 # drawn. Body, armor, name and shadow disappear together; it is not the game's invisibility.
 biu	a	(Lpk;F)Z	renderEntity	dev/xavier/stein/bridge/hooks/GameHooks	static	bfr.a(Lpk;Lbia;F)V
 biu	b	(Lpk;F)V	renderMultipass	dev/xavier/stein/bridge/hooks/GameHooks	static	bfr.a(Lpk;Lbia;F)V
-# Sprint that survives a hit (engine/Sprint, a mod option, off by default): the
+# Each world pass (EntityRenderer.renderWorldPass, twice a frame in 3D anaglyph) starts the list of drawn entities anew,
+# before renderEntities: the layers after it see that pass's entities once each.
+bfr	a	(Lpk;Lbia;F)V	drawnEntitiesBegin	dev/xavier/stein/bridge/hooks/GameHooks	before	bfk.a(IFJ)V
+# RenderManager.doRenderEntity (biu.a(Lpk;DDDFFZ)Z): the F3+B box (renderDebugBoundingBox, biu.b(Lpk;DDDFF)V, only
+# called while F3+B is on) goes through the mods, which can leave it out when they draw hit boxes of their own (API 0.1.36).
+biu	b	(Lpk;DDDFF)V	gameHitbox	dev/xavier/stein/bridge/hooks/GameHooks	static	biu.a(Lpk;DDDFFZ)Z
+# Sprint that survives a hit (engine/Sprint, the HitSlowdown event): the
 # EntityPlayer.attackTargetEntityWithCurrentItem drops sprinting right after the knockback
 # (setSprinting(false), the 1.8 "sprint reset"). Only this call, and only inside the hit:
 # outside it the game keeps toggling sprint as usual.
@@ -233,19 +263,18 @@ pz	c	(I)I	ghostPotionColor	dev/xavier/stein/bridge/hooks/GameHooks	static	pr.bi(
 # setDoRenderBrightness paints the whole model before drawing — red from the hit, white from the creeper, dark
 # from death — and the game unpaints afterwards. Answering that nothing was painted leaves nothing to unpaint.
 bjl	c	(Lpr;F)Z	ghostHurt	dev/xavier/stein/bridge/hooks/GameHooks	static	bjl.a(Lpr;DDDFF)V
-# Stein Loader 0.1.14: the end of the drawn world, plugin channel packet, sent chat and sound — the four that a Forge mod
-# missed the most.
+# Stein Loader 0.1.14: the end of the drawn world, plugin channel packet, sent chat and sound — the four that mods
+# most often lacked.
 # EntityRenderer.renderWorldPass (bfk.a(IFJ)V): after the only disableFog (bfl.n), the one that closes the translucent layer,
-# before the upper clouds and the hand — the place of Forge's RenderWorldLastEvent.
+# before the upper clouds and the hand.
 bfl	n	()V	renderWorld	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
 # NetHandlerPlayClient.handleCustomPayload (bcy.a(Lgg;)V): PacketThreadUtil.checkThreadAndEnqueue (fh.a) goes through the
 # Bridge, which calls it and hands the channel and the bytes to the mods already on the game thread.
 fh	a	(Lff;Lep;Lod;)V	customPayload	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lgg;)V
 # GuiScreen.sendChatMessage(String, boolean) (axu.b): EntityPlayerSP.sendChatMessage (bew.e) goes through the mods — chat
-# and command, before going to the server (Forge's ClientChatEvent; client-only commands).
+# and command, before going to the server (client-only commands).
 bew	e	(Ljava/lang/String;)V	sendChat	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.b(Ljava/lang/String;Z)V
 # SoundHandler.playSound (bpz.a(Lbpj;)V): SoundManager.playSound (bpx.c) goes through the mods — swap or silence the sound
-# (Forge's PlaySoundEvent).
 bpx	c	(Lbpj;)V	playSound	dev/xavier/stein/bridge/hooks/GameHooks	static	bpz.a(Lbpj;)V
 # Virtual container (an auto-refill feature of a mod): the chest the server opens can become just the container, with no screen
 # (EntityPlayerSP.displayGUIChest -> Minecraft.displayGuiScreen).
@@ -293,3 +322,104 @@ bfk	c	(F)V	weatherEnd	dev/xavier/stein/bridge/bench/BenchZones	after	bfk.a(IFJ)V
 bfk	b	(FI)V	handEnd	dev/xavier/stein/bridge/bench/BenchZones	after	bfk.a(IFJ)V
 avo	a	(F)V	hudEnd	dev/xavier/stein/bridge/bench/BenchZones	after	bfk.a(FJ)V
 axu	a	(IIF)V	screenEnd	dev/xavier/stein/bridge/bench/BenchZones	after	bfk.a(FJ)V
+# Drawing descriptions (hooks/EntityLooks, ItemLooks, FrameLook, WorldLayers; the Loader API's draw package): what a
+# mod describes is asked once per frame and kept. A field on each Entity and ItemStack for the frame's look.
+pk	sbLook	Ljava/lang/Object;	-	-	field
+zx	sbLook	Ljava/lang/Object;	-	-	field
+# World layers inside EntityRenderer.renderWorldPass (bfk.a(IFJ)V). This file comes after redirects-opt.tsv, so each
+# hook runs after the Stein GFX ones on the same call (the game's own recording of that step is closed): after
+# setupTerrain (counting starts), renderSky, each renderBlockLayer (the third is the cutout one), renderEntities, before
+# each GlStateManager.clear (the hand's depth clear ends the world) and after renderHand.
+bfr	a	(Lpk;DLbia;IZ)V	layerTerrainSetup	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(FI)V	layerAfterSky	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(Ladf;DILpk;)I	layerAfterBlockLayer	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(Lpk;Lbia;F)V	layerAfterEntities	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfl	m	(I)V	layerBeforeClear	dev/xavier/stein/bridge/hooks/GameHooksPoints	before	bfk.a(IFJ)V
+bfk	b	(FI)V	layerAfterHand	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+# Item looks: the context of each model choice (ItemModelMesher.getItemModel) from its call site: a screen slot
+# (RenderItem.renderItemIntoGUI), a dropped item (RenderEntityItem.doRender) and an entity's hand
+# (renderItemModelForEntity in ItemRenderer.renderItem, first or third person from the transform); and the glint
+# (ItemStack.hasEffect in RenderItem.renderItem(stack, model)).
+bfo	a	(Lzx;)Lboq;	itemModelGui	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bjh.a(Lzx;II)V
+bfo	a	(Lzx;)Lboq;	itemModelGround	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bjf.a(Luz;DDDFF)V
+bjh	a	(Lzx;Lpr;Lbgr$b;)V	itemForEntity	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfn.a(Lpr;Lzx;Lbgr$b;)V
+zx	t	()Z	itemHasEffect	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bjh.a(Lzx;Lboq;)V
+# Frame values: the sky color (World.getSkyColor in RenderGlobal.renderSky and EntityRenderer.updateFogColor), the fog
+# color right after updateFogColor, and the block highlight (RenderGlobal.drawSelectionBox in renderWorldPass, with
+# its color and line width inside it).
+bdb	a	(Lpk;F)Laui;	skyColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfr.a(FI)V
+adm	a	(Lpk;F)Laui;	skyColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.i(F)V
+bfk	i	(F)V	afterFogColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(Lwn;Lauh;IF)V	blockHighlight	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(IFJ)V
+bfl	c	(FFFF)V	highlightColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfr.a(Lwn;Lauh;IF)V
+org/lwjgl/opengl/GL11	glLineWidth	(F)V	highlightWidth	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfr.a(Lwn;Lauh;IF)V
+# ---- Points for the Stein Loader API's typed events (spec D18). Each hook asks its HookWanted flag first, so with
+# nobody listening the game pays one static field read. ----
+# Minecraft.runGameLoop (ave.av): before each runTick (ClientTick START) and each updateCameraAndRender (FrameStart).
+ave	s	()V	tickStart	dev/xavier/stein/bridge/hooks/GameHooks	before	ave.av
+bfk	a	(FJ)V	frameStart	dev/xavier/stein/bridge/hooks/GameHooks	before	ave.av
+# Minecraft.loadWorld (ave.a(Lbdb;Ljava/lang/String;)V): the world changed (WorldChanged), announced after every call
+# and, inside it, as soon as RenderGlobal.setWorldAndLoadRenderers has the new world (before the player spawns, so the
+# Bridge's world listener sees the player join: EntityAdded/EntityRemoved come from that listener).
+ave	a	(Lbdb;Ljava/lang/String;)V	worldChanged	dev/xavier/stein/bridge/hooks/GameHooksPoints	after
+bfr	a	(Lbdb;)V	worldChanged	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	ave.a(Lbdb;Ljava/lang/String;)V
+# ChunkProviderClient.unloadChunk (bcz.b(II)V): Chunk.onChunkUnload (ChunkUnloaded). ChunkLoaded comes from
+# engine/ChunkPrepare.fill, the two chunk packets' fillChunk.
+amy	d	()V	chunkUnload	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcz.b(II)V
+# Every EffectRenderer.addEffect (ParticleSpawn).
+bec	a	(Lbeb;)V	addEffect	dev/xavier/stein/bridge/hooks/GameHooksPoints	static
+# NetHandlerPlayClient.addToSendQueue (bcy.a(Lff;)V): NetworkManager.sendPacket (PacketOut, PluginMessage OUT).
+# PacketIn comes from engine/PacketLog.in (processPacket in NetworkManager.channelRead0).
+ek	a	(Lff;)V	packetOut	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lff;)V
+# Minecraft.clickMouse / rightClickMouse: PlayerControllerMP.clickBlock and onPlayerRightClick (InteractBlock), and
+# sendUseItem (UseItem).
+bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.aw()V
+# Holding the attack button: sendClickBlockToController (ave.b(Z)V) -> onPlayerDamageBlock (bda.c), which breaks at once in
+# creative and calls clickBlock itself in survival: both reach the same InteractBlock LEFT (once per tick and block).
+bda	c	(Lcj;Lcq;)Z	damageBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.b(Z)V
+bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bda.c(Lcj;Lcq;)Z
+bda	a	(Lbew;Lbdb;Lzx;Lcj;Lcq;Laui;)Z	rightClickBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.ax()V
+bda	a	(Lwn;Ladm;Lzx;)Z	useItem	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.ax()V
+# PlayerControllerMP.syncCurrentPlayItem (bda.n, private): before each call, a changed hotbar slot (HotbarSelect).
+bda	n	()V	hotbarSync	dev/xavier/stein/bridge/hooks/GameHooksPoints	before
+# EntityPlayerSP.onLivingUpdate (bew.m): after MovementInput.updatePlayerMoveState (MovementInput).
+beu	a	()V	movementInput	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bew.m()V
+# EntityLivingBase.onUpdate (pr.t_): onLivingUpdate, announced for the local player only (LivingUpdate, SprintChange).
+pr	m	()V	livingUpdate	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	pr.t_()V
+# Every Minecraft.displayGuiScreen (ScreenOpen); the chest's own rule (openChestScreen) goes through it too.
+ave	a	(Laxu;)V	displayScreen	dev/xavier/stein/bridge/hooks/GameHooksPoints	static
+# Every ItemStack.getTooltip (Tooltip), and GuiScreen.renderToolTip's drawHoveringText (TooltipDraw, with the stack whose
+# getTooltip built that list).
+zx	a	(Lwn;Z)Ljava/util/List;	tooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static
+axu	a	(Ljava/util/List;II)V	itemTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.a(Lzx;II)V
+# GuiContainerCreative.renderToolTip (ayu.a(Lzx;II)V) builds the search tab's list itself (getTooltip, then the tab's
+# name) and draws it with its own drawHoveringText call: the same item tooltip.
+ayu	a	(Ljava/util/List;II)V	itemTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ayu.a(Lzx;II)V
+# The text tooltips (TooltipDraw with no stack): GuiScreen.handleComponentHover (a chat component's hover text) and
+# drawCreativeTabHoveringText (a tab's or button's name in a container screen).
+axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.a(Leu;II)V
+axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.a(Ljava/lang/String;II)V
+# GuiScreen.drawWorldBackground (axu.b_(I)V): the gradient in a world and the dirt outside (ScreenBackground).
+axu	a	(IIIIII)V	backgroundGradient	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.b_(I)V
+axu	c	(I)V	backgroundDirt	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.b_(I)V
+# GuiIngame.renderGameOverlay (avo.a(F)V): the portal and the F3 screen as HUD parts (HudElementDraw).
+avo	b	(FLavr;)V	portal	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	avo.a(F)V
+avv	a	(Lavr;)V	debugScreen	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	avo.a(F)V
+# GuiOverlayDebug.renderDebugInfoLeft (avv.a()V): the left lines of F3 (DebugText LEFT).
+avv	b	()Ljava/util/List;	debugInfoLeft	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	avv.a()V
+# NetHandlerPlayClient.handleChat (bcy.a(Lfy;)V): the packet's type, and the action bar's setRecordPlaying
+# (ChatReceived type 2).
+fy	c	()B	chatType	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lfy;)V
+avo	a	(Leu;Z)V	actionBar	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lfy;)V
+# NetHandlerPlayClient.handleTitle (bcy.a(Lhv;)V): GuiIngame.displayTitle (TitleReceived).
+avo	a	(Ljava/lang/String;Ljava/lang/String;III)V	title	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lhv;)V
+# EntityRenderer.setupCameraTransform (bfk.a(FI)V) and renderHand (bfk.b(FI)V): orientCamera (CameraSetup), the hurt
+# shake (HurtCamera) and the view bobbing (ViewBobbing), all private.
+bfk	f	(F)V	orientCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(FI)V
+# EntityRenderer.renderWorldPass (bfk.a(IFJ)V): after ActiveRenderInfo.updateRenderInfo, the particles' camera-facing axes
+# follow a view CameraSetup turned (RenderManager's view angles follow it in engine/TagPitch).
+auz	a	(Lwn;Z)V	renderInfoUpdated	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(FI)V
+bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.b(FI)V
+bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(FI)V
+bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.b(FI)V

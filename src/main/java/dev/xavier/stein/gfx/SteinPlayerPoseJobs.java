@@ -15,8 +15,6 @@ import java.util.Arrays;
  * stored as parallel primitive arrays (no allocation per frame), plus the plan of instances and the
  * constants that describe how a job is laid out (states, held-item mode, corpse kind, state bits,
  * layer bits).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinPlayerPoseJobs {
     private SteinPlayerPoseJobs() {}

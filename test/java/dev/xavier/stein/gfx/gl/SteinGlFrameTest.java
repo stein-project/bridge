@@ -77,9 +77,6 @@ public final class SteinGlFrameTest {
 
     public static void main(String[] args) {
         defaults();
-        // As Display does in the game, before SteinGfxOptions loads: the context below is core, so
-        // Stein GFX is on (SteinGfxOptions.ENABLED) and the test runs its real path.
-        dev.xavier.stein.bridge.core.Win.coreContext = true;
         GLFW.glfwInit();
         GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
         GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 4);

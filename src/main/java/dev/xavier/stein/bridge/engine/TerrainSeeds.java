@@ -28,8 +28,8 @@ import net.minecraft.util.AxisAlignedBB;
  * <p>The seeding is the stretch between {@link #begin} (the queue's creation) and {@link #end} (the
  * search loop's first queue.isEmpty()); the frustum tests of the search loop come after it. The
  * seeding loop only exists while the eye is outside 0..255 (inside, the eye's own section is the
- * start). Both pipelines: Stein's search ({@link ChunkSearch}) starts from the queue the game built
- * here. {@code -Dsteinbridge.opt.vanillaTerrainSeeds=true} brings back 1.8.9's seeds.
+ * start). Stein's search ({@link ChunkSearch}) starts from the queue the game built here. {@code
+ * -Dsteinbridge.opt.vanillaTerrainSeeds=true} brings back 1.8.9's seeds.
  */
 public final class TerrainSeeds {
     private TerrainSeeds() {}

@@ -11,8 +11,6 @@ package dev.xavier.stein.gfx;
 /**
  * The counters of {@link SteinTextGpu} and their 5-second report (printed together with the text
  * cache numbers, with {@code -Dsteinbridge.gfx.deferredStats=true}).
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinTextGpuStats {
 

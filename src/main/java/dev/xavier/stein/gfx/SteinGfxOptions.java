@@ -8,7 +8,6 @@
 
 package dev.xavier.stein.gfx;
 
-import dev.xavier.stein.bridge.core.CoreOptions;
 import dev.xavier.stein.bridge.core.Opt;
 import dev.xavier.stein.bridge.core.Win;
 
@@ -18,35 +17,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The new renderer's keys, read only at startup (a launch argument, never an in-game option).
+ * Stein GFX's keys, read only at startup (a launch argument, never an in-game option).
  *
- * <p>Stein GFX draws whenever the window got an OpenGL core context (4.6 or 4.1); otherwise, or
- * with {@code -Dsteinbridge.gfx=false}, the game draws with its own fixed-function pipeline and
- * nothing here acts. The fine-grained keys ({@code -Dsteinbridge.gfx.lazyState=false}, {@code
+ * <p>Stein GFX is the only renderer: the window has an OpenGL 4.6 or 4.1 core context, or presents
+ * through Vulkan. The fine-grained keys ({@code -Dsteinbridge.gfx.lazyState=false}, {@code
  * ...ownPose=false}...) turn one piece of Stein GFX off at a time, for testing.
- *
- * <p>Pipeline: both — chooses the pipeline; in the fixed pipeline every feature key reads false.
  */
 public final class SteinGfxOptions {
 
     /**
-     * Stein GFX draws: asked for ({@code -Dsteinbridge.gfx}, on by default) and the window has a
-     * core context ({@link Win#coreContext}) or presents through Vulkan ({@link Win#vulkan}), both
-     * set by Display before this class loads.
-     */
-    public static final boolean ENABLED = CoreOptions.GFX && (Win.coreContext || Win.vulkan);
-
-    /**
      * The Vulkan backend draws ({@link SteinBackend}): there is no OpenGL context, and every call
-     * the game makes to OpenGL goes to the game's objects on the API ({@code SteinGame*}).
+     * the game makes to OpenGL goes to the game's objects on the API ({@code SteinGame*}). Set by
+     * Display before this class loads.
      */
-    public static final boolean VULKAN = ENABLED && Win.vulkan;
-
-    /**
-     * Core context (OpenGL 4.6, fallback 4.1): exactly when Stein GFX draws. In it the driver has
-     * no fixed-function pipeline, so nothing draws through it, not even by mistake.
-     */
-    public static final boolean CORE = ENABLED;
+    public static final boolean VULKAN = Win.vulkan;
 
     /**
      * {@code -Dsteinbridge.gfx.passStateCheck=true} (diagnostics): on every tracked pass, the
@@ -140,8 +124,7 @@ public final class SteinGfxOptions {
      * no dynamic geometry (Tessellator, font, items); only the exact value {@code false} turns it
      * off (default: on).
      */
-    static final boolean DEFERRED_DYNAMIC =
-            ENABLED && Opt.unlessFalse("steinbridge.gfx.deferredDynamic");
+    static final boolean DEFERRED_DYNAMIC = Opt.unlessFalse("steinbridge.gfx.deferredDynamic");
 
     /**
      * {@code -Dsteinbridge.gfx.deferredStats=...}: (diagnostics) prints the deferred entity, label
@@ -154,14 +137,6 @@ public final class SteinGfxOptions {
      * on).
      */
     static final boolean DEFERRED_TILES = feature("deferredTiles", true);
-
-    /**
-     * {@code -Dsteinbridge.gfx.instancedModels=true}: (experimental) in the fixed-function
-     * pipeline, draws the model parts per instance with SteinModelInstancer's own indirect draw (GL
-     * 4.4; default: off). With Stein GFX the option changes nothing: the parts' geometry is always
-     * on the GPU and the deferred entities draw it.
-     */
-    static final boolean INSTANCED_MODELS = Opt.flag("steinbridge.gfx.instancedModels");
 
     /**
      * {@code -Dsteinbridge.gfx.selfTest=true}: (diagnostics) runs the Stein GFX self-test at
@@ -420,7 +395,7 @@ public final class SteinGfxOptions {
      * {@code false} turns the prediction off (default: on).
      */
     static final boolean RETAIN_TILES_PREDICT =
-            ENABLED && Opt.unlessFalse("steinbridge.gfx.retainTilesPredict");
+            Opt.unlessFalse("steinbridge.gfx.retainTilesPredict");
 
     private static final Pattern GL_VERSION = Pattern.compile("^(\\d+\\.\\d+)");
 
@@ -430,31 +405,26 @@ public final class SteinGfxOptions {
     private SteinGfxOptions() {}
 
     /**
-     * The F3 line: who draws (Stein GFX or the game's fixed-function pipeline) and with what: the
-     * context's OpenGL version (read from the driver, once) or the Vulkan device's. On the render
-     * thread.
+     * The F3 line: Stein GFX and what it draws with: the context's OpenGL version (read from the
+     * driver, once) or the Vulkan device's. On the render thread.
      */
     public static String describe() {
         if (described == null && VULKAN) {
             described = "Stein GFX, " + SteinDevice.get().caps().backend;
         }
         if (described == null) {
-            // the version from the driver string ("4.6.0 Compatibility Profile ...", "4.6.0 Core
-            // Profile ..."): it also works in the context the game opens without the renderer
+            // the version from the driver string ("4.6.0 Core Profile ...")
             String version = GL11.glGetString(GL11.GL_VERSION);
             Matcher m = GL_VERSION.matcher(version == null ? "" : version);
             String gl = "OpenGL " + (m.find() ? m.group(1) : "?");
-            described = (ENABLED ? "Stein GFX, " + gl + " core" : "Fixed-function pipeline, " + gl);
+            described = "Stein GFX, " + gl + " core";
         }
         return described;
     }
 
-    /**
-     * The key {@code steinbridge.gfx.<name>}: off whenever Stein GFX does not draw; otherwise the
-     * value given, if any, or {@code defaultValue}.
-     */
+    /** The key {@code steinbridge.gfx.<name>}: the value given, if any, or {@code defaultValue}. */
     public static boolean feature(String name, boolean defaultValue) {
-        return ENABLED && Opt.flag("steinbridge.gfx." + name, defaultValue);
+        return Opt.flag("steinbridge.gfx." + name, defaultValue);
     }
 
     // ---- the image options (SteinPostFx, SteinHdr) ----

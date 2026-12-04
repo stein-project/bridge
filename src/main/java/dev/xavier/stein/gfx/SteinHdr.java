@@ -29,7 +29,7 @@ import org.lwjgl.system.MemoryUtil;
  * in EXTENDED_SRGB_LINEAR. Without HDR on in Windows the surface may still offer scRGB; the system
  * then shows it as SDR, clipped at white.
  *
- * <p>Pipeline: Stein GFX on Vulkan only.
+ * <p>Vulkan backend only.
  */
 public final class SteinHdr {
 

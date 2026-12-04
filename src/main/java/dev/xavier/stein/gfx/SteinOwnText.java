@@ -16,8 +16,6 @@ import java.util.Map;
 /**
  * Stein's own font (the mods' HUD) inside the text cache ({@link SteinTextCache}): the cache key
  * that follows the font's generation, and the atlas texture as a batch's "place".
- *
- * <p>Pipeline: Stein GFX only.
  */
 final class SteinOwnText {
 
