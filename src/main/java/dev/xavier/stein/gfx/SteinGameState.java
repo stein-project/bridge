@@ -249,7 +249,10 @@ public final class SteinGameState {
     /**
      * After the game's setBrightness / setDoRenderBrightness: if it turned on, saves the color (its
      * FloatBuffer). While the entity is red from damage and a mod asked for its tint over the
-     * damage ({@code EntityAppearance.tintOverDamage}), the tint goes over the red.
+     * damage ({@code EntityAppearance.tintOverDamage}), the tint goes over the red. Every entity
+     * drawn by the game's renderer passes here (doRender through GameHooks.ghostHurt, each layer
+     * through setBrightness), in the world and in screens; players in the world take the same rule
+     * in SteinPlayerPoseCollect.
      */
     public static void brightnessSet(Object renderer, Object entity, boolean on) {
         overlay = on;
@@ -268,21 +271,9 @@ public final class SteinGameState {
         }
     }
 
-    /**
-     * The damage red (strength 0.3) with {@code tint} drawn over it, as one color and strength:
-     * {@code mix(mix(c, red, 0.3), tint, s) == mix(c, out.rgb, out.a)}. No allocation.
-     *
-     * @param tint ARGB, the alpha is the strength
-     * @param out r, g, b, strength
-     */
+    /** See {@link SteinOverDamage#overDamage}. */
     public static void overDamage(int tint, float[] out) {
-        float s = (tint >>> 24) / 255f;
-        float red = 0.3F * (1f - s);
-        float a = red + s; // 1 - 0.7 * (1 - s)
-        out[0] = (red + s * ((tint >> 16 & 255) / 255f)) / a;
-        out[1] = s * ((tint >> 8 & 255) / 255f) / a;
-        out[2] = s * ((tint & 255) / 255f) / a;
-        out[3] = a;
+        SteinOverDamage.overDamage(tint, out);
     }
 
     /** RendererLivingEntity.setBrightness inside renderLayers (patcher rule). */

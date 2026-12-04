@@ -12,6 +12,7 @@ import dev.xavier.stein.bridge.hooks.EntityLook;
 import dev.xavier.stein.bridge.hooks.EntityLooks;
 import dev.xavier.stein.bridge.hooks.FrameLook;
 import dev.xavier.stein.bridge.hooks.GameHooks;
+import dev.xavier.stein.bridge.hooks.GameHooksPoints;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
@@ -269,7 +270,7 @@ public final class Visuals {
             a *= hurtShake;
         }
         if (x == 0.0F && y == 0.0F) {
-            a = GameHooks.hurtRoll(a); // the HurtCamera event, only while someone listens
+            a = GameHooksPoints.hurtRoll(a); // the HurtCamera event, only while someone listens
         }
         GLMatrix.rotate(a, x, y, z);
     }

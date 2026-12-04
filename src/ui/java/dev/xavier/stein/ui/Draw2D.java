@@ -150,18 +150,25 @@ public final class Draw2D {
         return Ui.font().FONT_HEIGHT;
     }
 
-    /** {@link #picture}'s sources, read once per resource (null kept for a missing one). */
+    /**
+     * {@link #picture}'s sources, read once per resource until the next resource reload; a missing
+     * one is kept as {@link #MISSING}, so it is looked for once, not on every frame.
+     */
     private static final Map<String, java.awt.image.BufferedImage> pictureSources = new HashMap<>();
+
+    private static final java.awt.image.BufferedImage MISSING =
+            new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
 
     /**
      * A resource image ("domain:path") as a picture: reduced to exactly the screen pixels it covers
      * (the interface scale times the current matrix's scale, a HUD element's included), so a large
-     * logo stays sharp at any size instead of being stretched.
+     * logo stays sharp at any size instead of being stretched. The reduced copies are kept for the
+     * last few sizes of each picture; a missing image draws nothing (logged once).
      */
     public static void picture(String texture, float x, float y, float w, float h, float alpha) {
         java.awt.image.BufferedImage img =
                 pictureSources.computeIfAbsent(texture, Draw2D::readPicture);
-        if (img == null) {
+        if (img == MISSING) {
             return;
         }
         float[] m = dev.xavier.stein.bridge.engine.GLMatrix.current();
@@ -169,13 +176,27 @@ public final class Draw2D {
         Shapes.picture(texture, img, x, y, w, h, scale, alpha);
     }
 
+    /**
+     * After a resource reload (a pack added, removed or reordered): the pictures are read again
+     * from the packs, and their textures freed.
+     */
+    public static void resourcesReloaded() {
+        pictureSources.clear();
+        Shapes.clearPictures();
+    }
+
     private static java.awt.image.BufferedImage readPicture(String texture) {
         try (java.io.InputStream in =
                 Ui.mc().getResourceManager().getResource(location(texture)).getInputStream()) {
-            return javax.imageio.ImageIO.read(in);
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(in);
+            if (img != null) {
+                return img;
+            }
+            dev.xavier.stein.bridge.core.Log.warn("ui", "picture " + texture + " is not an image");
         } catch (java.io.IOException | RuntimeException e) {
-            return null;
+            dev.xavier.stein.bridge.core.Log.warn("ui", "picture " + texture + " not found: " + e);
         }
+        return MISSING;
     }
 
     private static ResourceLocation location(String texture) {

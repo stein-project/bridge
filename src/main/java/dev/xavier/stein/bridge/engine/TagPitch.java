@@ -8,7 +8,7 @@
 
 package dev.xavier.stein.bridge.engine;
 
-import dev.xavier.stein.bridge.hooks.GameHooks;
+import dev.xavier.stein.bridge.hooks.GameHooksPoints;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -41,6 +41,6 @@ public final class TagPitch {
         if (!VANILLA && rm.options != null && rm.options.thirdPersonView == FRONT_VIEW) {
             rm.playerViewX = -rm.playerViewX;
         }
-        GameHooks.renderViewCached(rm); // a view turned by the CameraSetup event
+        GameHooksPoints.renderViewCached(rm); // a view turned by the CameraSetup event
     }
 }

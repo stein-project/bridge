@@ -72,9 +72,9 @@ final class SteinLabelEmit {
         }
         int passes = l.kind == SteinNameLabels.SNEAK ? 1 : 2;
         for (int p = 0; p < passes; p++) {
-            if (p == 1 && l.entry[2] != null) {
-                // a style's shadow: drawn by the normal pass's drawString, first, in its state
-                runs(l, 2, t.textBase[1], inst, dry);
+            if (p == 1 && l.entry[2] != null && t.shadowBase != -1L) {
+                // a style's shadow: first, in its own state (pushed back, see SteinLabelTail)
+                runs(l, 2, t.shadowBase, inst, dry);
             }
             runs(l, p, t.textBase[p], inst, dry);
         }

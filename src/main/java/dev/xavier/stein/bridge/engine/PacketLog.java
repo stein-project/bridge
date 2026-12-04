@@ -13,7 +13,7 @@ import static java.lang.invoke.MethodType.methodType;
 import dev.xavier.stein.bridge.core.Log;
 import dev.xavier.stein.bridge.core.SteinLog;
 import dev.xavier.stein.bridge.core.SteinLog.Topic;
-import dev.xavier.stein.bridge.hooks.GameHooks;
+import dev.xavier.stein.bridge.hooks.GameHooksPoints;
 import dev.xavier.stein.bridge.hooks.HookWanted;
 
 import net.minecraft.network.INetHandler;
@@ -95,7 +95,7 @@ public final class PacketLog {
         if (SteinLog.on(Topic.NET)) {
             countQuietly(IN, packet);
         }
-        if (HookWanted.packetIn && GameHooks.packetIn(packet, handler)) {
+        if (HookWanted.packetIn && GameHooksPoints.packetIn(packet, handler)) {
             return; // a listener dropped it (the PacketIn event)
         }
         ((Packet) packet).processPacket((INetHandler) handler);

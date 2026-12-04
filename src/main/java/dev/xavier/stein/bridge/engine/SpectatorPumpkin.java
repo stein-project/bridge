@@ -8,7 +8,7 @@
 
 package dev.xavier.stein.bridge.engine;
 
-import dev.xavier.stein.bridge.hooks.GameHooks;
+import dev.xavier.stein.bridge.hooks.GameHooksPoints;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -37,10 +37,10 @@ public final class SpectatorPumpkin {
         if (!VANILLA && player != null && player.isSpectator()) {
             return;
         }
-        if (GameHooks.pumpkinPre(resolution)) {
+        if (GameHooksPoints.pumpkinPre(resolution)) {
             return;
         }
         ((GuiIngame) gui).renderPumpkinOverlay((ScaledResolution) resolution);
-        GameHooks.pumpkinPost();
+        GameHooksPoints.pumpkinPost();
     }
 }

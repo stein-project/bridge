@@ -115,9 +115,13 @@ final class GameHooksInput {
         return c.onPlayerDamageBlock((BlockPos) pos, (EnumFacing) face);
     }
 
-    /** The tick, block and answer of the last left click the listeners heard (-1: none). */
+    /**
+     * The tick (the player's age), player, block and answer of the last left click the listeners
+     * heard (-1: none). The player is kept with the tick: a respawned player counts from 0 again.
+     */
     private static int leftAt = -1;
 
+    private static Object leftPlayer;
     private static Object leftPos;
     private static boolean leftAnswer;
 
@@ -131,7 +135,8 @@ final class GameHooksInput {
             return false;
         }
         int now = ticks();
-        if (leftAt == now && pos.equals(leftPos)) {
+        Object player = Minecraft.getMinecraft().thePlayer;
+        if (leftAt == now && player == leftPlayer && pos.equals(leftPos)) {
             return leftAnswer;
         }
         boolean cancelled = false;
@@ -141,6 +146,7 @@ final class GameHooksInput {
             GameHooks.fail("interactBlock", e);
         }
         leftAt = now;
+        leftPlayer = player;
         leftPos = pos;
         leftAnswer = cancelled;
         return cancelled;
@@ -235,9 +241,15 @@ final class GameHooksInput {
         lastSlot = slot;
     }
 
-    /** A new world: the slot starts over (the new controller tells the server again). */
+    /**
+     * A new world: the slot starts over (the new controller tells the server again), and the last
+     * left click's answer is forgotten.
+     */
     static void worldChanged() {
         lastSlot = -1;
+        leftAt = -1;
+        leftPlayer = null;
+        leftPos = null;
     }
 
     /** After MovementInput.updatePlayerMoveState in EntityPlayerSP.onLivingUpdate. */

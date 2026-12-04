@@ -35,8 +35,11 @@ import net.minecraft.world.IBlockAccess;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -281,6 +284,30 @@ final class GameHooksRender {
             }
             Blocks.WATCHED.set(block, WATCHERS.containsKey(block));
         }
+    }
+
+    /**
+     * Takes back every mark of {@code source} (a mod turned off or removed).
+     *
+     * @return the blocks the source had marked, to mark them again when it comes back
+     */
+    static List<Object> unwatchAll(Object source) {
+        List<Object> out = new ArrayList<>();
+        Object key = source == null ? "" : source;
+        synchronized (WATCHERS) {
+            Iterator<Map.Entry<Object, Set<Object>>> it = WATCHERS.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<Object, Set<Object>> e = it.next();
+                if (e.getValue().remove(key)) {
+                    out.add(e.getKey());
+                    if (e.getValue().isEmpty()) {
+                        it.remove();
+                        Blocks.WATCHED.set(e.getKey(), false);
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /**

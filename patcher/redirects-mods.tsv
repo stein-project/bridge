@@ -330,29 +330,29 @@ zx	sbLook	Ljava/lang/Object;	-	-	field
 # hook runs after the Stein GFX ones on the same call (the game's own recording of that step is closed): after
 # setupTerrain (counting starts), renderSky, each renderBlockLayer (the third is the cutout one), renderEntities, before
 # each GlStateManager.clear (the hand's depth clear ends the world) and after renderHand.
-bfr	a	(Lpk;DLbia;IZ)V	layerTerrainSetup	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
-bfr	a	(FI)V	layerAfterSky	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
-bfr	a	(Ladf;DILpk;)I	layerAfterBlockLayer	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
-bfr	a	(Lpk;Lbia;F)V	layerAfterEntities	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
-bfl	m	(I)V	layerBeforeClear	dev/xavier/stein/bridge/hooks/GameHooks	before	bfk.a(IFJ)V
-bfk	b	(FI)V	layerAfterHand	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
+bfr	a	(Lpk;DLbia;IZ)V	layerTerrainSetup	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(FI)V	layerAfterSky	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(Ladf;DILpk;)I	layerAfterBlockLayer	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(Lpk;Lbia;F)V	layerAfterEntities	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfl	m	(I)V	layerBeforeClear	dev/xavier/stein/bridge/hooks/GameHooksPoints	before	bfk.a(IFJ)V
+bfk	b	(FI)V	layerAfterHand	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
 # Item looks: the context of each model choice (ItemModelMesher.getItemModel) from its call site: a screen slot
 # (RenderItem.renderItemIntoGUI), a dropped item (RenderEntityItem.doRender) and an entity's hand
 # (renderItemModelForEntity in ItemRenderer.renderItem, first or third person from the transform); and the glint
 # (ItemStack.hasEffect in RenderItem.renderItem(stack, model)).
-bfo	a	(Lzx;)Lboq;	itemModelGui	dev/xavier/stein/bridge/hooks/GameHooks	static	bjh.a(Lzx;II)V
-bfo	a	(Lzx;)Lboq;	itemModelGround	dev/xavier/stein/bridge/hooks/GameHooks	static	bjf.a(Luz;DDDFF)V
-bjh	a	(Lzx;Lpr;Lbgr$b;)V	itemForEntity	dev/xavier/stein/bridge/hooks/GameHooks	static	bfn.a(Lpr;Lzx;Lbgr$b;)V
-zx	t	()Z	itemHasEffect	dev/xavier/stein/bridge/hooks/GameHooks	static	bjh.a(Lzx;Lboq;)V
+bfo	a	(Lzx;)Lboq;	itemModelGui	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bjh.a(Lzx;II)V
+bfo	a	(Lzx;)Lboq;	itemModelGround	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bjf.a(Luz;DDDFF)V
+bjh	a	(Lzx;Lpr;Lbgr$b;)V	itemForEntity	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfn.a(Lpr;Lzx;Lbgr$b;)V
+zx	t	()Z	itemHasEffect	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bjh.a(Lzx;Lboq;)V
 # Frame values: the sky color (World.getSkyColor in RenderGlobal.renderSky and EntityRenderer.updateFogColor), the fog
 # color right after updateFogColor, and the block highlight (RenderGlobal.drawSelectionBox in renderWorldPass, with
 # its color and line width inside it).
-bdb	a	(Lpk;F)Laui;	skyColor	dev/xavier/stein/bridge/hooks/GameHooks	static	bfr.a(FI)V
-adm	a	(Lpk;F)Laui;	skyColor	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.i(F)V
-bfk	i	(F)V	afterFogColor	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
-bfr	a	(Lwn;Lauh;IF)V	blockHighlight	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(IFJ)V
-bfl	c	(FFFF)V	highlightColor	dev/xavier/stein/bridge/hooks/GameHooks	static	bfr.a(Lwn;Lauh;IF)V
-org/lwjgl/opengl/GL11	glLineWidth	(F)V	highlightWidth	dev/xavier/stein/bridge/hooks/GameHooks	static	bfr.a(Lwn;Lauh;IF)V
+bdb	a	(Lpk;F)Laui;	skyColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfr.a(FI)V
+adm	a	(Lpk;F)Laui;	skyColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.i(F)V
+bfk	i	(F)V	afterFogColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfr	a	(Lwn;Lauh;IF)V	blockHighlight	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(IFJ)V
+bfl	c	(FFFF)V	highlightColor	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfr.a(Lwn;Lauh;IF)V
+org/lwjgl/opengl/GL11	glLineWidth	(F)V	highlightWidth	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfr.a(Lwn;Lauh;IF)V
 # ---- Points for the Stein Loader API's typed events (spec D18). Each hook asks its HookWanted flag first, so with
 # nobody listening the game pays one static field read. ----
 # Minecraft.runGameLoop (ave.av): before each runTick (ClientTick START) and each updateCameraAndRender (FrameStart).
@@ -361,62 +361,65 @@ bfk	a	(FJ)V	frameStart	dev/xavier/stein/bridge/hooks/GameHooks	before	ave.av
 # Minecraft.loadWorld (ave.a(Lbdb;Ljava/lang/String;)V): the world changed (WorldChanged), announced after every call
 # and, inside it, as soon as RenderGlobal.setWorldAndLoadRenderers has the new world (before the player spawns, so the
 # Bridge's world listener sees the player join: EntityAdded/EntityRemoved come from that listener).
-ave	a	(Lbdb;Ljava/lang/String;)V	worldChanged	dev/xavier/stein/bridge/hooks/GameHooks	after
-bfr	a	(Lbdb;)V	worldChanged	dev/xavier/stein/bridge/hooks/GameHooks	after	ave.a(Lbdb;Ljava/lang/String;)V
+ave	a	(Lbdb;Ljava/lang/String;)V	worldChanged	dev/xavier/stein/bridge/hooks/GameHooksPoints	after
+bfr	a	(Lbdb;)V	worldChanged	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	ave.a(Lbdb;Ljava/lang/String;)V
 # ChunkProviderClient.unloadChunk (bcz.b(II)V): Chunk.onChunkUnload (ChunkUnloaded). ChunkLoaded comes from
 # engine/ChunkPrepare.fill, the two chunk packets' fillChunk.
-amy	d	()V	chunkUnload	dev/xavier/stein/bridge/hooks/GameHooks	static	bcz.b(II)V
+amy	d	()V	chunkUnload	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcz.b(II)V
 # Every EffectRenderer.addEffect (ParticleSpawn).
-bec	a	(Lbeb;)V	addEffect	dev/xavier/stein/bridge/hooks/GameHooks	static
+bec	a	(Lbeb;)V	addEffect	dev/xavier/stein/bridge/hooks/GameHooksPoints	static
 # NetHandlerPlayClient.addToSendQueue (bcy.a(Lff;)V): NetworkManager.sendPacket (PacketOut, PluginMessage OUT).
 # PacketIn comes from engine/PacketLog.in (processPacket in NetworkManager.channelRead0).
-ek	a	(Lff;)V	packetOut	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lff;)V
+ek	a	(Lff;)V	packetOut	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lff;)V
 # Minecraft.clickMouse / rightClickMouse: PlayerControllerMP.clickBlock and onPlayerRightClick (InteractBlock), and
 # sendUseItem (UseItem).
-bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.aw()V
+bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.aw()V
 # Holding the attack button: sendClickBlockToController (ave.b(Z)V) -> onPlayerDamageBlock (bda.c), which breaks at once in
 # creative and calls clickBlock itself in survival: both reach the same InteractBlock LEFT (once per tick and block).
-bda	c	(Lcj;Lcq;)Z	damageBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.b(Z)V
-bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	bda.c(Lcj;Lcq;)Z
-bda	a	(Lbew;Lbdb;Lzx;Lcj;Lcq;Laui;)Z	rightClickBlock	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.ax()V
-bda	a	(Lwn;Ladm;Lzx;)Z	useItem	dev/xavier/stein/bridge/hooks/GameHooks	static	ave.ax()V
+bda	c	(Lcj;Lcq;)Z	damageBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.b(Z)V
+bda	b	(Lcj;Lcq;)Z	clickBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bda.c(Lcj;Lcq;)Z
+bda	a	(Lbew;Lbdb;Lzx;Lcj;Lcq;Laui;)Z	rightClickBlock	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.ax()V
+bda	a	(Lwn;Ladm;Lzx;)Z	useItem	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ave.ax()V
 # PlayerControllerMP.syncCurrentPlayItem (bda.n, private): before each call, a changed hotbar slot (HotbarSelect).
-bda	n	()V	hotbarSync	dev/xavier/stein/bridge/hooks/GameHooks	before
+bda	n	()V	hotbarSync	dev/xavier/stein/bridge/hooks/GameHooksPoints	before
 # EntityPlayerSP.onLivingUpdate (bew.m): after MovementInput.updatePlayerMoveState (MovementInput).
-beu	a	()V	movementInput	dev/xavier/stein/bridge/hooks/GameHooks	after	bew.m()V
+beu	a	()V	movementInput	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bew.m()V
 # EntityLivingBase.onUpdate (pr.t_): onLivingUpdate, announced for the local player only (LivingUpdate, SprintChange).
-pr	m	()V	livingUpdate	dev/xavier/stein/bridge/hooks/GameHooks	static	pr.t_()V
+pr	m	()V	livingUpdate	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	pr.t_()V
 # Every Minecraft.displayGuiScreen (ScreenOpen); the chest's own rule (openChestScreen) goes through it too.
-ave	a	(Laxu;)V	displayScreen	dev/xavier/stein/bridge/hooks/GameHooks	static
+ave	a	(Laxu;)V	displayScreen	dev/xavier/stein/bridge/hooks/GameHooksPoints	static
 # Every ItemStack.getTooltip (Tooltip), and GuiScreen.renderToolTip's drawHoveringText (TooltipDraw, with the stack whose
 # getTooltip built that list).
-zx	a	(Lwn;Z)Ljava/util/List;	tooltip	dev/xavier/stein/bridge/hooks/GameHooks	static
-axu	a	(Ljava/util/List;II)V	itemTooltip	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(Lzx;II)V
+zx	a	(Lwn;Z)Ljava/util/List;	tooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static
+axu	a	(Ljava/util/List;II)V	itemTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.a(Lzx;II)V
+# GuiContainerCreative.renderToolTip (ayu.a(Lzx;II)V) builds the search tab's list itself (getTooltip, then the tab's
+# name) and draws it with its own drawHoveringText call: the same item tooltip.
+ayu	a	(Ljava/util/List;II)V	itemTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	ayu.a(Lzx;II)V
 # The text tooltips (TooltipDraw with no stack): GuiScreen.handleComponentHover (a chat component's hover text) and
 # drawCreativeTabHoveringText (a tab's or button's name in a container screen).
-axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(Leu;II)V
-axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.a(Ljava/lang/String;II)V
+axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.a(Leu;II)V
+axu	a	(Ljava/util/List;II)V	textTooltip	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.a(Ljava/lang/String;II)V
 # GuiScreen.drawWorldBackground (axu.b_(I)V): the gradient in a world and the dirt outside (ScreenBackground).
-axu	a	(IIIIII)V	backgroundGradient	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.b_(I)V
-axu	c	(I)V	backgroundDirt	dev/xavier/stein/bridge/hooks/GameHooks	static	axu.b_(I)V
+axu	a	(IIIIII)V	backgroundGradient	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.b_(I)V
+axu	c	(I)V	backgroundDirt	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	axu.b_(I)V
 # GuiIngame.renderGameOverlay (avo.a(F)V): the portal and the F3 screen as HUD parts (HudElementDraw).
-avo	b	(FLavr;)V	portal	dev/xavier/stein/bridge/hooks/GameHooks	static	avo.a(F)V
-avv	a	(Lavr;)V	debugScreen	dev/xavier/stein/bridge/hooks/GameHooks	static	avo.a(F)V
+avo	b	(FLavr;)V	portal	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	avo.a(F)V
+avv	a	(Lavr;)V	debugScreen	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	avo.a(F)V
 # GuiOverlayDebug.renderDebugInfoLeft (avv.a()V): the left lines of F3 (DebugText LEFT).
-avv	b	()Ljava/util/List;	debugInfoLeft	dev/xavier/stein/bridge/hooks/GameHooks	static	avv.a()V
+avv	b	()Ljava/util/List;	debugInfoLeft	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	avv.a()V
 # NetHandlerPlayClient.handleChat (bcy.a(Lfy;)V): the packet's type, and the action bar's setRecordPlaying
 # (ChatReceived type 2).
-fy	c	()B	chatType	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lfy;)V
-avo	a	(Leu;Z)V	actionBar	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lfy;)V
+fy	c	()B	chatType	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lfy;)V
+avo	a	(Leu;Z)V	actionBar	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lfy;)V
 # NetHandlerPlayClient.handleTitle (bcy.a(Lhv;)V): GuiIngame.displayTitle (TitleReceived).
-avo	a	(Ljava/lang/String;Ljava/lang/String;III)V	title	dev/xavier/stein/bridge/hooks/GameHooks	static	bcy.a(Lhv;)V
+avo	a	(Ljava/lang/String;Ljava/lang/String;III)V	title	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bcy.a(Lhv;)V
 # EntityRenderer.setupCameraTransform (bfk.a(FI)V) and renderHand (bfk.b(FI)V): orientCamera (CameraSetup), the hurt
 # shake (HurtCamera) and the view bobbing (ViewBobbing), all private.
-bfk	f	(F)V	orientCamera	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(FI)V
+bfk	f	(F)V	orientCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(FI)V
 # EntityRenderer.renderWorldPass (bfk.a(IFJ)V): after ActiveRenderInfo.updateRenderInfo, the particles' camera-facing axes
 # follow a view CameraSetup turned (RenderManager's view angles follow it in engine/TagPitch).
-auz	a	(Lwn;Z)V	renderInfoUpdated	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(IFJ)V
-bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(FI)V
-bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.b(FI)V
-bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.a(FI)V
-bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooks	static	bfk.b(FI)V
+auz	a	(Lwn;Z)V	renderInfoUpdated	dev/xavier/stein/bridge/hooks/GameHooksPoints	after	bfk.a(IFJ)V
+bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(FI)V
+bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.b(FI)V
+bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(FI)V
+bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.b(FI)V

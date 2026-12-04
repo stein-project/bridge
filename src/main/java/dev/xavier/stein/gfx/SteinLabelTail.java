@@ -12,6 +12,7 @@ import static dev.xavier.stein.gfx.SteinNameLabels.COLOR_THROUGH;
 import static dev.xavier.stein.gfx.SteinNameLabels.SNEAK_OFFSET_Y;
 import static dev.xavier.stein.gfx.SteinNameLabels.SNEAK_SCALE;
 
+import dev.xavier.stein.bridge.engine.FontFixes;
 import dev.xavier.stein.bridge.engine.GLMatrix;
 import dev.xavier.stein.bridge.engine.NameStyle;
 
@@ -32,11 +33,20 @@ import org.lwjgl.opengl.GL11;
  * replaces, and what teaches the templates).
  *
  * <p>With a {@link NameStyle}, the same game calls with the style's values: the shape of {@link
- * SteinLabelShape} as the background (or none), the text color, the shadow through drawString's
- * own, the size and the height ({@link SteinLabelGeometry}). RenderPlayer's scoreboard line and
- * Render.renderLivingLabel are followed call by call, so the GL state left is the game's.
+ * SteinLabelShape} as the background (or none), the text color, the shadow as drawString's own pass
+ * (pushed back by a polygon offset), the size and the height ({@link SteinLabelGeometry}).
+ * RenderPlayer's scoreboard line and Render.renderLivingLabel are followed call by call, so the GL
+ * state left is the game's.
  */
 final class SteinLabelTail {
+
+    /**
+     * The polygon offset of a styled label's shadow (factor, units): enough to keep it behind its
+     * own text on the same plane, too little to show against the world.
+     */
+    static final float SHADOW_OFFSET_FACTOR = 1.0F;
+
+    static final float SHADOW_OFFSET_UNITS = 2.0F;
 
     private SteinLabelTail() {}
 
@@ -146,15 +156,23 @@ final class SteinLabelTail {
         float tx = (float) (-w / 2);
         int ignoredThrough = font.drawString(str, tx, (float) i, NameStyle.textColor(0x20), false);
         GlStateManager.enableDepth();
-        // With the style's shadow the normal pass does not write depth: the shadow and the text
-        // sit on the same plane, and with depth written the text lost the depth test to its own
-        // shadow on some pixels (rounding), which flickered as the camera moved. Depth-tested
-        // against the world, drawn shadow first, the text always lands on top (as the game's sign
-        // text, which does not write depth either). The direct label learns this state from here.
-        GlStateManager.depthMask(!NameStyle.shadow());
-        int ignored =
-                font.drawString(str, tx, (float) i, NameStyle.textColor(0xFF), NameStyle.shadow());
         GlStateManager.depthMask(true);
+        int color = NameStyle.textColor(0xFF);
+        if (NameStyle.shadow()) {
+            // drawString's two passes, the shadow pushed back by a polygon offset: the shadow and
+            // the text sit on the same plane, and without it the text lost the depth test to its
+            // own shadow on some pixels (rounding), which flickered as the camera moved. Both write
+            // depth, so a farther label does not draw over this one's letters, and rain or
+            // particles drawn later do not cover them. The direct label learns this from here.
+            GlStateManager.enableAlpha();
+            font.resetStyles();
+            GlStateManager.enablePolygonOffset();
+            GlStateManager.doPolygonOffset(SHADOW_OFFSET_FACTOR, SHADOW_OFFSET_UNITS);
+            int ignoredShadow =
+                    FontFixes.renderString(font, str, tx + 1.0F, (float) i + 1.0F, color, true);
+            GlStateManager.disablePolygonOffset();
+        }
+        int ignored = font.drawString(str, tx, (float) i, color, false);
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

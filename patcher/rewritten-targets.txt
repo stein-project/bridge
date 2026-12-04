@@ -138,6 +138,7 @@ use	dev/xavier/stein/bridge/engine/ItemModelCache	Item models are cached. Use th
 
 # Event hooks (bridge/hooks/GameHooks): the call goes to the Bridge, which hands it to the Stein Loader's events.
 use	dev/xavier/stein/bridge/hooks/GameHooks	This call goes through the Bridge's event hooks: use the matching Stein Loader API event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints	This call goes through the Bridge's event hooks: use the matching Stein Loader API event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.actionPerformed	Use the ScreenAction event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.armMissPenalty	Use the MissPenalty event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.armorStack	Use EntityAppearance (armor per slot).
@@ -190,27 +191,27 @@ use	dev/xavier/stein/bridge/hooks/GameHooks.setCursor	Use the PacketIn event.
 use	dev/xavier/stein/bridge/hooks/GameHooks.setSlot	Use the SlotChanged event (or PacketIn).
 use	dev/xavier/stein/bridge/hooks/GameHooks.setWindowItems	Use the WindowItems event (or PacketIn).
 use	dev/xavier/stein/bridge/hooks/GameHooks.windowClick	Use the WindowClick event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.displayScreen	Use the ScreenOpen event (replace or cancel a screen).
-use	dev/xavier/stein/bridge/hooks/GameHooks.tooltip	Use the Tooltip event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.itemTooltip	Use the TooltipDraw event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.backgroundGradient	Use the ScreenBackground event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.backgroundDirt	Use the ScreenBackground event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.portal	Use HudElementDraw (portal).
-use	dev/xavier/stein/bridge/hooks/GameHooks.debugScreen	Use HudElementDraw (F3 screen) or the DebugText event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.debugInfoLeft	Use the DebugText event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.chatType	Use the ChatReceived event (it has the type).
-use	dev/xavier/stein/bridge/hooks/GameHooks.actionBar	Use the ChatReceived event (type 2).
-use	dev/xavier/stein/bridge/hooks/GameHooks.title	Use the TitleReceived event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.orientCamera	Use the CameraSetup event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.hurtCamera	Use the HurtCamera event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.viewBobbing	Use the ViewBobbing event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.addEffect	Use the ParticleSpawn event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.chunkUnload	Use the ChunkUnloaded event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.packetOut	Use the PacketOut event (or PluginMessage OUT).
-use	dev/xavier/stein/bridge/hooks/GameHooks.clickBlock	Use the InteractBlock event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.damageBlock	Use the InteractBlock event (LEFT, while the button is held on a block).
-use	dev/xavier/stein/bridge/hooks/GameHooks.textTooltip	Use the TooltipDraw event (stack null for a text tooltip).
-use	dev/xavier/stein/bridge/hooks/GameHooks.rightClickBlock	Use the InteractBlock event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.useItem	Use the UseItem event.
-use	dev/xavier/stein/bridge/hooks/GameHooks.livingUpdate	Use the LivingUpdate event (or SprintChange).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.displayScreen	Use the ScreenOpen event (replace or cancel a screen).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.tooltip	Use the Tooltip event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.itemTooltip	Use the TooltipDraw event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.backgroundGradient	Use the ScreenBackground event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.backgroundDirt	Use the ScreenBackground event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.portal	Use HudElementDraw (portal).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.debugScreen	Use HudElementDraw (F3 screen) or the DebugText event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.debugInfoLeft	Use the DebugText event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.chatType	Use the ChatReceived event (it has the type).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.actionBar	Use the ChatReceived event (type 2).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.title	Use the TitleReceived event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.orientCamera	Use the CameraSetup event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.hurtCamera	Use the HurtCamera event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.viewBobbing	Use the ViewBobbing event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.addEffect	Use the ParticleSpawn event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.chunkUnload	Use the ChunkUnloaded event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.packetOut	Use the PacketOut event (or PluginMessage OUT).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.clickBlock	Use the InteractBlock event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.damageBlock	Use the InteractBlock event (LEFT, while the button is held on a block).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.textTooltip	Use the TooltipDraw event (stack null for a text tooltip).
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.rightClickBlock	Use the InteractBlock event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.useItem	Use the UseItem event.
+use	dev/xavier/stein/bridge/hooks/GameHooksPoints.livingUpdate	Use the LivingUpdate event (or SprintChange).
 use	dev/xavier/stein/bridge/engine/Sprint.sprintOnHit	Use the HitSlowdown event.

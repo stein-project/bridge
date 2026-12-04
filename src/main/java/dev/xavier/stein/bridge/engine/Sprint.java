@@ -9,7 +9,7 @@
 package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.Log;
-import dev.xavier.stein.bridge.hooks.GameHooks;
+import dev.xavier.stein.bridge.hooks.GameHooksPoints;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -45,7 +45,7 @@ public final class Sprint {
      * else in the game.
      */
     public static void sprintOnHit(Object player, boolean value) {
-        int kept = !value && player instanceof EntityPlayerSP ? GameHooks.hitSlowdown() : 0;
+        int kept = !value && player instanceof EntityPlayerSP ? GameHooksPoints.hitSlowdown() : 0;
         if ((kept & 1) != 0) {
             if ((kept & 2) != 0) {
                 // The hit has just done motionX *= 0.6 and motionZ *= 0.6 (the two lines before
@@ -76,7 +76,7 @@ public final class Sprint {
      * tick.
      */
     public static void beforeLivingUpdate() {
-        GameHooks.playerMove();
+        GameHooksPoints.playerMove();
         if (LOG) {
             log(); // after the decision: the state with which the player will move this tick
         }

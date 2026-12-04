@@ -612,6 +612,16 @@ val sanityTest = tasks.register<JavaExec>("sanityTest") {
     mainClass = "SanityTest"
 }
 
+val sinksCoverage = tasks.register<JavaExec>("sinksCoverage") {
+    group = "verification"
+    description = "Checks that Sinks forwards every HookSink method (a new hook cannot drop events)."
+    inputs.files(bridgeJar)
+    outputs.upToDateWhen { true }
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "SinksCoverage"
+    argumentProviders.add { listOf(bridgeJar.get().archiveFile.get().asFile.path) }
+}
+
 dependencies {
     testCompileOnly(files(bridgeJar))
     testImplementation(toolsSet.output)
@@ -685,7 +695,7 @@ gpuProgram("vkSelfTest", "dev.xavier.stein.gfx.vk.SteinVkSelfTest",
     "The Stein GFX API tests on the experimental Vulkan backend, offscreen.")
 
 tasks.assemble { dependsOn(bridgeJar, patchGame, patchSound, gameRuntime) }
-tasks.check { dependsOn(coverage, preflight, sanityTest, optionsCheck, rewrittenTargetsTest) }
+tasks.check { dependsOn(coverage, preflight, sanityTest, optionsCheck, rewrittenTargetsTest, sinksCoverage) }
 
 // ---- running the game ----
 

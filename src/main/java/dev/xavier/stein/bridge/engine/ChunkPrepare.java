@@ -8,7 +8,7 @@
 
 package dev.xavier.stein.bridge.engine;
 
-import dev.xavier.stein.bridge.hooks.GameHooks;
+import dev.xavier.stein.bridge.hooks.GameHooksPoints;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -187,7 +187,7 @@ public final class ChunkPrepare {
                 || p.sky != hasSky()) {
             chunk.fillChunk(data, mask, full);
             ChunkKeep.filled(chunk, full);
-            GameHooks.chunkFilled(chunk, full);
+            GameHooksPoints.chunkFilled(chunk, full);
             return;
         }
         for (int i = 0; i < SECTIONS; i++) {
@@ -206,6 +206,6 @@ public final class ChunkPrepare {
         for (TileEntity te : chunk.chunkTileEntityMap.values()) {
             te.updateContainingBlockInfo();
         }
-        GameHooks.chunkFilled(chunk, full);
+        GameHooksPoints.chunkFilled(chunk, full);
     }
 }

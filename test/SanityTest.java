@@ -25,8 +25,39 @@ public class SanityTest {
         testRotate90AroundZ();
         testMulIdentity();
         testUnProjectRoundTrip();
+        testOverDamage();
         System.out.println(failures == 0 ? "\nALL TESTS PASSED" : "\n" + failures + " FAILURE(S)");
         System.exit(failures == 0 ? 0 : 1);
+    }
+
+    /**
+     * The tint over the damage red as one overlay: mix(mix(c, red, 0.3), tint, s) == mix(c, rgb, a)
+     * for any base color c, tint and strength s.
+     */
+    private static void testOverDamage() {
+        int[] tints = {0xFF00FF00, 0x8000A0FF, 0x01FFFFFF, 0x40FF0000, 0xC0123456};
+        float[] bases = {0f, 0.25f, 0.5f, 1f};
+        float[] out = new float[4];
+        for (int tint : tints) {
+            dev.xavier.stein.gfx.SteinOverDamage.overDamage(tint, out);
+            float s = (tint >>> 24) / 255f;
+            float[] t = {(tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f};
+            float[] red = {1f, 0f, 0f};
+            for (float c : bases) {
+                for (int k = 0; k < 3; k++) {
+                    float twoSteps = mix(mix(c, red[k], 0.3f), t[k], s);
+                    float oneStep = mix(c, out[k], out[3]);
+                    check(
+                            "overDamage " + Integer.toHexString(tint) + "[" + k + "]",
+                            twoSteps,
+                            oneStep);
+                }
+            }
+        }
+    }
+
+    private static float mix(float a, float b, float t) {
+        return a + (b - a) * t;
     }
 
     /** A 90-degree rotation around Z must map (1,0,0) -> (0,1,0). */

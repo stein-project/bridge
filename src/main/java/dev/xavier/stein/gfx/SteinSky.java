@@ -79,6 +79,11 @@ public final class SteinSky {
         if (registered) {
             ROLE.put(vb, role);
         } else {
+            // The slot failed, so it holds nothing of this role any more: every VBO of the role
+            // (another RenderGlobal's too) goes back to the game's own draw. Rare, and only the
+            // quads under Vulkan are lost then. The showcase keeps one RenderGlobal per session
+            // and rebuilds it with loadRenderers, whose generateSky deletes the old VBOs (they
+            // leave ROLE above), so the map does not grow.
             ROLE.values().removeIf(role::equals);
         }
     }

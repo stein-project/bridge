@@ -32,6 +32,12 @@ final class SteinLabelTemplates {
          */
         final long[] textBase = new long[2];
 
+        /**
+         * The key of a style's shadow without the texture (the normal pass's state with the
+         * shadow's polygon offset); -1 without a shadow.
+         */
+        long shadowBase = -1L;
+
         final long record = MemoryUtil.nmemAlloc(SteinEntityDeferred.RECORD_BYTES);
     }
 
@@ -66,17 +72,18 @@ final class SteinLabelTemplates {
      * the game: standing, background plus two passes per label (one or two labels, with the
      * scoreboard line); sneaking, background and one pass. A style without a background has only
      * the passes, and a new label starts where the see-through pass comes back; a style's shadow is
-     * part of the normal pass (same state). Otherwise (something of the name through another path,
-     * another format), nothing changes.
+     * a pass of its own between the two (the normal state with a polygon offset: SteinLabelTail).
+     * Otherwise (something of the name through another path, another format), nothing changes.
      */
     static void learn(int kind, int n) {
-        int passes = kind == SteinNameLabels.SNEAK ? 1 : 2;
+        boolean shadow = kind != SteinNameLabels.SNEAK && NameStyle.custom() && NameStyle.shadow();
+        int passes = kind == SteinNameLabels.SNEAK ? 1 : shadow ? 3 : 2;
         boolean bare = NameStyle.custom() && !NameStyle.background();
         if (n < (bare ? 0 : 1) + passes) {
             return;
         }
         long bg = -1L;
-        long[] base = {-1L, -1L};
+        long[] base = {-1L, -1L, -1L};
         long rec0 = SteinEntityDeferred.probeRecord(0);
         int phase = -1;
         long prevBase = 0L;
@@ -122,14 +129,18 @@ final class SteinLabelTemplates {
             }
             prevBase = b;
         }
-        if (phase != passes || kind == SteinNameLabels.LABEL && base[0] == base[1]) {
+        long normal = shadow ? base[2] : base[1];
+        if (phase != passes
+                || kind == SteinNameLabels.LABEL && base[0] == normal
+                || shadow && base[1] == normal) {
             return;
         }
         Template t = of(kind);
         t.style = NameStyle.version();
         t.bgKey = bg;
         t.textBase[0] = base[0];
-        t.textBase[1] = base[1];
+        t.textBase[1] = normal;
+        t.shadowBase = shadow ? base[1] : -1L;
         MemoryUtil.memCopy(rec0, t.record, SteinEntityDeferred.RECORD_BYTES);
         t.valid = true;
         SteinLabelStats.learned++;

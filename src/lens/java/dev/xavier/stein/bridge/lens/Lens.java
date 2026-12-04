@@ -183,6 +183,7 @@ public final class Lens implements HookSink {
         customItems.reload((TextureMap) textureMap);
         CustomSky.reload();
         connected.reload((TextureMap) textureMap);
+        dev.xavier.stein.ui.Draw2D.resourcesReloaded();
     }
 
     /**

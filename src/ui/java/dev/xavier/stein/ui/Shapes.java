@@ -185,13 +185,14 @@ public final class Shapes {
      */
     private static final Map<String, int[][]> pictures = new HashMap<>();
 
-    private static final int PICTURE_SIZES = 3;
+    private static final int PICTURE_SIZES = 6;
 
     /**
      * A picture (a logo) at {@code w} by {@code h} interface units, sharp at any interface scale:
      * reduced once from {@code source} to the exact size in screen pixels — halving step by step,
-     * then bicubic, so nothing is skipped — and kept per size. Stretching a large texture on the
-     * card instead drops pixels unevenly, which is what made the logo look jagged.
+     * then bicubic, so nothing is skipped — and kept for the last {@value #PICTURE_SIZES} sizes of
+     * each key (a picture drawn at more sizes in turn is reduced again). Stretching a large texture
+     * on the card instead drops pixels unevenly, which is what made the logo look jagged.
      */
     public static void picture(
             String key, BufferedImage source, float x, float y, float w, float h, float alpha) {
@@ -234,6 +235,18 @@ public final class Shapes {
         wr.pos(px, py, 0).tex(0, 0).color(255, 255, 255, a).endVertex();
         tess.draw();
         unblend();
+    }
+
+    /** Frees every {@link #picture} texture (a resource reload: the sources are read again). */
+    static void clearPictures() {
+        for (int[][] sizes : pictures.values()) {
+            for (int[] t : sizes) {
+                if (t != null) {
+                    GlStateManager.deleteTexture(t[0]);
+                }
+            }
+        }
+        pictures.clear();
     }
 
     private static int[] pictureTexture(String key, BufferedImage source, int pw, int ph) {
