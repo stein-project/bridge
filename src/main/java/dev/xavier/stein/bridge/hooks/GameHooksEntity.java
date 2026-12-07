@@ -18,6 +18,7 @@ import net.minecraft.entity.DataWatcher;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.IChatComponent;
 
 import java.util.Arrays;
@@ -388,7 +389,18 @@ final class GameHooksEntity {
         Object name = askName(entity);
         lastEntity = entity;
         lastName = name;
-        return !(name instanceof IChatComponent c) || !c.getUnformattedText().isEmpty();
+        return !(name instanceof IChatComponent c) || hasText(c);
+    }
+
+    /**
+     * {@code !c.getUnformattedText().isEmpty()} without building the text: a plain text component
+     * with no siblings (the names of players and mobs) answers by its own text.
+     */
+    private static boolean hasText(IChatComponent c) {
+        if (c instanceof ChatComponentText t && t.getSiblings().isEmpty()) {
+            return !t.getChatComponentText_TextValue().isEmpty();
+        }
+        return !c.getUnformattedText().isEmpty();
     }
 
     /**

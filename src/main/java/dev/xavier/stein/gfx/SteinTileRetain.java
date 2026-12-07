@@ -20,6 +20,7 @@ import static dev.xavier.stein.gfx.SteinTileState.*;
 
 import dev.xavier.stein.bridge.core.Log;
 import dev.xavier.stein.bridge.engine.GLMatrix;
+import dev.xavier.stein.bridge.engine.LightCache;
 import dev.xavier.stein.bridge.engine.SignText;
 
 import net.minecraft.client.gui.FontRenderer;
@@ -361,7 +362,7 @@ public final class SteinTileRetain {
         }
         World world = dispatcher.worldObj;
         BlockPos pos = tile.getPos();
-        int light = world.getCombinedLight(pos, 0);
+        int light = LightCache.combined(world, pos, 0);
         SteinGameState.setLightmap(lightmapU(light), lightmapV(light));
         GlStateManager.color(1f, 1f, 1f, 1f);
         globalCheck(dispatcher);

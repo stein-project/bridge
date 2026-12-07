@@ -191,6 +191,6 @@ different callers look the same and the hot path seems to end inside a helper.
 ## Options
 
 `-Dsteinbridge.bench.settings=player` (the player's own settings), `bench.scale=0.25` (shorter parts),
-`bench.repeat=N`, `bench.only=fight_far,flight`, `bench.maxBiomes=N` (a shorter biome tour), `bench.size=1920x1080` (the window's size for the run),
+`bench.repeat=N`, `bench.only=fight_far,flight`, `bench.maxBiomes=N` (a shorter biome tour), `bench.size=1920x1080` (the window's size for the run), `bench.mouseLook=true` (the camera turns a little on every frame, as a moving mouse turns it),
 `bench.quit=true` (close the game at the end), `bench.startAtSec=N`, `bench.external=false` (no
 nvidia-smi, typeperf, reg or powercfg), `bench.dir=path`. All of them are in [OPTIONS.md](OPTIONS.md).

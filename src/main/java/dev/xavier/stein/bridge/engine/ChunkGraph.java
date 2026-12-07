@@ -140,7 +140,9 @@ public final class ChunkGraph {
 
     /** Before every block write in a section, chunk data swap and chunk load or unload. */
     public static void bump() {
-        blockEpoch++;
+        if (!ServerThread.current()) {
+            blockEpoch++; // the integrated server's own chunks are not the client's
+        }
     }
 
     /** The blocks version, for the stored light ({@link LightCache}). */

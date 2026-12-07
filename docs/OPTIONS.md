@@ -33,6 +33,8 @@ listed at the end.
 - `-Dsteinbridge.bench.gpu=false`: no GPU time per pass during the run, to measure what the timestamps themselves cost (default: on; set in `core.Opt` before Stein GFX reads it).
 - `-Dsteinbridge.bench.modes=auto|current|vulkan,opengl`: the graphics modes to run, one run each, the game reopening itself between them and joining the reports at the end: `auto`, every mode this machine has (Stein GFX on Vulkan and on OpenGL); `current`, only the mode the game started in; or a list (default: auto).
 - `-Dsteinbridge.bench.jfr=false`: no flight recording in the report (default: on, when the running Java has the jdk.jfr module).
+- `-Dsteinbridge.bench.mouseLook=true`: the camera turns by a thousandth of a degree on every frame, as a moving mouse turns it between ticks, so the parts measure what turning the camera costs (default: the camera only turns with the route, once per tick).
+- `-Dsteinbridge.bench.resizeEvery=N`: during the parts the window changes size every N frames, back and forth by a few pixels, so the screen and the swapchain are rebuilt under load (default: 0, never).
 - `-Dsteinbridge.bench.session=name`: set by the benchmark when it reopens the game, so the runs of every mode go into one report (default: unset, a new session).
 - `-Dsteinbridge.bench.modesLeft=a,b`: set by the benchmark when it reopens the game: the modes still to run after this one (default: unset).
 - `-Dsteinbridge.bench.dir=path`: where the report goes (default: `stein-bench` in the game folder).
@@ -149,6 +151,15 @@ listed at the end.
 - `-Dsteinbridge.visuals.waitNeighbors=true`: initially holds a chunk until its neighbours have arrived (default: off).
 - `-Dsteinbridge.opt.vanillaChunkPrepare=true`: skips the chunk preparation (default: prepared).
 - `-Dsteinbridge.opt.vanillaBfs=true`: uses the game's breadth-first visibility search (default: Stein's).
+- `-Dsteinbridge.opt.objectBfs=true`: Stein's visibility search reads each RenderChunk instead of the arrays of ChunkSoA (default: arrays).
+- `-Dsteinbridge.opt.vanillaSoundListener=true`: the sound listener is sent on every frame, as in 1.8.9 (default: when it changes, at most every 4 ms).
+- `-Dsteinbridge.opt.vanillaThreadPriorities=true`: every thread at the normal priority (default: the render thread and the pose workers a step above, the chunk builders below).
+- `-Dsteinbridge.opt.vanillaPlayerInfo=true`: a player without an entry in the player list is looked up on every call, as in 1.8.9 (default: until the list changes).
+- `-Dsteinbridge.opt.vanillaNameOrder=true`: the name above the head is built for every entity before the game's own checks (default: only for a name renderName can still draw).
+- `-Dsteinbridge.opt.vanillaClientLight=true`: the client's world relights with the game's code (default: the same walks through a chunk cache, ClientLight).
+- `-Dsteinbridge.opt.checkClientLight=true`: (diagnostics) each client relight runs both ways from the same state and compares the light they leave (default: off).
+- `-Dsteinbridge.opt.vanillaResizeLeak=true`: a resize keeps the old loading screen's framebuffer in video memory, as 1.8.9 (default: deleted after the next tick).
+- `-Dsteinbridge.opt.vanillaTextureLookup=true`: every texture lookup asks the TextureManager's map (default: a table by ResourceLocation object first).
 - `-Dsteinbridge.opt.checkBfs=true`: runs both searches and compares them (default: off).
 - `-Dsteinbridge.opt.vanillaNearBuild=true`: builds everything adjacent to the player right away (default: Stein's order).
 - `-Dsteinbridge.opt.vanillaArrivalSearch=true`: repeats the search on chunk arrival as the game does (default: Stein's).
@@ -320,6 +331,10 @@ listed at the end.
 - `-Dsteinbridge.gfx.ownTextCache=...`: Stein's own text cache (default: on).
 - `-Dsteinbridge.gfx.particles=false`: the particles drawn call by call, as the game does: no fast particle path and no recorded particle pass (default: on).
 - `-Dsteinbridge.gfx.particleCheck=...`: (diagnostics) checks the fast particle path against the game's (default: off).
+- `-Dsteinbridge.gfx.particleCull=false`: the particles outside the view are built too, as the game does (default: left out; the image is the same).
+- `-Dsteinbridge.gfx.terrainPrep=false`: chunk layers are converted to the terrain's format in the upload, on the render thread (default: on the build thread that made them).
+- `-Dsteinbridge.gfx.parallelPoseFill=true`: the game thread only reserves the players' input to the pose compute and the pose threads write it (default: off, it measured no gain: the writing is too small to share).
+- `-Dsteinbridge.gfx.poseFillCheck=true`: (diagnostics) the pose threads' writing of the compute input is redone on the game thread and compared (default: off).
 - `-Dsteinbridge.gfx.poseCheck=...`: (diagnostics) checks Stein's player pose against the game's (default: off).
 - `-Dsteinbridge.gfx.ownPose=...`: Stein's own player pose computation (default: on).
 - `-Dsteinbridge.gfx.poseStats=...`: (diagnostics) prints the player pose numbers (default: off).
@@ -390,6 +405,8 @@ listed at the end.
 - `-Dsteinbridge.gfx.vkSyncEachPass=true` (diagnostics): submits and waits for the GPU at the end of every pass, so nothing the CPU writes afterwards can reach a pass already recorded (default: off).
 - `-Dsteinbridge.gfx.vkPipelineStats=true` (diagnostics): every 5 s, how many draw pipelines were compiled on the render thread and how long they took (total and worst): the hitches a new pipeline costs in the middle of a frame (default: off).
 - `-Dsteinbridge.gfx.vkEarlyUploads=false`: every texture upload is recorded where it happens, interrupting the open render, instead of going to the start of the submission when nothing recorded before it in the submission touches that texture (the animated textures on every client tick; default: on).
+- `-Dsteinbridge.gfx.vkQueueThread=false`: the render thread submits and presents (default: a thread of its own does, `SteinVkQueue`).
+- `-Dsteinbridge.gfx.vkEarlyBufferUploads=false`: every upload to a GPU buffer interrupts the render with a barrier before and after it (default: the uploads into fresh ranges, the terrain's chunks, go to the submission's early command buffer with one barrier for all).
 - `-Dsteinbridge.gfx.vkSwapchainImages=N` (experiment): asks the window for N swapchain images, within what the surface allows; more images give the presentation engine slack, so a present waits less often (default: 0, the surface minimum plus one).
 - `-Dsteinbridge.gfx.vkMailbox=true` (experiment, visible): without VSync, MAILBOX before IMMEDIATE when the driver has it: no tearing, the newest finished frame replaces the one waiting for the refresh (default: off, IMMEDIATE first).
 - `-Dsteinbridge.gfx.vkParallelRecord=true` (experiment): the entity pass's bulk writes (the camera-corrected instances of retained tile entities and the indirect commands of the entity groups) run on the pose threads (`poseThreads`) at the flush instead of on the render thread, into the same reserved ring bytes; the draws are recorded as before, so the image is the same (default: off; without pose threads it writes on the render thread).

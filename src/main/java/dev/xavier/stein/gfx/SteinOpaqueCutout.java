@@ -225,18 +225,27 @@ public final class SteinOpaqueCutout {
      * vertices they hold. {@link #opaqueQuad} then answers per quad.
      */
     static int classify(long src, int count) {
+        int quads = count / 4;
+        if (marks.length < quads) {
+            marks = new byte[Math.max(quads, marks.length * 2)];
+        }
+        return classify(src, count, marks);
+    }
+
+    /**
+     * {@link #classify} into {@code into} (one byte per quad, at least count / 4), from any thread:
+     * the atlas is only replaced whole, at a reload.
+     */
+    static int classify(long src, int count, byte[] into) {
         Atlas a = atlas;
         int quads = count / 4;
         if (a == null || quads * 4 != count) {
             return 0;
         }
-        if (marks.length < quads) {
-            marks = new byte[Math.max(quads, marks.length * 2)];
-        }
         int opaque = 0;
         for (int q = 0; q < quads; q++) {
             boolean o = opaqueQuad(a, src + (long) q * 4 * GAME_VERTEX);
-            marks[q] = (byte) (o ? 1 : 0);
+            into[q] = (byte) (o ? 1 : 0);
             if (o) {
                 opaque++;
             }
@@ -248,6 +257,11 @@ public final class SteinOpaqueCutout {
 
     static boolean opaqueQuad(int q) {
         return marks[q] != 0;
+    }
+
+    /** The marks of the last render-thread {@link #classify}. */
+    static byte[] marks() {
+        return marks;
     }
 
     private static boolean opaqueQuad(Atlas a, long v) {

@@ -99,6 +99,9 @@ public final class SteinParticles {
         float x = (float) (px + (fx.posX - px) * (double) pt - EntityFX.interpPosX);
         float y = (float) (py + (fx.posY - py) * (double) pt - EntityFX.interpPosY);
         float z = (float) (pz + (fx.posZ - pz) * (double) pt - EntityFX.interpPosZ);
+        if (FAST && !CHECK && SteinParticleCull.outside(wr, x, y, z, s)) {
+            return; // no pixel of it is on screen: the same image, four vertices fewer
+        }
         int light = fx.getBrightnessForRender(pt);
         int sky = light >> 16 & 65535;
         int block = light & 65535;

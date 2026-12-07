@@ -84,6 +84,20 @@ public final class SteinVkOptions {
     static final boolean EARLY_UPLOADS = Opt.flag("steinbridge.gfx.vkEarlyUploads", true);
 
     /**
+     * {@code -Dsteinbridge.gfx.vkQueueThread=false}: the render thread submits and presents
+     * (default: a thread of its own does, {@code SteinVkQueue}).
+     */
+    static final boolean QUEUE_THREAD = Opt.flag("steinbridge.gfx.vkQueueThread", true);
+
+    /**
+     * {@code -Dsteinbridge.gfx.vkEarlyBufferUploads=false}: every upload to a GPU buffer interrupts
+     * the render with a barrier before and after it (default: the uploads into fresh ranges, the
+     * terrain's chunks, go to the submission's early command buffer with one barrier for all).
+     */
+    static final boolean EARLY_BUFFER_UPLOADS =
+            Opt.flag("steinbridge.gfx.vkEarlyBufferUploads", true);
+
+    /**
      * {@code -Dsteinbridge.gfx.vkSwapchainImages=N} (experiment): asks the window for N swapchain
      * images, within what the surface allows; more images give the presentation engine slack, so a
      * present waits less often (default: 0, the surface minimum plus one).

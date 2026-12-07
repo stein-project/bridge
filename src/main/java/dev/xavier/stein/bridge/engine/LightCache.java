@@ -77,7 +77,9 @@ public final class LightCache {
 
     /** Before every NibbleArray.set. */
     public static void bump() {
-        lightEpoch++;
+        if (!ServerThread.current()) {
+            lightEpoch++; // the integrated server's own chunks are not the client's
+        }
     }
 
     /** The body of Entity.getBrightnessForRender(partialTicks). */
@@ -254,6 +256,49 @@ public final class LightCache {
     }
 
     private static final boolean VANILLA_EDGE = EngineOptions.VANILLA_WORLD_EDGE_LIGHT;
+
+    // ---- World.getCombinedLight(pos, min) of the tile entities, per BlockPos object ----
+
+    /** One stored answer: the position object and its coordinates, the world, version and value. */
+    private record Combined(Object pos, long key, Object world, long ver, int min, int value) {}
+
+    // a power of two, well above the tile entities in view (a thousand in a full chest room): a
+    // table near their count kept evicting them
+    private static final int COMBINED_SIZE = 16384;
+    private static final Combined[] COMBINED = new Combined[COMBINED_SIZE];
+
+    /**
+     * In place of world.getCombinedLight(pos, min) for a tile entity on every frame (its renderer's
+     * dispatcher, and the retained tiles): the light with its neighbors (a slab, a stair), a new
+     * BlockPos per neighbor. A tile entity hands over the same BlockPos object every frame, so the
+     * answer is kept by that object with the version of {@link #brightness}: same coordinates, same
+     * world, no light, block or chunk change since, the same number (render thread).
+     */
+    public static int combined(Object world, Object pos, int min) {
+        World w = (World) world;
+        BlockPos p = (BlockPos) pos;
+        if (VANILLA) {
+            return w.getCombinedLight(p, min);
+        }
+        long key = BlockMath.pack(p.getX(), p.getY(), p.getZ());
+        long ver = (long) lightEpoch << 32 | Integer.toUnsignedLong(ChunkGraph.blockEpoch());
+        int slot = System.identityHashCode(pos) & (COMBINED_SIZE - 1);
+        Combined c = COMBINED[slot];
+        if (c != null
+                && c.pos == pos
+                && c.key == key
+                && c.world == world
+                && c.ver == ver
+                && c.min == min) {
+            if (CHECK) {
+                check(c.value == w.getCombinedLight(p, min));
+            }
+            return c.value;
+        }
+        int v = w.getCombinedLight(p, min);
+        COMBINED[slot] = new Combined(pos, key, world, ver, min, v);
+        return v;
+    }
 
     private static void check(boolean ok) {
         if (REPORT.compared(ok)) {

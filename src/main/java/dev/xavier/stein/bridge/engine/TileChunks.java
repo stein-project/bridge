@@ -52,6 +52,7 @@ public final class TileChunks {
         RenderChunk rc = (RenderChunk) chunk;
         rc.setCompiledChunk((CompiledChunk) compiled);
         CHANGED.add(rc);
+        ChunkSoA.changed(rc);
     }
 
     /** RenderChunk.stopCompileTask (setPosition, deleteGlResources). */
@@ -59,6 +60,7 @@ public final class TileChunks {
         RenderChunk rc = (RenderChunk) chunk;
         rc.stopCompileTask();
         CHANGED.add(rc);
+        ChunkSoA.changed(rc);
     }
 
     /** Reads the chunks compiled since the last call (render thread). */

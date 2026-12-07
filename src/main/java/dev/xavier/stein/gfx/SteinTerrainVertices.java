@@ -44,11 +44,16 @@ final class SteinTerrainVertices {
      * order.
      */
     static void convertSplit(long src, long dst, int count, int opaque) {
+        convertSplit(src, dst, count, opaque, SteinOpaqueCutout.marks());
+    }
+
+    /** {@link #convertSplit} with the quad marks of {@code marks} (1 = opaque). */
+    static void convertSplit(long src, long dst, int count, int opaque, byte[] marks) {
         int front = 0;
         int back = opaque;
         for (int q = 0, quads = count / 4; q < quads; q++) {
             int to;
-            if (SteinOpaqueCutout.opaqueQuad(q)) {
+            if (marks[q] != 0) {
                 to = front;
                 front += 4;
             } else {

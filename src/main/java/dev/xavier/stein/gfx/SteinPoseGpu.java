@@ -228,11 +228,51 @@ final class SteinPoseGpu {
             float[] root0,
             float[] xform,
             int itemFlags) {
-        if (playerN == playerCap) {
+        int index = reservePlayers(1);
+        playerAt(
+                index,
+                root,
+                netHeadYaw,
+                pitch,
+                age,
+                amount,
+                limbSwing,
+                swing,
+                flags,
+                modelBase,
+                root0,
+                xform,
+                itemFlags);
+        return index;
+    }
+
+    /** Room for {@code n} player records (game thread); the index of the first. */
+    static int reservePlayers(int n) {
+        while (playerN + n > playerCap) {
             playerCap = Math.max(256, playerCap * 2);
             players = SteinNativeBuffer.grow(players, (long) playerCap * PLAYER_WORDS * 4);
         }
-        long p = players + (long) playerN * PLAYER_WORDS * 4;
+        int first = playerN;
+        playerN += n;
+        return first;
+    }
+
+    /** Writes player record {@code index} (reserved; any thread, one record per thread). */
+    static void playerAt(
+            int index,
+            float[] root,
+            float netHeadYaw,
+            float pitch,
+            float age,
+            float amount,
+            float limbSwing,
+            float swing,
+            int flags,
+            int modelBase,
+            float[] root0,
+            float[] xform,
+            int itemFlags) {
+        long p = players + (long) index * PLAYER_WORDS * 4;
         for (int r = 0; r < 3; r++) {
             MemoryUtil.memPutFloat(p, root[r]);
             MemoryUtil.memPutFloat(p + 4, root[4 + r]);
@@ -251,7 +291,7 @@ final class SteinPoseGpu {
         p += 32;
         if (root0 == null) {
             MemoryUtil.memSet(p, 0, (PLAYER_WORDS - 20) * 4L);
-            return playerN++;
+            return;
         }
         for (int r = 0; r < 3; r++) {
             MemoryUtil.memPutFloat(p, root0[r]);
@@ -266,7 +306,22 @@ final class SteinPoseGpu {
         MemoryUtil.memPutInt(p + 36, itemFlags);
         MemoryUtil.memPutInt(p + 40, 0);
         MemoryUtil.memPutInt(p + 44, 0);
-        return playerN++;
+    }
+
+    /**
+     * The written records, as (address, bytes) pairs: players, states, entries (the fill check).
+     */
+    static long[] spans() {
+        return new long[] {
+            players, (long) playerN * PLAYER_WORDS * 4,
+            states, (long) stateN * STATE_WORDS * 4,
+            entries, (long) entryN * 4
+        };
+    }
+
+    /** A player record that draws nothing (its reading failed): zero matrices. */
+    static void playerEmpty(int index) {
+        MemoryUtil.memSet(players + (long) index * PLAYER_WORDS * 4, 0, (long) PLAYER_WORDS * 4);
     }
 
     /**
@@ -283,15 +338,52 @@ final class SteinPoseGpu {
             int restAt,
             int itemFirst,
             int itemVerts) {
-        if (stateN == stateCap) {
+        int index = reserveStates(1);
+        stateAt(index, player, slot, entryN, instStart, rest, restAt, itemFirst, itemVerts);
+        return index;
+    }
+
+    /** Room for {@code n} state records (game thread); the index of the first. */
+    static int reserveStates(int n) {
+        while (stateN + n > stateCap) {
             stateCap = Math.max(1024, stateCap * 2);
             states = SteinNativeBuffer.grow(states, (long) stateCap * STATE_WORDS * 4);
         }
-        long p = states + (long) stateN * STATE_WORDS * 4;
+        int first = stateN;
+        stateN += n;
+        return first;
+    }
+
+    /** Room for {@code n} entries (game thread); the index of the first. */
+    static int reserveEntries(int n) {
+        while (entryN + n > entryCap) {
+            entryCap = Math.max(4096, entryCap * 2);
+            entries = SteinNativeBuffer.grow(entries, (long) entryCap * 4);
+        }
+        int first = entryN;
+        entryN += n;
+        return first;
+    }
+
+    /**
+     * Writes state record {@code index} (reserved), whose entries start at {@code entryFirst}; any
+     * thread, one record per thread.
+     */
+    static void stateAt(
+            int index,
+            int player,
+            long slot,
+            int entryFirst,
+            int instStart,
+            float[] rest,
+            int restAt,
+            int itemFirst,
+            int itemVerts) {
+        long p = states + (long) index * STATE_WORDS * 4;
         MemoryUtil.memPutInt(p, player);
         MemoryUtil.memPutInt(p + 4, (int) (slot >>> 32));
         MemoryUtil.memPutInt(p + 8, (int) slot);
-        MemoryUtil.memPutInt(p + 12, entryN);
+        MemoryUtil.memPutInt(p + 12, entryFirst);
         MemoryUtil.memPutInt(p + 16, instStart);
         MemoryUtil.memPutInt(p + 20, itemFirst < 0 ? 0 : itemFirst);
         MemoryUtil.memPutInt(p + 24, itemFirst < 0 ? 0 : itemVerts);
@@ -300,17 +392,16 @@ final class SteinPoseGpu {
         for (int i = 0; i < 20; i++) {
             MemoryUtil.memPutFloat(p + i * 4L, rest[restAt + i]);
         }
-        return stateN++;
     }
 
     /** A part of state {@code state}: {@code modelPart} = model * 16 + part. */
     static void entry(int state, int modelPart) {
-        if (entryN == entryCap) {
-            entryCap = Math.max(4096, entryCap * 2);
-            entries = SteinNativeBuffer.grow(entries, (long) entryCap * 4);
-        }
-        MemoryUtil.memPutInt(entries + (long) entryN * 4, state << 6 | modelPart);
-        entryN++;
+        entryAt(reserveEntries(1), state, modelPart);
+    }
+
+    /** Writes entry {@code index} (reserved); any thread. */
+    static void entryAt(int index, int state, int modelPart) {
+        MemoryUtil.memPutInt(entries + (long) index * 4, state << 6 | modelPart);
     }
 
     // ---- flush (SteinEntityDeferred.flush) ----
