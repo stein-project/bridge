@@ -77,7 +77,9 @@ public final class LightCache {
 
     /** Before every NibbleArray.set. */
     public static void bump() {
-        lightEpoch++;
+        if (!ServerThread.current()) {
+            lightEpoch++; // the integrated server's own chunks are not the client's
+        }
     }
 
     /** The body of Entity.getBrightnessForRender(partialTicks). */
@@ -260,7 +262,9 @@ public final class LightCache {
     /** One stored answer: the position object and its coordinates, the world, version and value. */
     private record Combined(Object pos, long key, Object world, long ver, int min, int value) {}
 
-    private static final int COMBINED_SIZE = 1024; // a power of two
+    // a power of two, well above the tile entities in view (a thousand in a full chest room): a
+    // table near their count kept evicting them
+    private static final int COMBINED_SIZE = 16384;
     private static final Combined[] COMBINED = new Combined[COMBINED_SIZE];
 
     /**

@@ -27,7 +27,8 @@ public final class TextureLookup {
 
     private static final boolean VANILLA = EngineOptions.VANILLA_TEXTURE_LOOKUP;
 
-    private static final int SIZE = 512; // a power of two
+    // a power of two, well above the textures of a frame (hundreds of skins in a crowd)
+    private static final int SIZE = 4096;
 
     /** One location and its texture: read as one reference, so another thread never mixes two. */
     private record Entry(Object location, Object texture) {}
