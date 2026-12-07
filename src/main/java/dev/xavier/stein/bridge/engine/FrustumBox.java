@@ -37,6 +37,11 @@ final class FrustumBox {
 
     private FrustumBox() {}
 
+    /** True if the camera of this search is a Frustum, tested by {@link #insideAt}. */
+    static boolean own() {
+        return own;
+    }
+
     /** Before a search: the camera's planes and position. */
     static void begin(ICamera c) {
         camera = c;
@@ -67,9 +72,14 @@ final class FrustumBox {
             return camera.isBoundingBoxInFrustum(rc.boundingBox);
         }
         ChunkCorner.sync(rc);
-        int x = ChunkCorner.x(rc);
-        int y = ChunkCorner.y(rc);
-        int z = ChunkCorner.z(rc);
+        return insideAt(ChunkCorner.x(rc), ChunkCorner.y(rc), ChunkCorner.z(rc));
+    }
+
+    /**
+     * The test of {@link #inside} for the chunk whose corner is at {@code x, y, z}, when the camera
+     * is a Frustum ({@link #own()}).
+     */
+    static boolean insideAt(int x, int y, int z) {
         double minX = (double) x - fx;
         double minY = (double) y - fy;
         double minZ = (double) z - fz;

@@ -226,6 +226,9 @@ public final class SteinVkDevice extends SteinDevice {
      */
     private VkCommandBuffer early;
 
+    /** {@link #earlyTransfer} recorded buffer copies in the early command buffer. */
+    private boolean earlyCopies;
+
     /** The textures with uploads in {@link #early}, put back to rest at the submission. */
     private final ArrayList<SteinVkTexture> earlyTextures = new ArrayList<>();
 
@@ -236,6 +239,11 @@ public final class SteinVkDevice extends SteinDevice {
     private final SteinVkDescriptors descriptors = new SteinVkDescriptors(this);
     private final long pipelineCache;
     private final Path pipelineCacheFile;
+
+    /** The thread that submits and presents ({@link SteinVkQueue}); null: this thread does. */
+    private SteinVkQueue queueThread;
+
+    private final SteinVkCacheSave cacheSave = new SteinVkCacheSave();
     private SteinVkCommands openPass;
 
     /** The pass with its render open, possibly already ended (see {@code SteinVkCommands#end}). */
@@ -514,6 +522,9 @@ public final class SteinVkDevice extends SteinDevice {
             pipelineCache = lp.get(0);
             long cache = pipelineCache;
             undo.push(() -> vkDestroyPipelineCache(d, cache, null));
+            if (SteinVkQueue.ON) {
+                queueThread = new SteinVkQueue(this, queue, timeline);
+            }
             if (surface != VK_NULL_HANDLE) {
                 swapchain = new SteinVkSwapchain(this, surface, window);
             }
@@ -664,6 +675,15 @@ public final class SteinVkDevice extends SteinDevice {
         return early;
     }
 
+    /**
+     * {@link #early()} for buffer copies into fresh ranges: at the submission one barrier makes all
+     * of them visible to whatever reads them afterwards.
+     */
+    VkCommandBuffer earlyTransfer() {
+        earlyCopies = true;
+        return early();
+    }
+
     /** {@code t} received uploads in {@link #early()}: it goes back to rest at the submission. */
     void earlyTexture(SteinVkTexture t) {
         earlyTextures.add(t);
@@ -778,10 +798,51 @@ public final class SteinVkDevice extends SteinDevice {
                 earlyTextures.get(i).endEarly(e);
             }
             earlyTextures.clear();
+            if (earlyCopies) {
+                earlyCopies = false;
+                SteinVkBarriers.earlyCopiesDone(e);
+            }
             check(vkEndCommandBuffer(e), "end early command buffer");
             early = null;
         }
         long value = submitted + 1;
+        if (queueThread != null) {
+            queueThread.submit(e, c, value, wait, waitStage, signal);
+        } else {
+            submitHere(e, c, value, wait, waitStage, signal);
+        }
+        inflight.add(new Pending(value, c, null));
+        if (e != null) {
+            inflight.add(new Pending(value, e, null));
+        }
+        submitted = value;
+        cmd = null;
+        descriptors.onSubmit(value);
+        reclaim();
+        return value;
+    }
+
+    /**
+     * The next timeline value, for a submission another thread makes (the queue thread's blit and
+     * present): nothing of this thread goes in it.
+     */
+    long reserveValue() {
+        return ++submitted;
+    }
+
+    /** The queue thread, or null when this thread submits. */
+    SteinVkQueue queueThread() {
+        return queueThread;
+    }
+
+    /** vkQueueSubmit on this thread (the queue thread is off). */
+    private void submitHere(
+            VkCommandBuffer e,
+            VkCommandBuffer c,
+            long value,
+            long wait,
+            int waitStage,
+            long signal) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             // the value of a binary semaphore is ignored, but the counts must match
             boolean two = signal != VK_NULL_HANDLE;
@@ -804,15 +865,6 @@ public final class SteinVkDevice extends SteinDevice {
             }
             check(vkQueueSubmit(queue, s, VK_NULL_HANDLE), "submit");
         }
-        inflight.add(new Pending(value, c, null));
-        if (e != null) {
-            inflight.add(new Pending(value, e, null));
-        }
-        submitted = value;
-        cmd = null;
-        descriptors.onSubmit(value);
-        reclaim();
-        return value;
     }
 
     /** The timeline counter (how far the GPU has finished). */
@@ -834,6 +886,9 @@ public final class SteinVkDevice extends SteinDevice {
     boolean waitValue(long value, long nanos) {
         if (value > submitted) {
             submit();
+        }
+        if (queueThread != null) {
+            queueThread.rethrow(); // a failed submission never signals: its error, not a wait
         }
         if (completed() >= value) {
             return true;
@@ -1041,9 +1096,10 @@ public final class SteinVkDevice extends SteinDevice {
     public void present(SteinTexture color) {
         if (swapchain == null) {
             submit();
-            return;
+        } else {
+            swapchain.present((SteinVkTexture) color);
         }
-        swapchain.present((SteinVkTexture) color);
+        cacheSave.frame(this);
     }
 
     @Override
@@ -1079,6 +1135,11 @@ public final class SteinVkDevice extends SteinDevice {
         if (cmd != null) {
             submit();
         }
+        cacheSave.finish();
+        if (queueThread != null) {
+            queueThread.stop();
+            queueThread = null;
+        }
         vkDeviceWaitIdle(device);
         destroyed = true;
         defaults.destroy();
@@ -1113,6 +1174,19 @@ public final class SteinVkDevice extends SteinDevice {
      * session creates them without compiling again, without the stutter of the first frames.
      */
     public void savePipelineCache() {
+        cacheSave.finish();
+        if (pipelineCacheFile != null && !destroyed) {
+            SteinVkPipelineCacheFile.save(device, pipelineCache, pipelineCacheFile);
+        }
+    }
+
+    /** A pipeline was compiled: the cache on disk is behind (see {@link SteinVkCacheSave}). */
+    void pipelineCompiled() {
+        cacheSave.compiled();
+    }
+
+    /** Saves the cache to the file now, on the calling thread (the background save). */
+    void savePipelineCacheNow() {
         if (pipelineCacheFile != null && !destroyed) {
             SteinVkPipelineCacheFile.save(device, pipelineCache, pipelineCacheFile);
         }

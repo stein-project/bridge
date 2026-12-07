@@ -26,6 +26,9 @@ import static org.lwjgl.vulkan.KHRSwapchain.vkCreateSwapchainKHR;
 import static org.lwjgl.vulkan.KHRSwapchain.vkDestroySwapchainKHR;
 import static org.lwjgl.vulkan.KHRSwapchain.vkGetSwapchainImagesKHR;
 import static org.lwjgl.vulkan.KHRSwapchain.vkQueuePresentKHR;
+import static org.lwjgl.vulkan.VK10.VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+import static org.lwjgl.vulkan.VK10.VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+import static org.lwjgl.vulkan.VK10.VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
 import static org.lwjgl.vulkan.VK10.VK_FILTER_LINEAR;
 import static org.lwjgl.vulkan.VK10.VK_FILTER_NEAREST;
 import static org.lwjgl.vulkan.VK10.VK_FORMAT_B8G8R8A8_UNORM;
@@ -45,11 +48,16 @@ import static org.lwjgl.vulkan.VK10.VK_PIPELINE_STAGE_TRANSFER_BIT;
 import static org.lwjgl.vulkan.VK10.VK_SHARING_MODE_EXCLUSIVE;
 import static org.lwjgl.vulkan.VK10.VK_SUCCESS;
 import static org.lwjgl.vulkan.VK10.VK_TIMEOUT;
+import static org.lwjgl.vulkan.VK10.vkAllocateCommandBuffers;
+import static org.lwjgl.vulkan.VK10.vkBeginCommandBuffer;
 import static org.lwjgl.vulkan.VK10.vkCmdBlitImage;
 import static org.lwjgl.vulkan.VK10.vkCmdClearColorImage;
+import static org.lwjgl.vulkan.VK10.vkCreateCommandPool;
 import static org.lwjgl.vulkan.VK10.vkCreateSemaphore;
+import static org.lwjgl.vulkan.VK10.vkDestroyCommandPool;
 import static org.lwjgl.vulkan.VK10.vkDestroySemaphore;
 import static org.lwjgl.vulkan.VK10.vkDeviceWaitIdle;
+import static org.lwjgl.vulkan.VK10.vkEndCommandBuffer;
 import static org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceFormatProperties;
 
 import dev.xavier.stein.bridge.core.CoreOptions;
@@ -57,10 +65,14 @@ import dev.xavier.stein.bridge.core.Log;
 import dev.xavier.stein.gfx.SteinGpuWait;
 import dev.xavier.stein.gfx.SteinHdr;
 
+import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.EXTHdrMetadata;
 import org.lwjgl.vulkan.VkClearColorValue;
 import org.lwjgl.vulkan.VkCommandBuffer;
+import org.lwjgl.vulkan.VkCommandBufferAllocateInfo;
+import org.lwjgl.vulkan.VkCommandBufferBeginInfo;
+import org.lwjgl.vulkan.VkCommandPoolCreateInfo;
 import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkHdrMetadataEXT;
 import org.lwjgl.vulkan.VkImageBlit;
@@ -130,6 +142,10 @@ final class SteinVkSwapchain {
     private int slot;
 
     private boolean vsync = true;
+
+    /** VSync as the render thread last asked (the presenting thread rebuilds when it differs). */
+    private volatile boolean vsyncWanted = true;
+
     private boolean stale = true;
 
     /** Why {@link #stale} was last set: goes into the rebuild's log line. */
@@ -176,11 +192,7 @@ final class SteinVkSwapchain {
     }
 
     void vsync(boolean on) {
-        if (vsync != on) {
-            vsync = on;
-            stale = true;
-            staleWhy = "vsync";
-        }
+        vsyncWanted = on; // the swapchain is rebuilt on the thread that presents
     }
 
     /**
@@ -199,6 +211,202 @@ final class SteinVkSwapchain {
             SteinGpuWait.await("previous frame", 0L, ns -> device.waitValue(previous, ns));
         }
         SteinGpuWait.done("previous frame", System.nanoTime() - t0);
+        SteinVkQueue q = device.queueThread();
+        if (q != null) {
+            presentThroughQueue(q, screen);
+        } else {
+            presentHere(screen);
+        }
+    }
+
+    // ---- presenting on the queue thread ({@link SteinVkQueue}) ----
+
+    /**
+     * One frame's presentation, run by the queue thread after the frame's submission: what the
+     * render thread knew (the screen, the window's size, the timeline value to signal).
+     */
+    final class Present {
+        private SteinVkTexture screen;
+        private int slot;
+        private long value;
+        private int windowW;
+        private int windowH;
+
+        void run() {
+            presentOnQueue(this);
+        }
+    }
+
+    private final Present[] jobs = {new Present(), new Present()};
+
+    /** The queue thread's own command pool and one command buffer per slot (its thread only). */
+    private long blitPool = VK_NULL_HANDLE;
+
+    private final VkCommandBuffer[] blitCmds = new VkCommandBuffer[FRAMES];
+
+    /**
+     * Render thread: the screen goes to TRANSFER_SRC at the end of the frame's work and stays there
+     * (the next frame's first use moves it on, after the blit in the queue's order); the frame is
+     * submitted and the presentation handed over with a timeline value of its own.
+     */
+    private void presentThroughQueue(SteinVkQueue q, SteinVkTexture screen) {
+        glfwGetFramebufferSize(window, sizeW, sizeH);
+        screen.toLayout(device.outside(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        device.submit();
+        Present p = jobs[slot];
+        p.screen = screen;
+        p.slot = slot;
+        p.windowW = sizeW[0];
+        p.windowH = sizeH[0];
+        p.value = device.reserveValue();
+        frameValue[slot] = p.value;
+        q.present(p);
+        slot = (slot + 1) % FRAMES;
+    }
+
+    /** Queue thread: rebuild if needed, acquire, blit, submit with the frame's value, present. */
+    private void presentOnQueue(Present p) {
+        int s = p.slot;
+        boolean resized = p.windowW != width || p.windowH != height;
+        if (stale || vsyncWanted != vsync || hdr != SteinHdr.scRgb() || resized) {
+            String why =
+                    vsyncWanted != vsync
+                            ? "vsync"
+                            : stale
+                                    ? staleWhy
+                                    : hdr != SteinHdr.scRgb() ? "HDR switched" : "window size";
+            vsync = vsyncWanted;
+            if (!recreate(p.windowW, p.windowH)) {
+                signalOnly(p.value);
+                return;
+            }
+            rebuilt(why);
+        }
+        int index;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer ip = stack.mallocInt(1);
+            int r =
+                    vkAcquireNextImageKHR(
+                            device.vk(),
+                            swapchain,
+                            SteinGpuWait.SLICE_NANOS,
+                            acquired[s],
+                            VK_NULL_HANDLE,
+                            ip);
+            if (r == VK_TIMEOUT || r == VK_NOT_READY || r == VK_ERROR_OUT_OF_DATE_KHR) {
+                // no image now: this frame is not shown (the work is done), the next one retries
+                stale = r == VK_ERROR_OUT_OF_DATE_KHR || stale;
+                if (r == VK_ERROR_OUT_OF_DATE_KHR) {
+                    staleWhy = "out of date (acquire)";
+                } else {
+                    Log.warn("gfx", "vulkan: no swapchain image within a second: frame dropped");
+                }
+                signalOnly(p.value);
+                return;
+            }
+            if (r == VK_SUBOPTIMAL_KHR) {
+                stale = true;
+                staleWhy = "suboptimal (acquire)";
+            } else {
+                SteinVkDevice.check(r, "acquire swapchain image");
+            }
+            index = ip.get(0);
+        }
+        VkCommandBuffer c = blitCommands(s);
+        blitInto(c, p.screen, images[index]);
+        if (hdr) {
+            metadata();
+        }
+        SteinVkDevice.check(vkEndCommandBuffer(c), "end blit command buffer");
+        long ready = presentReady[index];
+        device.queueThread()
+                .run(null, c, p.value, acquired[s], VK_PIPELINE_STAGE_TRANSFER_BIT, ready);
+        queuePresent(index, ready);
+        presents++;
+        while (!old.isEmpty() && presents - old.peek()[0] >= KEEP_OLD) {
+            destroyOld(old.poll());
+        }
+    }
+
+    /** The frame's value signalled with no work (nothing to present to). */
+    private void signalOnly(long value) {
+        device.queueThread().run(null, null, value, VK_NULL_HANDLE, 0, VK_NULL_HANDLE);
+    }
+
+    /**
+     * Slot {@code s}'s blit command buffer, begun: the render thread waited for the slot's previous
+     * frame value before handing this one over, so the last use of it is done.
+     */
+    private VkCommandBuffer blitCommands(int s) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            if (blitPool == VK_NULL_HANDLE) {
+                LongBuffer lp = stack.mallocLong(1);
+                SteinVkDevice.check(
+                        vkCreateCommandPool(
+                                device.vk(),
+                                VkCommandPoolCreateInfo.calloc(stack)
+                                        .sType$Default()
+                                        .flags(VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT)
+                                        .queueFamilyIndex(device.family()),
+                                null,
+                                lp),
+                        "blit command pool");
+                blitPool = lp.get(0);
+                PointerBuffer pp = stack.mallocPointer(FRAMES);
+                SteinVkDevice.check(
+                        vkAllocateCommandBuffers(
+                                device.vk(),
+                                VkCommandBufferAllocateInfo.calloc(stack)
+                                        .sType$Default()
+                                        .commandPool(blitPool)
+                                        .level(VK_COMMAND_BUFFER_LEVEL_PRIMARY)
+                                        .commandBufferCount(FRAMES),
+                                pp),
+                        "blit command buffers");
+                for (int i = 0; i < FRAMES; i++) {
+                    blitCmds[i] = new VkCommandBuffer(pp.get(i), device.vk());
+                }
+            }
+            VkCommandBuffer c = blitCmds[s];
+            SteinVkDevice.check(
+                    vkBeginCommandBuffer(
+                            c,
+                            VkCommandBufferBeginInfo.calloc(stack)
+                                    .sType$Default()
+                                    .flags(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT)),
+                    "begin blit command buffer");
+            return c;
+        }
+    }
+
+    private void queuePresent(int index, long ready) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkPresentInfoKHR info =
+                    VkPresentInfoKHR.calloc(stack)
+                            .sType$Default()
+                            .pWaitSemaphores(stack.longs(ready))
+                            .swapchainCount(1)
+                            .pSwapchains(stack.longs(swapchain))
+                            .pImageIndices(stack.ints(index));
+            int r = vkQueuePresentKHR(device.queue(), info);
+            if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR) {
+                stale = true;
+                staleWhy =
+                        r == VK_SUBOPTIMAL_KHR ? "suboptimal (present)" : "out of date (present)";
+            } else {
+                SteinVkDevice.check(r, "present");
+            }
+        }
+    }
+
+    // ---- presenting on the render thread (the queue thread off) ----
+
+    private void presentHere(SteinVkTexture screen) {
+        if (vsyncWanted != vsync) {
+            vsync = vsyncWanted;
+            stale = true;
+            staleWhy = "vsync";
+        }
         if (stale || hdr != SteinHdr.scRgb() || sizeChanged()) {
             String why =
                     stale ? staleWhy : hdr != SteinHdr.scRgb() ? "HDR switched" : "window size";
@@ -284,6 +492,15 @@ final class SteinVkSwapchain {
     private void blit(SteinVkTexture screen, long image) {
         VkCommandBuffer c = device.outside();
         screen.toLayout(c, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        blitInto(c, screen, image);
+        screen.toRest(c);
+    }
+
+    /**
+     * The blit into {@code image} on {@code c}, the screen already in TRANSFER_SRC (and left
+     * there): the image from undefined to TRANSFER_DST and on to PRESENT_SRC.
+     */
+    private void blitInto(VkCommandBuffer c, SteinVkTexture screen, long image) {
         SteinVkBarriers.layout(
                 c,
                 image,
@@ -351,7 +568,6 @@ final class SteinVkSwapchain {
                 1,
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
-        screen.toRest(c);
     }
 
     /** The calibration the system was last told about (peak and white packed); -1 for none. */
@@ -445,10 +661,18 @@ final class SteinVkSwapchain {
      * window has no area (minimized): nothing to present until it comes back.
      */
     private boolean recreate() {
+        glfwGetFramebufferSize(window, sizeW, sizeH);
+        return recreate(sizeW[0], sizeH[0]);
+    }
+
+    /**
+     * {@link #recreate()} for a window of {@code windowW x windowH} (the queue thread gets the size
+     * from the render thread: GLFW answers on the main thread only).
+     */
+    private boolean recreate(int windowW, int windowH) {
         // minimized: no area to present to, so the surface is not even asked (the query each frame
         // was most of the Vulkan frame's native time)
-        glfwGetFramebufferSize(window, sizeW, sizeH);
-        if (sizeW[0] <= 0 || sizeH[0] <= 0) {
+        if (windowW <= 0 || windowH <= 0) {
             return false;
         }
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -464,16 +688,17 @@ final class SteinVkSwapchain {
                 return false;
             }
             capsRefused = false;
-            int[] fw = new int[1];
-            int[] fh = new int[1];
-            glfwGetFramebufferSize(window, fw, fh);
             int w = caps.currentExtent().width();
             int h = caps.currentExtent().height();
             if (w == -1) { // 0xFFFFFFFF: the surface takes the swapchain's size
-                w = Math.clamp(fw[0], caps.minImageExtent().width(), caps.maxImageExtent().width());
+                w =
+                        Math.clamp(
+                                windowW,
+                                caps.minImageExtent().width(),
+                                caps.maxImageExtent().width());
                 h =
                         Math.clamp(
-                                fh[0],
+                                windowH,
                                 caps.minImageExtent().height(),
                                 caps.maxImageExtent().height());
             }
@@ -660,8 +885,12 @@ final class SteinVkSwapchain {
         vkDestroySwapchainKHR(device.vk(), gone[1], null);
     }
 
-    /** With the device idle (its {@code destroy}). */
+    /** With the device idle (its {@code destroy}) and the queue thread stopped. */
     void destroy() {
+        if (blitPool != VK_NULL_HANDLE) {
+            vkDestroyCommandPool(device.vk(), blitPool, null);
+            blitPool = VK_NULL_HANDLE;
+        }
         while (!old.isEmpty()) {
             destroyOld(old.poll());
         }

@@ -32,6 +32,7 @@ public final class TextureDelete {
     /** Body of TextureManager.deleteTexture(location). */
     public static void delete(Object manager, Object location) {
         ITextureObject texture = ((TextureManager) manager).mapTextureObjects.remove(location);
+        TextureLookup.changed();
         if (texture != null) {
             TextureUtil.deleteTexture(texture.getGlTextureId());
         }

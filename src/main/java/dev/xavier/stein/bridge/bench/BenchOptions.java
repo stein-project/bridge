@@ -103,6 +103,13 @@ public final class BenchOptions {
     public static final boolean JFR = Opt.flag("steinbridge.bench.jfr", true);
 
     /**
+     * {@code -Dsteinbridge.bench.mouseLook=true}: the camera turns by a thousandth of a degree on
+     * every frame, as a moving mouse turns it between ticks, so the parts measure what turning the
+     * camera costs (default: the camera only turns with the route, once per tick).
+     */
+    public static final boolean MOUSE_LOOK = Opt.flag("steinbridge.bench.mouseLook");
+
+    /**
      * {@code -Dsteinbridge.bench.session=name}: set by the benchmark when it reopens the game, so
      * the runs of every mode go into one report (default: unset, a new session).
      */

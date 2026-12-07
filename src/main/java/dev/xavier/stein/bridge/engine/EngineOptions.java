@@ -171,6 +171,55 @@ public final class EngineOptions {
     static final boolean VANILLA_BFS = Opt.flag("steinbridge.opt.vanillaBfs");
 
     /**
+     * {@code -Dsteinbridge.opt.objectBfs=true}: Stein's visibility search reads each RenderChunk
+     * instead of the arrays of ChunkSoA (default: arrays).
+     */
+    static final boolean OBJECT_BFS = Opt.flag("steinbridge.opt.objectBfs");
+
+    /**
+     * {@code -Dsteinbridge.opt.vanillaSoundListener=true}: the sound listener is sent on every
+     * frame, as in 1.8.9 (default: when it changes, at most every 4 ms).
+     */
+    static final boolean VANILLA_SOUND_LISTENER = Opt.flag("steinbridge.opt.vanillaSoundListener");
+
+    /**
+     * {@code -Dsteinbridge.opt.vanillaThreadPriorities=true}: every thread at the normal priority
+     * (default: the render thread and the pose workers a step above, the chunk builders below).
+     */
+    static final boolean VANILLA_THREAD_PRIORITIES =
+            Opt.flag("steinbridge.opt.vanillaThreadPriorities");
+
+    /**
+     * {@code -Dsteinbridge.opt.vanillaPlayerInfo=true}: a player without an entry in the player
+     * list is looked up on every call, as in 1.8.9 (default: until the list changes).
+     */
+    static final boolean VANILLA_PLAYER_INFO = Opt.flag("steinbridge.opt.vanillaPlayerInfo");
+
+    /**
+     * {@code -Dsteinbridge.opt.vanillaNameOrder=true}: the name above the head is built for every
+     * entity before the game's own checks (default: only for a name renderName can still draw).
+     */
+    static final boolean VANILLA_NAME_ORDER = Opt.flag("steinbridge.opt.vanillaNameOrder");
+
+    /**
+     * {@code -Dsteinbridge.opt.vanillaClientLight=true}: the client's world relights with the
+     * game's code (default: the same walks through a chunk cache, ClientLight).
+     */
+    static final boolean VANILLA_CLIENT_LIGHT = Opt.flag("steinbridge.opt.vanillaClientLight");
+
+    /**
+     * {@code -Dsteinbridge.opt.checkClientLight=true}: (diagnostics) each client relight runs both
+     * ways from the same state and compares the light they leave (default: off).
+     */
+    static final boolean CHECK_CLIENT_LIGHT = Opt.flag("steinbridge.opt.checkClientLight");
+
+    /**
+     * {@code -Dsteinbridge.opt.vanillaTextureLookup=true}: every texture lookup asks the
+     * TextureManager's map (default: a table by ResourceLocation object first).
+     */
+    static final boolean VANILLA_TEXTURE_LOOKUP = Opt.flag("steinbridge.opt.vanillaTextureLookup");
+
+    /**
      * {@code -Dsteinbridge.opt.checkBfs=true}: runs both searches and compares them (default: off).
      */
     static final boolean CHECK_BFS = Opt.flag("steinbridge.opt.checkBfs");

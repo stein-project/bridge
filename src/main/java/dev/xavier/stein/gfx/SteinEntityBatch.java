@@ -76,6 +76,11 @@ final class SteinEntityBatch {
     private static int[] eBucket = new int[1024];
 
     /** Open addressing table (first vertex << 32 | vertices) to bucket + 1 (0 = empty). */
+    /** The remap list being planned (ordinary memory; copied to the ring at the end). */
+    private static long scratch;
+
+    private static long scratchBytes;
+
     private static long[] tKey = new long[4096];
 
     private static int[] tBucket = new int[4096];
@@ -179,7 +184,15 @@ final class SteinEntityBatch {
         if (at < 0 || gAt < 0) {
             return;
         }
-        long list = remap.address(at);
+        // The list is built in ordinary memory and copied once: each group scatters its instances
+        // over its parts, and scattered writes to the ring (write-combined video memory, with
+        // ReBAR) cost far more than one sequential copy.
+        long bytes = (upper + 1L) * 4;
+        if (scratchBytes < bytes) {
+            scratch = SteinNativeBuffer.grow(scratch, bytes);
+            scratchBytes = bytes;
+        }
+        long list = scratch;
         for (int i = 0; i < order.size(); i++) {
             Group g = order.get(i);
             if (eligible(g)) {
@@ -190,6 +203,7 @@ final class SteinEntityBatch {
             return;
         }
         MemoryUtil.memPutInt(list, total);
+        MemoryUtil.memCopy(list, remap.address(at), (total + 1L) * 4);
         remap.commit(at, (total + 1L) * 4);
         remapAt = at;
         gatherAt = gAt;
@@ -288,15 +302,18 @@ final class SteinEntityBatch {
      * the buckets' geometry and counts; returns how many buckets.
      */
     private static int bucket(int n) {
-        int size = tKey.length;
+        // The table's part this group uses, sized by the group: the arrays only grow, and clearing
+        // all of them for every small group after one large one (17 thousand commands) was most of
+        // the planning. The buckets follow the commands' order, whatever the table's size.
+        int size = 16;
         while (size < n * 2) {
             size *= 2;
         }
-        if (size != tKey.length) {
+        if (size > tKey.length) {
             tKey = new long[size];
             tBucket = new int[size];
         }
-        Arrays.fill(tBucket, 0);
+        Arrays.fill(tBucket, 0, size, 0);
         int mask = size - 1;
         int shift = 64 - Integer.numberOfTrailingZeros(size);
         int buckets = 0;

@@ -63,6 +63,8 @@ public final class Visuals {
     private static int glint = GLINT_ON;
     private static double glintNearSquared = 16.0 * 16.0;
 
+    private static final boolean VANILLA_NAME_ORDER = EngineOptions.VANILLA_NAME_ORDER;
+
     /** Maximum nametag distance, squared; 0 = the game's. */
     private static double nametagSquared;
 
@@ -323,13 +325,25 @@ public final class Visuals {
         if (nametagSquared > 0.0 && entityDistSquared > nametagSquared) {
             return false;
         }
-        // a mod left the name empty (hiding it): no name, and no empty label behind it either
-        if (!GameHooks.nameShown(entity)) {
+        // the game's own rule first (a mod that shows the own label in third person changes it
+        // there): the listeners below build the entity's display name, which is only worth it for
+        // a name that can still be drawn
+        EntityLivingBase e = (EntityLivingBase) entity;
+        if (!((RendererLivingEntity<EntityLivingBase>) renderer).canRenderName(e)) {
             return false;
         }
-        // the game's own rule (a mod that shows the own label in third person changes it there)
-        return ((RendererLivingEntity<EntityLivingBase>) renderer)
-                .canRenderName((EntityLivingBase) entity);
+        // beyond renderName's own distance (64 blocks, 32 sneaking) nothing is drawn whatever the
+        // answer: the name is not built (it was, for every entity on every frame, half of the
+        // render thread's garbage in a crowd)
+        if (!VANILLA_NAME_ORDER) {
+            Entity viewer = ((RendererLivingEntity<?>) renderer).getRenderManager().livingPlayer;
+            float f = e.isSneaking() ? 32.0F : 64.0F;
+            if (viewer != null && e.getDistanceSqToEntity(viewer) >= (double) (f * f)) {
+                return true;
+            }
+        }
+        // a mod left the name empty (hiding it): no name, and no empty label behind it either
+        return GameHooks.nameShown(entity);
     }
 
     /** LayerArmorBase.renderLayer, one worn piece: hidden, no piece at all (nor its glint). */

@@ -47,14 +47,14 @@ The choice is fixed for the whole run; there is no in-game switch.
 
 | Class | What it does |
 |---|---|
-| `SteinTerrain`, `SteinTerrainLayers`, `SteinTerrainPipelines`, `SteinTerrainRegion`, `SteinTerrainSlice`, `SteinChunkFade` | The world: chunk geometry in region buffers, one indirect draw per region and layer, fade-in |
+| `SteinTerrain`, `SteinTerrainLayers`, `SteinTerrainPipelines`, `SteinTerrainRegion`, `SteinTerrainSlice`, `SteinChunkFade`, `SteinTerrainPrep` | The world: chunk geometry in region buffers, one indirect draw per region and layer, fade-in; layers converted on the build thread |
 | `SteinSky` | Sky, recorded in strict order with fixed VBOs |
-| `SteinParticles` | Base drawing of a particle |
+| `SteinParticles`, `SteinParticleCull` | Base drawing of a particle; the ones outside the view left out |
 | `SteinEntityDeferred`, `SteinDeferredFrame`, `SteinDeferredGroups`, `SteinDeferredKeys`, `SteinDeferredLights`, `SteinDeferredResources`, `SteinDeferredSessions`, `SteinDeferredStats`, `SteinInstanceWriter`, `SteinParallelWrites` | Deferred entities: the entity pass, HUD and screens recorded as data and drawn per state group |
 | `SteinDeferredModel`, `SteinDeferredDynamic`, `SteinDeferredNames`, `SteinDeferredPose`, `SteinDeferredRetained`, `SteinDeferredText` | Recording of model parts, dynamic geometry, name tags, poses, retained tiles and resident text |
 | `SteinEntityBatch`, `SteinGlintMerge` | Opaque groups drawn as one instanced command per part (instances gathered in compute); the armor glint's two passes in one |
 | `SteinStaticGeometry`, `SteinCaptureFormat`, `SteinVertexConverter`, `SteinTexGen`, `SteinTextureArrays`, `SteinTextureFilters` | Tessellator capture support: fixed geometry on the GPU, vertex conversion, texgen on the CPU, texture arrays, filter bookkeeping |
-| `SteinPlayerPose`, `SteinPlayerPoseCollect`, `SteinPlayerPoseCompute`, `SteinPlayerPoseModels`, `SteinPlayerPoseGame`, `SteinPlayerPoseJobs`, `SteinPlayerPoseEndState`, `SteinPoseWorkers`, `SteinPoseGpu`, `SteinPlayerPoseOrder`, `SteinHeldItem` | Players' pose computed by us (CPU threads or GPU) and held items |
+| `SteinPlayerPose`, `SteinPlayerPoseCollect`, `SteinPlayerPoseCompute`, `SteinPlayerPoseModels`, `SteinPlayerPoseGame`, `SteinPlayerPoseJobs`, `SteinPlayerPoseEndState`, `SteinPoseWorkers`, `SteinPoseGpu`, `SteinPoseGpuFill`, `SteinPlayerPoseOrder`, `SteinHeldItem` | Players' pose computed by us (CPU threads or GPU) and held items |
 | `SteinTileRetain`, `SteinTileEntry`, `SteinTileKey`, `SteinTileState`, `SteinTileGame`, `SteinCameraCorrection` | Retained tile entities re-emitted without running their renderers |
 | `SteinNameLabels`, `SteinLabelContext`, `SteinLabelEmit`, `SteinLabelKinds`, `SteinLabelSlots`, `SteinLabelTail`, `SteinLabelTemplates`, `SteinLabelStats`, `SteinLabelCheck` | Name tags built directly, without the game's surrounding code |
 | `SteinTextCache`, `SteinTextRecorder`, `SteinTextReplay`, `SteinTextGpu`, `SteinTextBackgrounds`, `SteinOwnText` | Cached text (names, signs, the mods' HUD) and names on the GPU |
@@ -77,7 +77,8 @@ is the default; when Vulkan does not start, or the last start with it died in it
 opens with OpenGL and the video options say why.
 
 - The backend, `gfx/vk`: `SteinVkDevice` (with `SteinVkInstance`, `SteinVkProbe`, `SteinVkMemory`,
-  `SteinVkDefaults`, `SteinVkStaging`, `SteinVkDescriptors`, `SteinVkTransfers`, `SteinVkPipelineCacheFile`),
+  `SteinVkDefaults`, `SteinVkStaging`, `SteinVkDescriptors`, `SteinVkTransfers`, `SteinVkPipelineCacheFile`,
+  `SteinVkCacheSave`), `SteinVkQueue` (the thread that submits and presents),
   `SteinVkBuffer`, `SteinVkTexture`, `SteinVkSampler`, `SteinVkPipeline`, `SteinVkRenderTarget`,
   `SteinVkCommands`, `SteinVkFence`, `SteinVkBarriers`, `SteinVkFormats`, `SteinVkOptions`, `SteinVkDebug`.
 - The window, `vk.SteinVkWindow` and `vk.SteinVkSwapchain`: no OpenGL context in the game's window (a hidden
@@ -116,9 +117,10 @@ These sit between the game and Stein GFX and serve both backends:
 
 These have no Pipeline line because they do not change how anything is drawn: chunk building and
 search (`Chunk*` except `ChunkArena`), network and threads (`Net`, `NetAddress`, `PacketLog`,
-`Watchdog`, `ServerWatch`, `TaskPost`, `AsyncSkins`, `SoundGuard`, `ClientSettings`), game-logic caches
+`Watchdog`, `ServerWatch`, `TaskPost`, `AsyncSkins`, `SoundGuard`, `SoundListener`, `ClientSettings`,
+`ThreadPriorities`), the client's relight (`ClientLight`, `ClientLightCheck`), game-logic caches
 (`ActiveChunks`, `BiomeColors`, `BiomeLock`, `BlockMath`, `DataWatchers`, `Facings`, `IntCachePool`, `EnchCache`, `EntityFlags`, `FontIndex`,
-`NameCache`, `SignText`, `ArmorTextures`, `CraftingInit`, `AngleTable`, `Particles`, `Rain`), the game fix
+`NameCache`, `PlayerInfoCache`, `TextureLookup`, `SignText`, `ArmorTextures`, `CraftingInit`, `AngleTable`, `Particles`, `Rain`), the game fix
 `PlayerUnload`, state and
 option plumbing (`EngineOptions`, `CheckReport`, `FrameTime`, `KeyBindings`, `Mat4`, `Obf`, `Sprint`,
 `TextHook`, `Visuals`, `OldAnimations`). The built-in benchmark (`bridge/bench`, [BENCHMARK.md](BENCHMARK.md)) only

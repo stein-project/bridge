@@ -315,6 +315,12 @@ public final class Bench {
             BenchScene.tearDown(mc, p);
             next(mc);
         }
+        if (BenchOptions.MOUSE_LOOK && phase == Phase.RUNNING && mc.thePlayer != null) {
+            // as EntityPlayer.setAngles does for the mouse: both angles move together
+            float d = (mouseLookFrames++ & 1) == 0 ? 0.001F : -0.001F;
+            mc.thePlayer.rotationYaw += d;
+            mc.thePlayer.prevRotationYaw += d;
+        }
         if (inputLocked) {
             // the pause menu when the window loses focus, a death screen, a chat: not part of the
             // route (the inventory and the menus parts open their own)
@@ -856,6 +862,7 @@ public final class Bench {
     private static java.util.Map<String, String> modes;
     private static List<String> plan = List.of();
     private static boolean jfr;
+    private static int mouseLookFrames;
 
     /** The mode a reopened game was asked for (null at the first run). */
     private static String askedMode() {

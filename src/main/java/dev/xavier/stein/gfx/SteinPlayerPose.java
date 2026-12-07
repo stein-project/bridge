@@ -265,10 +265,15 @@ public final class SteinPlayerPose {
             // path keeps the game's order (j == i), its threads write by position.
             boolean near = gpu && !GPU_CHECK && SteinPlayerPoseOrder.nearFirst(n);
             int[] ord = SteinPlayerPoseOrder.order;
-            // With the pose on the GPU the threads just sit idle.
+            // With the pose on the GPU the threads write the compute's input (SteinPoseGpuFill):
+            // the game thread only reserves, in order.
+            boolean fill = gpu && SteinPoseGpuFill.ON && !GPU_CHECK;
             scratch0();
             int start = 0;
             while (start < n) {
+                if (fill) {
+                    SteinPoseGpuFill.begin();
+                }
                 int end = start;
                 // the blended records of this piece, still to come (they go after its loop)
                 int laterStates = 0;
@@ -304,10 +309,16 @@ public final class SteinPlayerPose {
                                 laterStates += SteinPlayerPoseOrder.blendedStates[j];
                                 laterEntries += SteinPlayerPoseOrder.blendedEntries[j];
                             }
-                            gpuPlayer(
-                                    j,
-                                    first,
-                                    near ? SteinPlayerPoseOrder.OPAQUE : SteinPlayerPoseOrder.ALL);
+                            int which =
+                                    near ? SteinPlayerPoseOrder.OPAQUE : SteinPlayerPoseOrder.ALL;
+                            if (fill) {
+                                int player = SteinPoseGpuFill.reserve(j, first, which, -1);
+                                if (which == SteinPlayerPoseOrder.OPAQUE) {
+                                    SteinPlayerPoseOrder.player[j] = player;
+                                }
+                            } else {
+                                gpuPlayer(j, first, which);
+                            }
                         } catch (Throwable e) {
                             // Reads the entity before reserving commands: the player just does
                             // not appear in this frame, and the own pose turns off (the game takes
@@ -321,7 +332,13 @@ public final class SteinPlayerPose {
                     end++;
                 }
                 if (near) {
-                    blendedInGameOrder(start, end);
+                    blendedInGameOrder(start, end, fill);
+                }
+                if (fill) {
+                    Throwable e = SteinPoseGpuFill.write();
+                    if (e != null) {
+                        fail("reading the pose for the GPU", e);
+                    }
                 }
                 Throwable e =
                         gpu
@@ -347,7 +364,7 @@ public final class SteinPlayerPose {
      * positions {@code [from, to)} of the order, handed over in the game's order, where the
      * blending order shows.
      */
-    private static void blendedInGameOrder(int from, int to) {
+    private static void blendedInGameOrder(int from, int to, boolean fill) {
         int[] jobsInOrder = SteinPlayerPoseOrder.gameOrder(from, to);
         for (int i = 0, c = to - from; i < c; i++) {
             int j = jobsInOrder[i];
@@ -355,7 +372,15 @@ public final class SteinPlayerPose {
                 continue; // no room, or reading it failed: the player is not in this frame
             }
             try {
-                gpuPlayer(j, SteinPlayerPoseOrder.first[j], SteinPlayerPoseOrder.BLENDED);
+                if (fill) {
+                    SteinPoseGpuFill.reserve(
+                            j,
+                            SteinPlayerPoseOrder.first[j],
+                            SteinPlayerPoseOrder.BLENDED,
+                            SteinPlayerPoseOrder.player[j]);
+                } else {
+                    gpuPlayer(j, SteinPlayerPoseOrder.first[j], SteinPlayerPoseOrder.BLENDED);
+                }
             } catch (Throwable e) {
                 fail("reading the pose for the GPU", e);
             }

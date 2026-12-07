@@ -202,6 +202,31 @@ public final class SteinGfxOptions {
     static final boolean PARTICLE_CHECK = Opt.flag("steinbridge.gfx.particleCheck");
 
     /**
+     * {@code -Dsteinbridge.gfx.particleCull=false}: the particles outside the view are built too,
+     * as the game does (default: left out; the image is the same).
+     */
+    static final boolean PARTICLE_CULL = feature("particleCull", true);
+
+    /**
+     * {@code -Dsteinbridge.gfx.terrainPrep=false}: chunk layers are converted to the terrain's
+     * format in the upload, on the render thread (default: on the build thread that made them).
+     */
+    static final boolean TERRAIN_PREP = feature("terrainPrep", true);
+
+    /**
+     * {@code -Dsteinbridge.gfx.parallelPoseFill=true}: the game thread only reserves the players'
+     * input to the pose compute and the pose threads write it (default: off, it measured no gain:
+     * the writing is too small to share).
+     */
+    static final boolean PARALLEL_POSE_FILL = feature("parallelPoseFill", false);
+
+    /**
+     * {@code -Dsteinbridge.gfx.poseFillCheck=true}: (diagnostics) the pose threads' writing of the
+     * compute input is redone on the game thread and compared (default: off).
+     */
+    static final boolean POSE_FILL_CHECK = Opt.flag("steinbridge.gfx.poseFillCheck");
+
+    /**
      * {@code -Dsteinbridge.gfx.poseCheck=...}: (diagnostics) checks Stein's player pose against the
      * game's (default: off).
      */

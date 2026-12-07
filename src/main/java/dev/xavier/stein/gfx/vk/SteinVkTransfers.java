@@ -156,6 +156,9 @@ final class SteinVkTransfers {
             SteinBuffer dst,
             long dstOffset,
             long bytes) {
+        if (dst instanceof SteinVkBuffer b) {
+            b.writtenNow();
+        }
         VkCommandBuffer c = dev.outside();
         SteinVkBarriers.memoryBarrier(c);
         try (MemoryStack stack = MemoryStack.stackPush()) {

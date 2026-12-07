@@ -235,10 +235,59 @@ public final class SteinTerrain {
      * ordinal; -1: unknown). Returns what the chunk keeps for drawing and for releasing later.
      */
     public static Object upload(long src, int count, int x, int y, int z, int layer) {
+        return upload(src, count, x, y, z, layer, null);
+    }
+
+    /**
+     * Converts a finished chunk layer into {@code prep} (the build thread, before it hands the
+     * layer over): {@link #upload} then copies it without converting on the render thread.
+     */
+    public static Object prepare(Object prepared, long src, int count, int layer) {
+        if (!SteinTerrainPrep.ON || !ready) {
+            return prepared;
+        }
+        SteinTerrainPrep prep = prepared instanceof SteinTerrainPrep p ? p : new SteinTerrainPrep();
+        prepare(prep, src, count, layer);
+        return prep;
+    }
+
+    private static void prepare(SteinTerrainPrep prep, long src, int count, int layer) {
+        prep.ready = false;
+        int opaque = 0;
+        long dst = prep.reserve(count);
+        if ((layer == CUTOUT_MIPPED || layer == CUTOUT) && SteinOpaqueCutout.ready()) {
+            byte[] marks = prep.marks(count / 4);
+            opaque = SteinOpaqueCutout.classify(src, count, marks);
+            if (opaque > 0 && opaque < count) {
+                SteinTerrainVertices.convertSplit(src, dst, count, opaque, marks);
+            } else {
+                SteinTerrainVertices.convert(src, dst, count);
+            }
+        } else {
+            SteinTerrainVertices.convert(src, dst, count);
+        }
+        prep.source = src;
+        prep.count = count;
+        prep.opaque = opaque;
+        prep.layer = layer;
+        prep.ready = true;
+    }
+
+    /** {@link #upload} of the layer {@code prep} already converted, when it matches; else null. */
+    public static Object upload(
+            long src, int count, int x, int y, int z, int layer, Object prepared) {
+        SteinTerrainPrep prep = (SteinTerrainPrep) prepared;
+        if (prep != null
+                && !(prep.ready
+                        && prep.source == src
+                        && prep.count == count
+                        && prep.layer == layer)) {
+            prep = null; // made from other bytes (or not made): converted here
+        }
         long t0 = STATS ? System.nanoTime() : 0L;
         Object s;
         try {
-            s = uploadSlice(src, count, x, y, z, layer);
+            s = uploadSlice(src, count, x, y, z, layer, prep);
         } catch (RuntimeException | Error e) {
             // the upload runs in a game task that swallows the exception: without this the
             // chunk silently vanishes
@@ -267,7 +316,8 @@ public final class SteinTerrain {
 
     private static final int CUTOUT = 2;
 
-    private static Object uploadSlice(long src, int count, int x, int y, int z, int layer) {
+    private static Object uploadSlice(
+            long src, int count, int x, int y, int z, int layer, SteinTerrainPrep prep) {
         int rx = x >> REGION_SHIFT;
         int rz = z >> REGION_SHIFT;
         long key = ONE_BUFFER ? 0L : ((long) rx << 32) ^ (rz & 0xFFFFFFFFL);
@@ -277,25 +327,38 @@ public final class SteinTerrain {
             REGIONS.put(key, r);
         }
         int bytes = count * VERTEX;
-        if (scratch.capacity() < bytes) {
-            MemoryUtil.memFree(scratch);
-            scratch = MemoryUtil.memAlloc(Math.max(bytes, scratch.capacity() * 2));
-        }
-        scratch.clear();
-        scratch.limit(bytes);
-        // Cutout layers: the faces that need no alpha test go first ({@link SteinOpaqueCutout}).
-        // Never the solid or the translucent layer, whose order the game sorts or relies on.
-        int opaque =
-                (layer == CUTOUT_MIPPED || layer == CUTOUT) && SteinOpaqueCutout.ready()
-                        ? SteinOpaqueCutout.classify(src, count)
-                        : 0;
-        if (opaque > 0 && opaque < count) {
-            SteinTerrainVertices.convertSplit(src, MemoryUtil.memAddress(scratch), count, opaque);
+        int opaque;
+        ByteBuffer data;
+        if (prep != null) {
+            // converted by the build thread (SteinTerrainPrep): the same bytes, copied as they are
+            opaque = prep.opaque;
+            prep.ready = false;
+            data = MemoryUtil.memByteBuffer(prep.address(), bytes);
         } else {
-            SteinTerrainVertices.convert(src, MemoryUtil.memAddress(scratch), count);
+            if (scratch.capacity() < bytes) {
+                MemoryUtil.memFree(scratch);
+                scratch = MemoryUtil.memAlloc(Math.max(bytes, scratch.capacity() * 2));
+            }
+            scratch.clear();
+            scratch.limit(bytes);
+            // Cutout layers: the faces that need no alpha test go first ({@link
+            // SteinOpaqueCutout}). Never the solid or the translucent layer, whose order the game
+            // sorts or relies on.
+            opaque =
+                    (layer == CUTOUT_MIPPED || layer == CUTOUT) && SteinOpaqueCutout.ready()
+                            ? SteinOpaqueCutout.classify(src, count)
+                            : 0;
+            if (opaque > 0 && opaque < count) {
+                SteinTerrainVertices.convertSplit(
+                        src, MemoryUtil.memAddress(scratch), count, opaque);
+            } else {
+                SteinTerrainVertices.convert(src, MemoryUtil.memAddress(scratch), count);
+            }
+            data = scratch;
         }
         int first = r.alloc(count);
-        r.buffer.upload((long) first * VERTEX, scratch);
+        // A range from alloc: new, or released after its frame's fence passed (endFrame).
+        r.buffer.uploadFresh((long) first * VERTEX, data);
         if (count > indexVertices) {
             ensureIndices(count);
         }
@@ -334,6 +397,7 @@ public final class SteinTerrain {
 
     /** End of frame (Display.update): fence, return of the ranges and the rings' next region. */
     public static void endFrame() {
+        SteinParticleCull.endFrame();
         if (!ready) {
             return;
         }
@@ -344,9 +408,13 @@ public final class SteinTerrain {
         }
         boolean returned = false;
         while (!FENCES.isEmpty() && (long) FENCES.peek()[0] <= frame - FRAMES) {
+            SteinFence fence = (SteinFence) FENCES.peek()[1];
+            // Not passed yet (a GPU far behind): the ranges wait for a later frame, since the next
+            // upload into one of them runs before the frame's work with no barrier (uploadFresh).
+            if (!fence.waitFor(50_000_000L)) {
+                break;
+            }
             Object[] f = FENCES.poll();
-            SteinFence fence = (SteinFence) f[1];
-            fence.waitFor(50_000_000L);
             fence.destroy();
             while (!PENDING.isEmpty() && PENDING.peek().frame <= (long) f[0]) {
                 SteinTerrainSlice s = PENDING.poll().slice;

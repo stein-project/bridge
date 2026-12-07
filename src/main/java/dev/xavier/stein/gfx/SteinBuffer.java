@@ -94,6 +94,16 @@ public abstract class SteinBuffer {
     public abstract void upload(long offset, float[] data, int count);
 
     /**
+     * {@link #upload} into a range that nothing recorded before it in the frame reads and that no
+     * GPU work still in flight reads (a range just allocated, whose previous use the caller
+     * fenced): the backend may then run the copy before the frame's other work, with no barrier of
+     * its own.
+     */
+    public void uploadFresh(long offset, ByteBuffer data) {
+        upload(offset, data);
+    }
+
+    /**
      * CPU address of {@code offset} ({@link Memory#UPLOAD}: the persistent mapping, or the CPU copy
      * that {@link #commit} uploads; otherwise 0).
      */

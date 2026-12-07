@@ -18,6 +18,8 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.VboRenderList;
 import net.minecraft.client.renderer.VertexBufferUploader;
 import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
+import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.client.renderer.vertex.VertexFormat;
@@ -60,12 +62,14 @@ public final class ChunkArena {
     // The fields the patcher adds to VertexBuffer do not exist in the readable-name jar: by handle.
     private static final VarHandle SB_REGION; // VertexBuffer.sbRegion
     private static final VarHandle SB_COUNT; // VertexBuffer.sbCount
+    private static final VarHandle SB_PREP; // WorldRenderer.sbPrep: its layer already converted
 
     static {
         try {
             MethodHandles.Lookup l = MethodHandles.lookup();
             SB_REGION = l.findVarHandle(VertexBuffer.class, "sbRegion", Object.class);
             SB_COUNT = l.findVarHandle(VertexBuffer.class, "sbCount", int.class);
+            SB_PREP = l.findVarHandle(WorldRenderer.class, "sbPrep", Object.class);
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -127,6 +131,38 @@ public final class ChunkArena {
     private static int uploadLayer = -1;
 
     /**
+     * In place of chunkRenderDispatcher.uploadChunk(layer, worldRenderer, renderChunk, compiled) in
+     * ChunkRenderWorker.processTask, on the build thread that finished the layer: converts it for
+     * the terrain first ({@link SteinTerrain#prepare}), so the render thread's upload only copies.
+     */
+    public static Object uploadChunk(
+            Object dispatcher, Object layer, Object rendererObj, Object chunk, Object compiled) {
+        WorldRenderer renderer = (WorldRenderer) rendererObj;
+        // the mode is decided on the render thread: until then, the upload converts
+        VertexFormat format = state == MODE_STEIN_GFX ? renderer.getVertexFormat() : null;
+        if (format != null && format.getNextOffset() == VERTEX) {
+            ByteBuffer data = renderer.getByteBuffer();
+            int count = data.remaining() / VERTEX;
+            if (count > 0) {
+                Object prep = (Object) SB_PREP.get(renderer);
+                SB_PREP.set(
+                        renderer,
+                        SteinTerrain.prepare(
+                                prep,
+                                MemoryUtil.memAddress(data),
+                                count,
+                                ((EnumWorldBlockLayer) layer).ordinal()));
+            }
+        }
+        return ((ChunkRenderDispatcher) dispatcher)
+                .uploadChunk(
+                        (EnumWorldBlockLayer) layer,
+                        renderer,
+                        (RenderChunk) chunk,
+                        (CompiledChunk) compiled);
+    }
+
+    /**
      * In place of renderChunk.getVertexBufferByLayer(layer) in ChunkRenderDispatcher.uploadChunk,
      * right before uploadVertexBuffer (game thread): notes the layer for {@link #upload}.
      */
@@ -176,7 +212,15 @@ public final class ChunkArena {
         int cy = (int) Math.round(-renderer.yOffset);
         int cz = (int) Math.round(-renderer.zOffset);
         SB_REGION.set(
-                vb, SteinTerrain.upload(MemoryUtil.memAddress(data), count, cx, cy, cz, layer));
+                vb,
+                SteinTerrain.upload(
+                        MemoryUtil.memAddress(data),
+                        count,
+                        cx,
+                        cy,
+                        cz,
+                        layer,
+                        (Object) SB_PREP.get(renderer)));
         SB_COUNT.set(vb, count);
     }
 

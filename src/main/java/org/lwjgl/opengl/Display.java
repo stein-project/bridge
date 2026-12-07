@@ -157,6 +157,7 @@ public final class Display {
             throw new IllegalStateException("Failed to initialize GLFW");
         }
 
+        dev.xavier.stein.bridge.engine.ThreadPriorities.renderThread();
         boolean background = CoreOptions.DIAG_BACKGROUND;
         // The API asked for first; when it cannot run, the other one.
         boolean vulkanFirst = SteinBackend.requested() == SteinBackend.VULKAN;

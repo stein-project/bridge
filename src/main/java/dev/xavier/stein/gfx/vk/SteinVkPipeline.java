@@ -626,6 +626,7 @@ final class SteinVkPipeline extends SteinPipeline {
             SteinVkDevice.check(
                     vkCreateGraphicsPipelines(device.vk(), device.pipelineCache(), gi, null, lp),
                     "pipeline " + desc.name);
+            device.pipelineCompiled();
             return lp.get(0);
         }
     }

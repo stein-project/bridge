@@ -58,6 +58,9 @@ final class SteinVkBuffer extends SteinBuffer {
      */
     private final long mapped;
 
+    /** The submission in which a copy in the main command buffer last wrote this buffer. */
+    private long writtenIn = -1;
+
     SteinVkBuffer(SteinVkDevice device, Desc desc) {
         super(desc);
         this.device = device;
@@ -117,6 +120,7 @@ final class SteinVkBuffer extends SteinBuffer {
         }
         SteinVkDevice.StagingSlice s = device.stage(n, 4);
         MemoryUtil.memCopy(MemoryUtil.memAddress(data), s.address(), n);
+        writtenNow();
         VkCommandBuffer c = device.outside();
         SteinVkBarriers.memoryBarrier(c); // whoever read the range before finishes before the copy
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -125,6 +129,40 @@ final class SteinVkBuffer extends SteinBuffer {
             vkCmdCopyBuffer(c, s.buffer(), buffer, region);
         }
         SteinVkBarriers.memoryBarrier(c); // and whatever comes after reads the new one
+    }
+
+    /**
+     * Into the submission's early command buffer when the range is fresh and nothing recorded in
+     * this submission wrote the buffer (a growth copies the old buffer into it after the early
+     * buffer runs, and would cover the copy): no render interrupted and no barrier per copy, one
+     * for all of the submission's early copies (the terrain's chunk uploads).
+     */
+    @Override
+    public void uploadFresh(long offset, ByteBuffer data) {
+        int n = data.remaining();
+        if (mapped != 0L
+                || !SteinVkOptions.EARLY_BUFFER_UPLOADS
+                || writtenIn == device.recordingValue()) {
+            upload(offset, data);
+            return;
+        }
+        checkRange(offset, n);
+        if (n == 0) {
+            return;
+        }
+        SteinVkDevice.StagingSlice s = device.stage(n, 4);
+        MemoryUtil.memCopy(MemoryUtil.memAddress(data), s.address(), n);
+        VkCommandBuffer c = device.earlyTransfer();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkBufferCopy.Buffer region = VkBufferCopy.calloc(1, stack);
+            region.get(0).srcOffset(s.offset()).dstOffset(offset).size(n);
+            vkCmdCopyBuffer(c, s.buffer(), buffer, region);
+        }
+    }
+
+    /** A copy in the submission's main command buffer wrote this buffer. */
+    void writtenNow() {
+        writtenIn = device.recordingValue();
     }
 
     @Override

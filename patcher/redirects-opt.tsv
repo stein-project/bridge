@@ -771,6 +771,9 @@ bht	sbZ	I	-	-	field
 bht	a	(Lbhq;)V	setCompiled	dev/xavier/stein/bridge/engine/TileChunks	static
 bht	h	()V	stopCompile	dev/xavier/stein/bridge/engine/TileChunks	static
 bht	sbTiles	Z	-	-	field
+# The visibility search's arrays (engine/ChunkSoA): every RenderChunk.setPosition queues the chunk too, like
+# setCompiledChunk and stopCompileTask above (through TileChunks).
+bht	a	(Lcj;)V	setPosition	dev/xavier/stein/bridge/engine/ChunkSoA	static
 
 # Stein's loading screen (engine/LoadingScreen, Stein GFX only): in place of the 1.8.9 splash in startGame; before each
 # resource listener (registered in startGame, and at every reload), a frame with the bar; and the fade at the end of a
@@ -779,3 +782,39 @@ ave	a	(Lbmj;)V	splash	dev/xavier/stein/bridge/engine/LoadingScreen	static	ave.am
 bnj	a	(Lbni;)V	listener	dev/xavier/stein/bridge/engine/LoadingScreen	static	bnn.a(Lbnj;)V
 bnj	a	(Lbni;)V	listener	dev/xavier/stein/bridge/engine/LoadingScreen	static	bnn.c()V
 bfw	e	()V	fadeOut	dev/xavier/stein/bridge/engine/LoadingScreen	before	ave.av()V
+
+# The sound listener (engine/SoundListener): setListener sends the position and the orientation only when they change,
+# at most every 4 ms, instead of on every frame (each call interrupts the sound thread under the lock of every sound call).
+bpx$a	setListenerPosition	(FFF)V	position	dev/xavier/stein/bridge/engine/SoundListener	static	bpx.a(Lwn;F)V
+bpx$a	setListenerOrientation	(FFFFFF)V	orientation	dev/xavier/stein/bridge/engine/SoundListener	static	bpx.a(Lwn;F)V
+
+# Texture lookups by the ResourceLocation object (engine/TextureLookup): the map's get in bindTexture and getTexture,
+# and its put in loadTexture (which empties the table; deleteTexture's TextureDelete does too).
+java/util/Map	get	(Ljava/lang/Object;)Ljava/lang/Object;	get	dev/xavier/stein/bridge/engine/TextureLookup	static	bmj.a(Ljy;)V
+java/util/Map	get	(Ljava/lang/Object;)Ljava/lang/Object;	get	dev/xavier/stein/bridge/engine/TextureLookup	static	bmj.b(Ljy;)Lbmk;
+java/util/Map	put	(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;	put	dev/xavier/stein/bridge/engine/TextureLookup	static	bmj.a(Ljy;Lbmk;)Z
+
+# Thread priorities (engine/ThreadPriorities): a chunk builder lowers its own priority before each task it takes
+# (getNextChunkUpdate in ChunkRenderWorker.run); the render thread and the pose workers are raised in the Bridge.
+bho	d	()Lbhn;	chunkWorker	dev/xavier/stein/bridge/engine/ThreadPriorities	before	bhp.run()V
+
+# Player list misses (engine/PlayerInfoCache): the body of AbstractClientPlayer.getPlayerInfo, which keeps a miss
+# until the list changes (after each S38PacketPlayerListItem is handled).
+bet	b	()Lbdc;	info	dev/xavier/stein/bridge/engine/PlayerInfoCache	body
+fj	a	(Lgz;)V	listChanged	dev/xavier/stein/bridge/engine/PlayerInfoCache	after
+bet	sbInfoMiss	J	-	-	field
+
+# Chunk layers converted on the build thread (gfx/SteinTerrainPrep): uploadChunk in ChunkRenderWorker.processTask
+# converts the finished layer into a buffer kept on the WorldRenderer; the render thread's upload copies it.
+bho	a	(Ladf;Lbfd;Lbht;Lbhq;)Lcom/google/common/util/concurrent/ListenableFuture;	uploadChunk	dev/xavier/stein/bridge/engine/ChunkArena	static	bhp.a(Lbhn;)V
+bfd	sbPrep	Ljava/lang/Object;	-	-	field
+
+# Tile entity light kept per BlockPos object (engine/LightCache.combined): getCombinedLight at the start of
+# TileEntityRendererDispatcher.renderTileEntity, every tile entity on every frame.
+adm	b	(Lcj;I)I	combined	dev/xavier/stein/bridge/engine/LightCache	static	bhc.a(Lakw;FI)V
+
+# The client's relight (engine/ClientLight): world.checkLightFor at its three call sites (World.checkLight,
+# World.markBlocksDirtyVertical, Chunk.updateSkylightNeighborHeight); only a WorldClient takes the cached walk.
+adm	c	(Lads;Lcj;)Z	check	dev/xavier/stein/bridge/engine/ClientLight	static	adm.x(Lcj;)Z
+adm	c	(Lads;Lcj;)Z	check	dev/xavier/stein/bridge/engine/ClientLight	static	adm.a(IIII)V
+adm	c	(Lads;Lcj;)Z	check	dev/xavier/stein/bridge/engine/ClientLight	static	amy.a(IIII)V

@@ -8,6 +8,8 @@
 
 package dev.xavier.stein.gfx;
 
+import dev.xavier.stein.bridge.engine.ThreadPriorities;
+
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
@@ -62,7 +64,7 @@ final class SteinPoseWorkers {
                 int id = i + 1;
                 t[i] = new Thread(() -> loop(id), "Stein pose " + id);
                 t[i].setDaemon(true);
-                t[i].setPriority(Thread.NORM_PRIORITY);
+                ThreadPriorities.frameWorker(t[i]);
                 t[i].start();
             }
             threads = t;
