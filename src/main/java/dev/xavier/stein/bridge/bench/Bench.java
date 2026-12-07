@@ -315,6 +315,16 @@ public final class Bench {
             BenchScene.tearDown(mc, p);
             next(mc);
         }
+        if (BenchOptions.RESIZE_EVERY > 0
+                && phase == Phase.RUNNING
+                && ++resizeFrames % BenchOptions.RESIZE_EVERY == 0) {
+            int[] w = new int[1];
+            int[] h = new int[1];
+            org.lwjgl.glfw.GLFW.glfwGetWindowSize(dev.xavier.stein.bridge.core.Win.handle, w, h);
+            int d = (resizeFrames / BenchOptions.RESIZE_EVERY & 1) == 0 ? 48 : -48;
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(
+                    dev.xavier.stein.bridge.core.Win.handle, w[0] + d, h[0] + d);
+        }
         if (BenchOptions.MOUSE_LOOK && phase == Phase.RUNNING && mc.thePlayer != null) {
             // as EntityPlayer.setAngles does for the mouse: both angles move together
             float d = (mouseLookFrames++ & 1) == 0 ? 0.001F : -0.001F;
@@ -863,6 +873,7 @@ public final class Bench {
     private static List<String> plan = List.of();
     private static boolean jfr;
     private static int mouseLookFrames;
+    private static int resizeFrames;
 
     /** The mode a reopened game was asked for (null at the first run). */
     private static String askedMode() {

@@ -226,7 +226,12 @@ final class SteinVkSwapchain {
      * render thread knew (the screen, the window's size, the timeline value to signal).
      */
     final class Present {
-        private SteinVkTexture screen;
+        // The screen as it was handed over: its texture can be destroyed (a resize) before this
+        // runs, which clears the texture's handle at once; the image itself only goes after the
+        // GPU passes the render thread's next value, after this blit.
+        private long screenImage;
+        private int screenWidth;
+        private int screenHeight;
         private int slot;
         private long value;
         private int windowW;
@@ -254,7 +259,9 @@ final class SteinVkSwapchain {
         screen.toLayout(device.outside(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
         device.submit();
         Present p = jobs[slot];
-        p.screen = screen;
+        p.screenImage = screen.image();
+        p.screenWidth = screen.width();
+        p.screenHeight = screen.height();
         p.slot = slot;
         p.windowW = sizeW[0];
         p.windowH = sizeH[0];
@@ -313,7 +320,7 @@ final class SteinVkSwapchain {
             index = ip.get(0);
         }
         VkCommandBuffer c = blitCommands(s);
-        blitInto(c, p.screen, images[index]);
+        blitInto(c, p.screenImage, p.screenWidth, p.screenHeight, images[index]);
         if (hdr) {
             metadata();
         }
@@ -492,7 +499,7 @@ final class SteinVkSwapchain {
     private void blit(SteinVkTexture screen, long image) {
         VkCommandBuffer c = device.outside();
         screen.toLayout(c, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-        blitInto(c, screen, image);
+        blitInto(c, screen.image(), screen.width(), screen.height(), image);
         screen.toRest(c);
     }
 
@@ -500,7 +507,7 @@ final class SteinVkSwapchain {
      * The blit into {@code image} on {@code c}, the screen already in TRANSFER_SRC (and left
      * there): the image from undefined to TRANSFER_DST and on to PRESENT_SRC.
      */
-    private void blitInto(VkCommandBuffer c, SteinVkTexture screen, long image) {
+    private void blitInto(VkCommandBuffer c, long screenImage, int sw, int sh, long image) {
         SteinVkBarriers.layout(
                 c,
                 image,
@@ -512,8 +519,6 @@ final class SteinVkSwapchain {
                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 // after the presentation engine: chained to the acquire wait (transfer stage)
                 VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
-        int sw = screen.width();
-        int sh = screen.height();
         int dx = 0;
         int dy = 0;
         int dw = width;
@@ -552,7 +557,7 @@ final class SteinVkSwapchain {
             boolean scaled = sw != dw || sh != dh;
             vkCmdBlitImage(
                     c,
-                    screen.image(),
+                    screenImage,
                     VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                     image,
                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,

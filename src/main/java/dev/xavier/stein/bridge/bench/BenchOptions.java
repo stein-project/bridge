@@ -110,6 +110,14 @@ public final class BenchOptions {
     public static final boolean MOUSE_LOOK = Opt.flag("steinbridge.bench.mouseLook");
 
     /**
+     * {@code -Dsteinbridge.bench.resizeEvery=N}: during the parts the window changes size every N
+     * frames, back and forth by a few pixels, so the screen and the swapchain are rebuilt under
+     * load (default: 0, never).
+     */
+    public static final int RESIZE_EVERY =
+            Math.max(0, Opt.integer("steinbridge.bench.resizeEvery", 0));
+
+    /**
      * {@code -Dsteinbridge.bench.session=name}: set by the benchmark when it reopens the game, so
      * the runs of every mode go into one report (default: unset, a new session).
      */
