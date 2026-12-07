@@ -214,6 +214,12 @@ public final class EngineOptions {
     static final boolean CHECK_CLIENT_LIGHT = Opt.flag("steinbridge.opt.checkClientLight");
 
     /**
+     * {@code -Dsteinbridge.opt.vanillaResizeLeak=true}: a resize keeps the old loading screen's
+     * framebuffer in video memory, as 1.8.9 (default: deleted after the next tick).
+     */
+    static final boolean VANILLA_RESIZE_LEAK = Opt.flag("steinbridge.opt.vanillaResizeLeak");
+
+    /**
      * {@code -Dsteinbridge.opt.vanillaTextureLookup=true}: every texture lookup asks the
      * TextureManager's map (default: a table by ResourceLocation object first).
      */

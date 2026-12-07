@@ -34,6 +34,7 @@ listed at the end.
 - `-Dsteinbridge.bench.modes=auto|current|vulkan,opengl`: the graphics modes to run, one run each, the game reopening itself between them and joining the reports at the end: `auto`, every mode this machine has (Stein GFX on Vulkan and on OpenGL); `current`, only the mode the game started in; or a list (default: auto).
 - `-Dsteinbridge.bench.jfr=false`: no flight recording in the report (default: on, when the running Java has the jdk.jfr module).
 - `-Dsteinbridge.bench.mouseLook=true`: the camera turns by a thousandth of a degree on every frame, as a moving mouse turns it between ticks, so the parts measure what turning the camera costs (default: the camera only turns with the route, once per tick).
+- `-Dsteinbridge.bench.resizeEvery=N`: during the parts the window changes size every N frames, back and forth by a few pixels, so the screen and the swapchain are rebuilt under load (default: 0, never).
 - `-Dsteinbridge.bench.session=name`: set by the benchmark when it reopens the game, so the runs of every mode go into one report (default: unset, a new session).
 - `-Dsteinbridge.bench.modesLeft=a,b`: set by the benchmark when it reopens the game: the modes still to run after this one (default: unset).
 - `-Dsteinbridge.bench.dir=path`: where the report goes (default: `stein-bench` in the game folder).
@@ -157,6 +158,7 @@ listed at the end.
 - `-Dsteinbridge.opt.vanillaNameOrder=true`: the name above the head is built for every entity before the game's own checks (default: only for a name renderName can still draw).
 - `-Dsteinbridge.opt.vanillaClientLight=true`: the client's world relights with the game's code (default: the same walks through a chunk cache, ClientLight).
 - `-Dsteinbridge.opt.checkClientLight=true`: (diagnostics) each client relight runs both ways from the same state and compares the light they leave (default: off).
+- `-Dsteinbridge.opt.vanillaResizeLeak=true`: a resize keeps the old loading screen's framebuffer in video memory, as 1.8.9 (default: deleted after the next tick).
 - `-Dsteinbridge.opt.vanillaTextureLookup=true`: every texture lookup asks the TextureManager's map (default: a table by ResourceLocation object first).
 - `-Dsteinbridge.opt.checkBfs=true`: runs both searches and compares them (default: off).
 - `-Dsteinbridge.opt.vanillaNearBuild=true`: builds everything adjacent to the player right away (default: Stein's order).

@@ -252,3 +252,9 @@ java/lang/System	setProperty	(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/St
 # until after its call of GuiScreen.drawScreen.
 ayo	a	(Leu;II)V	hover	dev/xavier/stein/bridge/engine/BookHover	static	ayo.a(IIF)V
 axu	a	(IIF)V	afterButtons	dev/xavier/stein/bridge/engine/BookHover	after	ayo.a(IIF)V
+
+# Video memory lost on every resize (engine/ResizeLeak): Minecraft.resize replaces the LoadingScreenRenderer, whose
+# Framebuffer 1.8.9 never deleted; the old one is deleted after the next client tick (after GuiIngame.updateTick in
+# runTick, the game loop only).
+avi	<init>	(Lave;)V	loadingScreen	dev/xavier/stein/bridge/engine/ResizeLeak	new	ave.a(II)V
+avo	c	()V	afterTick	dev/xavier/stein/bridge/engine/ResizeLeak	after	ave.s()V
