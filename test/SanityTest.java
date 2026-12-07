@@ -26,6 +26,7 @@ public class SanityTest {
         testMulIdentity();
         testUnProjectRoundTrip();
         testOverDamage();
+        testSrvServers();
         System.out.println(failures == 0 ? "\nALL TESTS PASSED" : "\n" + failures + " FAILURE(S)");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -54,6 +55,27 @@ public class SanityTest {
                 }
             }
         }
+    }
+
+    /** The SRV lookup keeps only the IPv4 name servers, and leaves alone a list without IPv6. */
+    private static void testSrvServers() {
+        java.util.function.BiConsumer<String, String> same =
+                (url, want) -> {
+                    String got = dev.xavier.stein.bridge.engine.ServerSrv.ipv4Only(url);
+                    boolean ok = want == null ? got == null : want.equals(got);
+                    if (!ok) {
+                        failures++;
+                        System.out.println("FAIL ipv4Only(" + url + "): " + got + ", want " + want);
+                    }
+                };
+        same.accept(
+                "dns://[2804:1dfc::186:227:0:4] dns://[2804:1dfc::186:227:0:30] dns://1.1.1.1"
+                        + " dns://1.0.0.1",
+                "dns://1.1.1.1 dns://1.0.0.1");
+        same.accept("dns://1.1.1.1 dns://8.8.8.8:53", null);
+        same.accept("dns://[fec0:0:0:ffff::1] dns://[fec0:0:0:ffff::2]", null);
+        same.accept("dns:", null);
+        same.accept(null, null);
     }
 
     private static float mix(float a, float b, float t) {

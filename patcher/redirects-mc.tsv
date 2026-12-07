@@ -164,6 +164,10 @@ java/lang/String	split	(Ljava/lang/String;)[Ljava/lang/String;	splitAddress	dev/
 java/net/IDN	toASCII	(Ljava/lang/String;)Ljava/lang/String;	asciiHost	dev/xavier/stein/bridge/engine/ServerListFixes	static	bdd.a()Ljava/lang/String;
 avw	b	()Ljava/lang/String;	typedAddress	dev/xavier/stein/bridge/engine/ServerListFixes	static	axi.a(Lavs;)V
 avw	b	()Ljava/lang/String;	directAddress	dev/xavier/stein/bridge/engine/ServerListFixes	static	axg.a(Lavs;)V
+# The SRV lookup (engine/ServerSrv): the body of ServerAddress.getServerAddress, asking only the IPv4 name servers.
+# Java 25's DNS client ends the whole lookup at an IPv6 server under the IPv4 stack Main.main forces, and servers
+# reached only through their SRV record never connected.
+bdd	b	(Ljava/lang/String;)[Ljava/lang/String;	lookup	dev/xavier/stein/bridge/engine/ServerSrv	body
 # TextureManager.deleteTexture also removes the texture from the manager (engine/TextureDelete, MC-98707): the deleted
 # textures stayed on the heap and every resource reload loaded them again.
 bmj	c	(Ljy;)V	delete	dev/xavier/stein/bridge/engine/TextureDelete	body
