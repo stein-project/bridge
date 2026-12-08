@@ -9,6 +9,7 @@
 package dev.xavier.stein.bridge.hooks;
 
 import dev.xavier.stein.bridge.core.Log;
+import dev.xavier.stein.bridge.engine.HitParticles;
 
 import io.netty.buffer.ByteBuf;
 
@@ -160,7 +161,8 @@ final class GameHooksNet {
     /**
      * In place of PlayerControllerMP.attackEntity(player, target) in Minecraft.clickMouse: the
      * attack goes through the listener, which can cancel it — nothing goes to the server (the arm
-     * already swung). Client side only.
+     * already swung). Client side only. A hit that goes on may add the enchanted-hit particles
+     * (HitParticles, an option).
      */
     static void attackEntity(Object controller, Object player, Object target) {
         if (GameHooks.SINK != null && target != null) {
@@ -179,6 +181,7 @@ final class GameHooksNet {
             }
         }
         ((PlayerControllerMP) controller).attackEntity((EntityPlayer) player, (Entity) target);
+        HitParticles.afterAttack(controller, player, target);
     }
 
     /**

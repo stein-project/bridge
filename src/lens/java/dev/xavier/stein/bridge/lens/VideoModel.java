@@ -15,6 +15,7 @@ import dev.xavier.stein.bridge.showcase.VideoSettings.Entry;
 import dev.xavier.stein.bridge.showcase.VideoSettings.Section;
 import dev.xavier.stein.gfx.SteinBackend;
 import dev.xavier.stein.gfx.SteinHdr;
+import dev.xavier.stein.gfx.SteinMotionBlur;
 import dev.xavier.stein.gfx.SteinPostFx;
 import dev.xavier.stein.gfx.SteinRenderScale;
 import dev.xavier.stein.sky.CustomSky;
@@ -41,7 +42,8 @@ import java.util.function.Supplier;
  *       API, the distance, the frame limit, the screen and the brightness;
  *   <li><b>Light and shadows</b>, <b>Image</b> (bloom, edges, filters, the render resolution) and
  *       <b>Screen and HDR</b>;
- *   <li><b>World</b> (sky, weather, particles) and <b>Textures</b>;
+ *   <li><b>World</b> (sky, weather, particles, the enchanted-hit ones on every hit) and
+ *       <b>Textures</b>;
  *   <li><b>Camera and players</b>, <b>1.7 animations</b> and <b>Performance</b>.
  * </ul>
  *
@@ -458,6 +460,11 @@ final class VideoModel implements VideoSettings.Source {
                 () -> tr("steinlens.customSky.hint", CustomSky.layerCount()),
                 null);
         game(GameSettings.Options.PARTICLES, "particles");
+        toggle(
+                "steinlens.alwaysSharpness",
+                () -> c.alwaysSharpness,
+                () -> c.alwaysSharpness = !c.alwaysSharpness,
+                null);
     }
 
     /** The textures of blocks and items, and what the resource packs add to them. */
@@ -513,7 +520,8 @@ final class VideoModel implements VideoSettings.Source {
 
     /**
      * The motion blur (SteinMotionBlur, only where Stein GFX draws): off, the camera's motion or
-     * the trail, and its strength.
+     * the trail, its strength, and whether the trail takes the hand in (the motion blur follows the
+     * camera alone, which the hand's animation is not: there the hand always stays sharp).
      */
     private void motionBlur() {
         BooleanSupplier post = SteinPostFx::available;
@@ -530,6 +538,11 @@ final class VideoModel implements VideoSettings.Source {
                 v -> c.motionBlurStrength = v,
                 String::valueOf,
                 () -> post.getAsBoolean() && c.motionBlur != 0);
+        toggle(
+                "steinlens.motionBlurHand",
+                () -> c.motionBlurHand,
+                () -> c.motionBlurHand = !c.motionBlurHand,
+                () -> post.getAsBoolean() && c.motionBlur == SteinMotionBlur.TRAIL);
     }
 
     /** The camera, then how the other players and their names are shown. */

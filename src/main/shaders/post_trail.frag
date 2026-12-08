@@ -8,8 +8,8 @@
 // Motion blur (SteinMotionBlur, "Trail"): each frame mixed with the ones before it, so what moves leaves a short
 // trail. The past keeps params.w of itself per frame, already scaled to the frame time (the same trail at any frame
 // rate; 0 on the first frame, when there is no past). It is kept in linear light in 16 bits, so the trail fades
-// without bands in the dark. The hand never trails: it is drawn as it is, and the past under it is kept for when it
-// moves away.
+// without bands in the dark. The hand does not trail: it is drawn as it is, and the past under it is kept for when it
+// moves away. With the "blur the hand" option the hand is mixed like the rest (params2.x is 0, as with no hand).
 // texel: xy 1 / size. params: w the past's share. params2: x hand apart (1) or no hand (0).
 layout(std140, set = 0, binding = 0) uniform Blur {
     vec4 texel;

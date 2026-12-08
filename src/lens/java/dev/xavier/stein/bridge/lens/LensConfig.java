@@ -130,6 +130,12 @@ final class LensConfig {
     /** The motion blur's strength, 1 to 10. */
     int motionBlurStrength = 4;
 
+    /** The hand trails with the rest of the image (Trail only; SteinMotionBlur). */
+    boolean motionBlurHand = false;
+
+    /** The enchanted-hit particles on every hit, enchanted weapon or not (engine/HitParticles). */
+    boolean alwaysSharpness = false;
+
     /**
      * The world's resolution, in percent of the window's (SteinRenderScale); 0 is automatic: the
      * window's own, as the game does.
@@ -269,6 +275,8 @@ final class LensConfig {
             sharpen = integer(o, "sharpen", sharpen, 0, 3);
             motionBlur = integer(o, "motionBlur", motionBlur, 0, 2);
             motionBlurStrength = integer(o, "motionBlurStrength", motionBlurStrength, 1, 10);
+            motionBlurHand = bool(o, "motionBlurHand", motionBlurHand);
+            alwaysSharpness = bool(o, "alwaysSharpness", alwaysSharpness);
             renderScale = integer(o, "renderScale", renderScale, 0, 200);
             if (renderScale != 0 && renderScale < 30) {
                 renderScale = 30;
@@ -352,6 +360,8 @@ final class LensConfig {
         o.addProperty("sharpen", sharpen);
         o.addProperty("motionBlur", motionBlur);
         o.addProperty("motionBlurStrength", motionBlurStrength);
+        o.addProperty("motionBlurHand", motionBlurHand);
+        o.addProperty("alwaysSharpness", alwaysSharpness);
         o.addProperty("renderScale", renderScale);
         o.addProperty("hdr", hdr);
         o.addProperty("hdrWhite", hdrWhite);

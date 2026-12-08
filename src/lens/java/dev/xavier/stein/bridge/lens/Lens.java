@@ -13,6 +13,7 @@ import dev.xavier.stein.bridge.engine.AngleTable;
 import dev.xavier.stein.bridge.engine.ChunkKeep;
 import dev.xavier.stein.bridge.engine.ChunkPace;
 import dev.xavier.stein.bridge.engine.DirectRender;
+import dev.xavier.stein.bridge.engine.HitParticles;
 import dev.xavier.stein.bridge.engine.OldAnimations;
 import dev.xavier.stein.bridge.engine.Rain;
 import dev.xavier.stein.bridge.engine.Visuals;
@@ -390,7 +391,9 @@ public final class Lens implements HookSink {
         CustomSky.setEnabled(config.customSky);
         // the bloom stays off until it is refined (the saved choice is kept for then)
         SteinPostFx.configure(SteinPostFx.BLOOM_OFF, config.smoothEdges, config.sharpen);
-        SteinMotionBlur.configure(config.motionBlur, config.motionBlurStrength);
+        SteinMotionBlur.configure(
+                config.motionBlur, config.motionBlurStrength, config.motionBlurHand);
+        HitParticles.setAlways(config.alwaysSharpness);
         SteinTextureFilter.configure(config.anisotropy, config.supersample);
         SteinRenderScale.configure(config.renderScale);
         SteinHdr.configure(
