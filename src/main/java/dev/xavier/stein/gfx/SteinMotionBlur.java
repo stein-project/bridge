@@ -38,8 +38,12 @@ import java.nio.FloatBuffer;
  * <p>Both are the same at any frame rate: the motion blur is a fixed shutter time (the movement per
  * second times {@link #SHUTTER_SECONDS_PER_STEP} per strength step), and the trail's share of the
  * past is scaled by the frame time ({@code k60 ^ (dt * 60)}). The hand stays sharp: the world's
- * depth and the hand's tell them apart exactly. A jump of the camera (a teleport, F5, a respawn, a
- * new world, a pause) starts over instead of smearing the frame before it.
+ * depth and the hand's tell them apart exactly. Only the trail can let the hand blur too ({@link
+ * #configure}'s {@code handBlurs}): the hand is then mixed with its past like the rest, so a swing
+ * leaves a trail. The motion blur cannot: it follows the camera, and the hand moves with the camera
+ * (its animation is not the camera's move), so reprojecting it would smear a still hand whenever
+ * the view turns and leave the swing itself sharp. A jump of the camera (a teleport, F5, a respawn,
+ * a new world, a pause) starts over instead of smearing the frame before it.
  *
  * <p>Off, nothing is allocated and nothing runs. Any failure turns it off for the session with one
  * line in the log.
@@ -91,6 +95,9 @@ public final class SteinMotionBlur {
 
     private static volatile int mode = OFF;
     private static volatile int strength = STRENGTH_DEFAULT;
+
+    /** The trail takes the hand in too (the motion blur always keeps it sharp). */
+    private static volatile boolean blurHand;
 
     private static boolean failed;
 
@@ -156,10 +163,20 @@ public final class SteinMotionBlur {
 
     private SteinMotionBlur() {}
 
-    /** The options (any thread; read on the render thread at the next frame). */
+    /** The options, the hand kept sharp (any thread; read on the render thread). */
     public static void configure(int blurMode, int blurStrength) {
+        configure(blurMode, blurStrength, false);
+    }
+
+    /**
+     * The options (any thread; read on the render thread at the next frame).
+     *
+     * @param handBlurs the trail takes the hand in too; ignored by the motion blur
+     */
+    public static void configure(int blurMode, int blurStrength, boolean handBlurs) {
         mode = blurMode < OFF || blurMode > TRAIL ? OFF : blurMode;
         strength = Math.max(STRENGTH_MIN, Math.min(STRENGTH_MAX, blurStrength));
+        blurHand = handBlurs;
     }
 
     /** On, and able to run (Stein GFX draws). */
@@ -264,8 +281,11 @@ public final class SteinMotionBlur {
         // decided above whether to draw: from here on the game's image may be swapped away, and
         // the pass covers every pixel
         boolean direct = SteinGfxOptions.VULKAN && game.depth() != null;
-        SteinTexture src = copyOf(dev, game, w, h, handApart && !direct);
-        SteinTexture handDepth = !handApart ? null : direct ? game.depth() : sourceDepth;
+        // a trail that takes the hand in treats the frame as if there were no hand: no depth to
+        // copy, and the shader mixes every pixel
+        boolean sharpHand = handApart && !(m == TRAIL && blurHand);
+        SteinTexture src = copyOf(dev, game, w, h, sharpHand && !direct);
+        SteinTexture handDepth = !sharpHand ? null : direct ? game.depth() : sourceDepth;
         long at = writeBlock(dev, w, h, dt, m, handDepth != null);
         if (m == MOTION) {
             draw(dev, out, keep, motion, at, src, worldDepth, handDepth);
