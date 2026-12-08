@@ -147,12 +147,13 @@ final class ChunkSearch {
         }
         List<Object> start = new ArrayList<>(q);
         q.clear();
-        if (SearchRate.keep(bfsRg, bfsEntity, start, previous, bfsMany)) {
+        if (SearchRate.keep(bfsRg, bfsEntity, bfsCamera, start, previous, bfsMany)) {
             bfsRg.renderInfos = (List) previous;
             return true;
         }
         ChunkWatch.searches++;
-        SearchRate.searched(bfsRg, bfsEntity, start, ChunkGraph.compiledVersion, bfsMany);
+        SearchRate.searched(
+                bfsRg, bfsEntity, bfsCamera, start, ChunkGraph.compiledVersion, bfsMany);
         List<Object> out = (List<Object>) (List<?>) bfsRg.renderInfos;
         if (out instanceof ArrayList<Object> list && previous != null) {
             // the game's new list grew one copy at a time: 2.2 GB in 50 s at distance 32
