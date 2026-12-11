@@ -187,6 +187,7 @@ final class VideoOptions {
                 () -> c.dynamicFov,
                 () -> c.dynamicFov = !c.dynamicFov,
                 null);
+        toggle("steinlens.rawMouse", () -> c.rawMouse, () -> c.rawMouse = !c.rawMouse, null);
         toggleText(
                 "steinlens.zoom",
                 () -> c.zoom,

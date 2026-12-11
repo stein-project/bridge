@@ -122,6 +122,7 @@ public final class Mouse {
         double wx = x * (Win.windowWidth / (double) Math.max(1, Win.width));
         double wy = Input.flipY(y) * (Win.windowHeight / (double) Math.max(1, Win.height));
         glfwSetCursorPos(Win.handle, wx, wy);
+        Input.cursorAt(wx, wy);
         if (Win.grabbed) {
             releaseX = wx;
             releaseY = wy;
@@ -154,6 +155,7 @@ public final class Mouse {
         glfwGetCursorPos(Win.handle, x, y);
         Win.mouseX = (int) x[0];
         Win.mouseY = Input.flipY((int) y[0]);
+        Input.cursorAt(x[0], y[0]);
     }
 
     public static boolean isGrabbed() {

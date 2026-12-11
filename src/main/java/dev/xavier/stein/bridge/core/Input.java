@@ -8,6 +8,7 @@
 
 package dev.xavier.stein.bridge.core;
 
+import static org.lwjgl.glfw.GLFW.GLFW_FALSE;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_A;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER;
@@ -18,12 +19,16 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_Z;
 import static org.lwjgl.glfw.GLFW.GLFW_MOD_ALT;
 import static org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RAW_MOUSE_MOTION;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 import static org.lwjgl.glfw.GLFW.GLFW_REPEAT;
+import static org.lwjgl.glfw.GLFW.GLFW_TRUE;
+import static org.lwjgl.glfw.GLFW.glfwRawMouseMotionSupported;
 import static org.lwjgl.glfw.GLFW.glfwSetCharCallback;
 import static org.lwjgl.glfw.GLFW.glfwSetCursorEnterCallback;
 import static org.lwjgl.glfw.GLFW.glfwSetCursorPosCallback;
 import static org.lwjgl.glfw.GLFW.glfwSetFramebufferSizeCallback;
+import static org.lwjgl.glfw.GLFW.glfwSetInputMode;
 import static org.lwjgl.glfw.GLFW.glfwSetKeyCallback;
 import static org.lwjgl.glfw.GLFW.glfwSetMouseButtonCallback;
 import static org.lwjgl.glfw.GLFW.glfwSetScrollCallback;
@@ -82,6 +87,25 @@ public final class Input {
      * the task switcher still on top when the focus arrives.
      */
     private static long hideCursorUntil;
+
+    /**
+     * Raw mouse motion while the mouse is captured (looking around in the world): the mouse's own
+     * counts, without the system's pointer acceleration and speed ("Enhance pointer precision" on
+     * Windows), so the same hand movement always turns the same amount. Chosen in the video
+     * settings ({@link #setRawMouse}); GLFW applies it only to a captured cursor.
+     */
+    private static volatile boolean rawMouse = true;
+
+    /**
+     * The cursor's last position in game pixels, unrounded (NaN: none yet), and the fraction of a
+     * pixel each axis has moved without being counted. The game reads whole pixels; rounding each
+     * event on its own lost the slow movements (several events of less than a pixel).
+     */
+    private static double lastX = Double.NaN;
+
+    private static double lastY = Double.NaN;
+    private static double restX;
+    private static double restY;
 
     private static GLFWFramebufferSizeCallback framebufferSizeCallback;
 
@@ -178,6 +202,10 @@ public final class Input {
 
     public static void install(long win) {
         Win.resetInput();
+        lastX = Double.NaN;
+        lastY = Double.NaN;
+        restX = 0.0;
+        restY = 0.0;
 
         keyCallback = GLFWKeyCallback.create(Input::onKey);
         charCallback = GLFWCharCallback.create(Input::onChar);
@@ -197,6 +225,33 @@ public final class Input {
         glfwSetCursorEnterCallback(win, cursorEnter);
         glfwSetWindowFocusCallback(win, focusCallback);
         glfwSetFramebufferSizeCallback(win, framebufferSizeCallback);
+        applyRawMouse(win);
+    }
+
+    /** Raw mouse motion on or off; see {@link #rawMouse}. On the game thread. */
+    public static void setRawMouse(boolean on) {
+        rawMouse = on;
+        if (Win.isCreated()) {
+            applyRawMouse(Win.handle);
+        }
+    }
+
+    private static void applyRawMouse(long win) {
+        // Not every system has it (older X11 without XInput2): the cursor's motion stays.
+        if (glfwRawMouseMotionSupported()) {
+            glfwSetInputMode(win, GLFW_RAW_MOUSE_MOTION, rawMouse ? GLFW_TRUE : GLFW_FALSE);
+        }
+    }
+
+    /**
+     * The cursor was put at (x, y) in GLFW window coordinates by the game (centered, captured or
+     * released): the next movement counts from there, with no fraction left over.
+     */
+    public static void cursorAt(double x, double y) {
+        lastX = x * scaleX();
+        lastY = y * scaleY();
+        restX = 0.0;
+        restY = 0.0;
     }
 
     private static void onKey(long w, int k, int scancode, int action, int mods) {
@@ -260,10 +315,22 @@ public final class Input {
         if (Bench.inputLocked()) {
             return;
         }
-        int x = (int) (xpos * scaleX());
-        int y = flipY((int) (ypos * scaleY()));
-        Win.mouseDX += x - Win.mouseX;
-        Win.mouseDY += y - Win.mouseY;
+        double fx = xpos * scaleX();
+        double fy = ypos * scaleY();
+        if (!Double.isNaN(lastX)) {
+            restX += fx - lastX;
+            restY += lastY - fy; // GLFW's Y grows downwards, the game's upwards
+        }
+        lastX = fx;
+        lastY = fy;
+        int dx = (int) restX;
+        int dy = (int) restY;
+        restX -= dx;
+        restY -= dy;
+        Win.mouseDX += dx;
+        Win.mouseDY += dy;
+        int x = (int) fx;
+        int y = flipY((int) fy);
         Win.mouseX = x;
         Win.mouseY = y;
         push(Win.mouseEvents, Win.MouseEvent.at(-1, false, x, y));
