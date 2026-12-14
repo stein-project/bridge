@@ -488,6 +488,23 @@ public final class GameHooks {
         GameHooksCamera.firstPersonHand(itemRenderer, partialTicks);
     }
 
+    /** The wheel changes the hotbar slot as in the game. */
+    public static final int WHEEL_NORMAL = 0;
+
+    /** The wheel changes the hotbar slot the other way. */
+    public static final int WHEEL_INVERTED = 1;
+
+    /** The wheel does not change the hotbar slot (nor the spectator's flying speed). */
+    public static final int WHEEL_OFF = 2;
+
+    /**
+     * What the wheel does while playing, one of the WHEEL_ constants. Only the player's own input:
+     * a wheel turned off is a wheel not turned, and the server sees the same slot changes.
+     */
+    public static void setWheelMode(int mode) {
+        GameHooksCamera.setWheelMode(mode);
+    }
+
     /** See {@link GameHooksCamera#eventWheel}. */
     public static int eventWheel() {
         return GameHooksCamera.eventWheel();

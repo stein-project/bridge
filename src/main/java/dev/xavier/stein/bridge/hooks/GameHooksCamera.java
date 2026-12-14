@@ -46,10 +46,20 @@ final class GameHooksCamera {
     /** The world's field of view of the last request, to see it widen. */
     private static float lastWorldFov;
 
+    /** What the wheel does to the hotbar while playing: one of the WHEEL_ constants. */
+    private static int wheelMode = GameHooks.WHEEL_NORMAL;
+
     private GameHooksCamera() {}
 
     static void setLookScale(float scale) {
         lookScale = scale > 0.0F && scale <= 1.0e3F ? scale : 1.0F;
+    }
+
+    static void setWheelMode(int mode) {
+        wheelMode =
+                mode == GameHooks.WHEEL_INVERTED || mode == GameHooks.WHEEL_OFF
+                        ? mode
+                        : GameHooks.WHEEL_NORMAL;
     }
 
     static void setHandHidden(boolean hidden) {
@@ -280,10 +290,16 @@ final class GameHooksCamera {
     /**
      * In place of Mouse.getEventDWheel in Minecraft.runTick: a wheel a listener takes (a zoom
      * level) reaches the game as no wheel — the hotbar slot and the spectator's flying speed stay.
+     * The listener sees it first, so a zoom level still follows the wheel when the player turned it
+     * off for the hotbar. Screens read the wheel on their own path and are not touched: chat, lists
+     * and the creative inventory keep scrolling.
      */
     static int eventWheel() {
         int wheel = Mouse.getEventDWheel();
-        if (wheel != 0 && GameHooks.SINK != null) {
+        if (wheel == 0) {
+            return 0;
+        }
+        if (GameHooks.SINK != null) {
             try {
                 if (GameHooks.SINK.mouseWheel(wheel)) {
                     return 0;
@@ -292,7 +308,10 @@ final class GameHooksCamera {
                 GameHooks.fail("mouseWheel", e);
             }
         }
-        return wheel;
+        if (wheelMode == GameHooks.WHEEL_OFF) {
+            return 0;
+        }
+        return wheelMode == GameHooks.WHEEL_INVERTED ? -wheel : wheel;
     }
 
     /**

@@ -207,3 +207,7 @@ steinlens.game.vbo.hint=Keeps the terrain in the graphics card's memory. On is f
 steinlens.renderScale.now=Now: %s, %s%% of the window (%s)
 steinlens.renderScale.nowAuto=Now: automatic, %s (the window's size)
 steinlens.renderScale.autoShort=Auto
+steinlens.scrollWheel=Mouse Wheel
+steinlens.scrollWheel.0=Normal
+steinlens.scrollWheel.1=Inverted
+steinlens.scrollWheel.2=OFF
