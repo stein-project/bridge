@@ -675,6 +675,13 @@ public final class EngineOptions {
      */
     static final boolean VANILLA_PLACE_SOUND = Opt.flag("steinbridge.opt.vanillaPlaceSound");
 
+    /**
+     * {@code -Dsteinbridge.opt.debugPlaceSound=true}: logs each block placing sound played at once
+     * and each sound the server sends near the player, and whether it was taken as the server's
+     * copy (default: off).
+     */
+    static final boolean DEBUG_PLACE_SOUND = Opt.flag("steinbridge.opt.debugPlaceSound");
+
     /** {@code -Dsteinbridge.opt.noWatchdog=true}: turns the freeze watchdog off (default: on). */
     static final boolean NO_WATCHDOG = Opt.flag("steinbridge.opt.noWatchdog");
 

@@ -230,6 +230,7 @@ listed at the end.
 - `-Dsteinbridge.opt.vanillaLook=true`: the local player's look vector follows the head's yaw, a tick behind the camera, as in 1.8.9 (MC-67665; default: the camera's, as from 1.11).
 - `-Dsteinbridge.opt.vanillaMouseHotbar=true`: hotbar keys bound to mouse buttons do nothing in inventories, as in 1.8.9 (default: they move the item, like the keyboard's).
 - `-Dsteinbridge.opt.vanillaPlaceSound=true`: the block placing sound waits for the server's copy, as in 1.8.9 (default: played at once, as from 1.9).
+- `-Dsteinbridge.opt.debugPlaceSound=true`: logs each block placing sound played at once and each sound the server sends near the player, and whether it was taken as the server's copy (default: off).
 - `-Dsteinbridge.opt.noWatchdog=true`: turns the freeze watchdog off (default: on).
 - `-Dsteinbridge.watchdog.silenceSec=N`: seconds of silence before the watchdog reports a freeze (default: 20).
 - `-Dsteinbridge.watchdog.tickSec=N`: seconds between the watchdog's checks (default: 10).
