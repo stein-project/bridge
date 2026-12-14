@@ -567,6 +567,7 @@ final class VideoModel implements VideoSettings.Source {
                 () -> c.dynamicFov,
                 () -> c.dynamicFov = !c.dynamicFov,
                 null);
+        toggle("steinlens.rawMouse", () -> c.rawMouse, () -> c.rawMouse = !c.rawMouse, null);
         motionBlur();
         ZoomEntries.add(entries, mod);
         entries.add(

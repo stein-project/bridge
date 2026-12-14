@@ -8,6 +8,7 @@
 
 package dev.xavier.stein.bridge.lens;
 
+import dev.xavier.stein.bridge.core.Input;
 import dev.xavier.stein.bridge.core.Log;
 import dev.xavier.stein.bridge.engine.AngleTable;
 import dev.xavier.stein.bridge.engine.ChunkKeep;
@@ -384,6 +385,7 @@ public final class Lens implements HookSink {
      * rain, chunk fade-in, 1.7 animations).
      */
     private void applyVisuals() {
+        Input.setRawMouse(config.rawMouse);
         Visuals.setGlint(config.glint, config.glintNearBlocks);
         Visuals.setNametagDistance(config.nametagDistance);
         Visuals.setArmorVisible(config.armor);

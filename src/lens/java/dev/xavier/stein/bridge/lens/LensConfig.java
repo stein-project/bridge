@@ -31,6 +31,10 @@ import java.nio.charset.StandardCharsets;
 final class LensConfig {
 
     boolean dynamicFov = false;
+
+    /** Raw mouse motion while looking around (core Input.setRawMouse). */
+    boolean rawMouse = true;
+
     boolean zoom = true;
     boolean zoomSmoothCamera = true;
 
@@ -232,6 +236,7 @@ final class LensConfig {
         try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
             JsonObject o = new JsonParser().parse(r).getAsJsonObject();
             dynamicFov = bool(o, "dynamicFov", dynamicFov);
+            rawMouse = bool(o, "rawMouse", rawMouse);
             zoom = bool(o, "zoom", zoom);
             zoomSmoothCamera = bool(o, "zoomSmoothCamera", zoomSmoothCamera);
             zoomFactor = level(o, "zoomFactor", zoomFactor);
@@ -328,6 +333,7 @@ final class LensConfig {
     void save(File file) {
         JsonObject o = new JsonObject();
         o.addProperty("dynamicFov", dynamicFov);
+        o.addProperty("rawMouse", rawMouse);
         o.addProperty("zoom", zoom);
         o.addProperty("zoomSmoothCamera", zoomSmoothCamera);
         o.addProperty("zoomFactor", zoomFactor);
