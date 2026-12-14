@@ -18,6 +18,7 @@ import dev.xavier.stein.bridge.engine.HitParticles;
 import dev.xavier.stein.bridge.engine.OldAnimations;
 import dev.xavier.stein.bridge.engine.Rain;
 import dev.xavier.stein.bridge.engine.Visuals;
+import dev.xavier.stein.bridge.hooks.GameHooks;
 import dev.xavier.stein.bridge.hooks.HookSink;
 import dev.xavier.stein.bridge.showcase.Showcase;
 import dev.xavier.stein.bridge.showcase.VideoSettings;
@@ -32,6 +33,7 @@ import dev.xavier.stein.ui.VideoScreen;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.renderer.texture.ITextureObject;
@@ -319,7 +321,19 @@ public final class Lens implements HookSink {
             if (!openSteinVideo((GuiScreen) screen)) {
                 VideoOptions.patch((GuiScreen) screen, this);
             }
+        } else if (screen instanceof GuiControls) {
+            WheelButton.add((GuiScreen) screen, buttons, config);
         }
+    }
+
+    /** The wheel button on the Controls screen cycles its mode, saved and applied at once. */
+    @Override
+    public boolean guiAction(Object screen, Object button) {
+        if (screen instanceof GuiControls && WheelButton.clicked(button, config)) {
+            changed();
+            return true;
+        }
+        return false;
     }
 
     /** The game's video settings were built: Stein's open in their place, with the same parent. */
@@ -415,6 +429,7 @@ public final class Lens implements HookSink {
         Rain.setHidden(!config.rain);
         SteinChunkFade.setEnabled(config.chunkFade);
         OldAnimations.set(config.oldAnimations, oldAnimationParts(config));
+        GameHooks.setWheelMode(config.scrollWheel);
     }
 
     /** The enabled parts of the 1.7 animations, in OldAnimations' bits. */

@@ -137,6 +137,9 @@ final class LensConfig {
     /** The hand trails with the rest of the image (Trail only; SteinMotionBlur). */
     boolean motionBlurHand = false;
 
+    /** The wheel on the hotbar: 0 normal, 1 inverted, 2 off (GameHooks.WHEEL_*; Controls). */
+    int scrollWheel = 0;
+
     /** The enchanted-hit particles on every hit, enchanted weapon or not (engine/HitParticles). */
     boolean alwaysSharpness = false;
 
@@ -281,6 +284,7 @@ final class LensConfig {
             motionBlur = integer(o, "motionBlur", motionBlur, 0, 2);
             motionBlurStrength = integer(o, "motionBlurStrength", motionBlurStrength, 1, 10);
             motionBlurHand = bool(o, "motionBlurHand", motionBlurHand);
+            scrollWheel = integer(o, "scrollWheel", scrollWheel, 0, 2);
             alwaysSharpness = bool(o, "alwaysSharpness", alwaysSharpness);
             renderScale = integer(o, "renderScale", renderScale, 0, 200);
             if (renderScale != 0 && renderScale < 30) {
@@ -367,6 +371,7 @@ final class LensConfig {
         o.addProperty("motionBlur", motionBlur);
         o.addProperty("motionBlurStrength", motionBlurStrength);
         o.addProperty("motionBlurHand", motionBlurHand);
+        o.addProperty("scrollWheel", scrollWheel);
         o.addProperty("alwaysSharpness", alwaysSharpness);
         o.addProperty("renderScale", renderScale);
         o.addProperty("hdr", hdr);

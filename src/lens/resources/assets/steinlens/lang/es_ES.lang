@@ -207,3 +207,7 @@ steinlens.game.vbo.hint=Guarda el terreno en la memoria de la tarjeta gráfica. 
 steinlens.renderScale.now=Ahora: %s, %s%% de la ventana (%s)
 steinlens.renderScale.nowAuto=Ahora: automática, %s (el tamaño de la ventana)
 steinlens.renderScale.autoShort=Auto
+steinlens.scrollWheel=Rueda del ratón
+steinlens.scrollWheel.0=Normal
+steinlens.scrollWheel.1=Invertida
+steinlens.scrollWheel.2=Desactivada
