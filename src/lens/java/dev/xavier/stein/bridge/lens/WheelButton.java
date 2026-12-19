@@ -8,6 +8,7 @@
 
 package dev.xavier.stein.bridge.lens;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
@@ -18,18 +19,32 @@ import java.util.List;
  * The "Mouse Wheel" button of the game's Controls screen (Normal, Inverted, Off), next to the
  * game's own mouse options. It sits in the free half of the last row of those options, so the key
  * list below does not move.
+ *
+ * <p>The button handles its own click (as the video options do): the screen's actionPerformed never
+ * sees it. With the Stein Loader installed, the Lens is not told about the screen's button clicks,
+ * so a mode changed there never moved.
  */
-final class WheelButton {
+final class WheelButton extends GuiButton {
 
     /** Far from the game's ids on that screen (the options' ordinals, 200 and 201). */
     private static final int ID = 0x5713;
 
     private static final int MODES = 3;
 
-    private WheelButton() {}
+    private final LensConfig config;
+    private final Runnable changed;
 
-    /** After the Controls screen built its buttons: adds ours beside the last mouse option. */
-    static void add(GuiScreen screen, List<Object> buttons, LensConfig config) {
+    private WheelButton(int x, int y, LensConfig config, Runnable changed) {
+        super(ID, x, y, 150, 20, label(config.scrollWheel));
+        this.config = config;
+        this.changed = changed;
+    }
+
+    /**
+     * After the Controls screen built its buttons: adds ours beside the last mouse option. {@code
+     * changed} saves and applies the options after each click.
+     */
+    static void add(GuiScreen screen, List<Object> buttons, LensConfig config, Runnable changed) {
         int left = screen.field_146294_l / 2 - 155;
         GuiButton last = null;
         for (Object o : buttons) {
@@ -52,17 +67,23 @@ final class WheelButton {
                 return; // the half is taken (another version of the screen): no button
             }
         }
-        buttons.add(new GuiButton(ID, x, y, 150, 20, label(config.scrollWheel)));
+        buttons.add(new WheelButton(x, y, config, changed));
     }
 
-    /** True when the click was on our button; the mode moves to the next one. */
-    static boolean clicked(Object button, LensConfig config) {
-        if (!(button instanceof GuiButton) || ((GuiButton) button).field_146127_k != ID) {
+    /**
+     * A click on the button moves the mode to the next one. It answers false, so the screen neither
+     * plays the click sound a second time nor passes the button to its actionPerformed.
+     */
+    @Override
+    public boolean func_146116_c(Minecraft mc, int mouseX, int mouseY) {
+        if (!super.func_146116_c(mc, mouseX, mouseY)) {
             return false;
         }
+        this.func_146113_a(mc.func_147118_V());
         config.scrollWheel = (config.scrollWheel + 1) % MODES;
-        ((GuiButton) button).field_146126_j = label(config.scrollWheel);
-        return true;
+        this.field_146126_j = label(config.scrollWheel);
+        changed.run();
+        return false;
     }
 
     private static String label(int mode) {

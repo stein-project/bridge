@@ -322,18 +322,8 @@ public final class Lens implements HookSink {
                 VideoOptions.patch((GuiScreen) screen, this);
             }
         } else if (screen instanceof GuiControls) {
-            WheelButton.add((GuiScreen) screen, buttons, config);
+            WheelButton.add((GuiScreen) screen, buttons, config, this::changed);
         }
-    }
-
-    /** The wheel button on the Controls screen cycles its mode, saved and applied at once. */
-    @Override
-    public boolean guiAction(Object screen, Object button) {
-        if (screen instanceof GuiControls && WheelButton.clicked(button, config)) {
-            changed();
-            return true;
-        }
-        return false;
     }
 
     /** The game's video settings were built: Stein's open in their place, with the same parent. */
