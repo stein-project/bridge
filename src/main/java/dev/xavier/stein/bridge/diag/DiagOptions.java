@@ -351,6 +351,12 @@ final class DiagOptions {
     static final int SP_MODE = Opt.integer("steinbridge.diag.singleplayerMode", 0);
 
     /**
+     * {@code -Dsteinbridge.diag.singleplayerCommands=true}: a world the singleplayer scene creates
+     * allows commands (for {@code chat} scenes that build with /setblock and /summon).
+     */
+    static final boolean SP_COMMANDS = Opt.flag("steinbridge.diag.singleplayerCommands");
+
+    /**
      * {@code -Dsteinbridge.diag.creativeTabs=S:tab|...}: at second S, the open creative inventory
      * switches to that tab index (8 combat, 11 the player's inventory; default: none).
      */
