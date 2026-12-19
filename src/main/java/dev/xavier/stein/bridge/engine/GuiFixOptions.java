@@ -165,6 +165,13 @@ public final class GuiFixOptions {
             Opt.flag("steinbridge.opt.vanillaFullscreenSave");
 
     /**
+     * {@code -Dsteinbridge.opt.vanillaKeyLines=true}: saving the options drops the keys of mods not
+     * registered at that moment (still starting, turned off or failed), and they go back to their
+     * defaults (default: their lines are kept).
+     */
+    static final boolean VANILLA_KEY_LINES = Opt.flag("steinbridge.opt.vanillaKeyLines");
+
+    /**
      * {@code -Dsteinbridge.opt.vanillaBookHover=true}: a book's hover text is drawn before its
      * buttons, which cover it (default: after them).
      */

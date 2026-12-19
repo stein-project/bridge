@@ -27,6 +27,7 @@ public class SanityTest {
         testUnProjectRoundTrip();
         testOverDamage();
         testSrvServers();
+        testKeepKeyLines();
         System.out.println(failures == 0 ? "\nALL TESTS PASSED" : "\n" + failures + " FAILURE(S)");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -76,6 +77,33 @@ public class SanityTest {
         same.accept("dns://[fec0:0:0:ffff::1] dns://[fec0:0:0:ffff::2]", null);
         same.accept("dns:", null);
         same.accept(null, null);
+    }
+
+    /**
+     * A save keeps the key lines of the old options.txt that it left out (keys of mods not
+     * registered), never doubles one it wrote, and carries no other line.
+     */
+    private static void testKeepKeyLines() {
+        java.util.function.BiFunction<String, String, String> run =
+                dev.xavier.stein.bridge.engine.KeepKeyLines::missing;
+        String written = "version:47\nkey_key.forward:17\nkey_key.jump:57\n";
+        String old =
+                "version:47\r\nfov:0.5\r\nkey_key.forward:30\r\nkey_key.sprint.toggle:-98\r\n"
+                        + "key_key.zoom:46\nkey_broken:abc\nkey_:5\nkey_key.zoom:47\n";
+        expect(
+                "keepKeyLines mod keys",
+                "key_key.sprint.toggle:-98\nkey_key.zoom:46\n",
+                run.apply(written, old));
+        expect("keepKeyLines nothing missing", "", run.apply(written, written));
+        expect("keepKeyLines no old file", "", run.apply(written, null));
+        expect("keepKeyLines empty old", "", run.apply(written, ""));
+    }
+
+    private static void expect(String label, String want, String got) {
+        if (!want.equals(got)) {
+            failures++;
+            System.out.println("FAIL " + label + ": [" + got + "], want [" + want + "]");
+        }
     }
 
     private static float mix(float a, float b, float t) {
