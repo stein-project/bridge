@@ -37,6 +37,9 @@ final class VideoDrawing {
 
     private VideoDrawing() {}
 
+    /** The slider clicked last: only it takes the wheel, and it stays lit (VideoScreen). */
+    static VideoSettings.Entry focused;
+
     static void panel(
             VideoScreen screen,
             VideoLayout l,
@@ -204,7 +207,7 @@ final class VideoDrawing {
             if (hover || e == dragging) {
                 hint = e.hint.get();
             }
-            row(l, e, y, h, hover, e == dragging, dragAt, alpha, delta);
+            row(l, e, y, h, hover || e == focused, e == dragging, dragAt, alpha, delta);
             y += h;
         }
         // more above or below: a thin bar on the panel's edge says how much and where
