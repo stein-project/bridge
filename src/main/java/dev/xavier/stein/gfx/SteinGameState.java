@@ -266,6 +266,9 @@ public final class SteinGameState {
                 EntityLook look = EntityLooks.of(entity);
                 if (look.tintOverDamage && look.tint >>> 24 != 0) {
                     overDamage(look.tint, OVERLAY);
+                } else {
+                    // The game put its red (1, 0, 0, 0.3); the player's damage color goes instead.
+                    SteinOverDamage.damage(OVERLAY);
                 }
             }
         }
