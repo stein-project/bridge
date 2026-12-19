@@ -89,6 +89,9 @@ final class DiagSingleplayerScene {
                         true,
                         false,
                         WorldType.DEFAULT);
+        if (DiagOptions.SP_COMMANDS) {
+            settings.enableCommands();
+        }
         // Through the client's task queue: loading draws its own progress screen
         // (Display.update inside it), and here we are already inside a Display.update.
         mc.addScheduledTask(

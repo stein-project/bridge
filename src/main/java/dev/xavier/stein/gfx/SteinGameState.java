@@ -43,6 +43,7 @@ public final class SteinGameState {
     private SteinGameState() {}
 
     private static final MethodHandle BOOL; // bfl$c.b: enabled
+    private static final MethodHandle BOOL_SET; // the same field, written back by glPopAttrib
     private static final Object ALPHA; // bfl$a: test (a), function (b), reference (c)
     private static final MethodHandle ALPHA_TEST;
     private static final MethodHandle ALPHA_FUNC;
@@ -103,6 +104,10 @@ public final class SteinGameState {
             MethodHandles.Lookup g = MethodHandles.privateLookupIn(gsm, l);
             Class<?> bool = Obf.cls("bfl$c");
             BOOL = getter(l, bool, "b", boolean.class);
+            BOOL_SET =
+                    MethodHandles.privateLookupIn(bool, l)
+                            .findSetter(bool, "b", boolean.class)
+                            .asType(methodType(void.class, Object.class, boolean.class));
 
             Class<?> alpha = Obf.cls("bfl$a");
             ALPHA = g.findStaticGetter(gsm, "a", alpha).invoke();
@@ -367,6 +372,48 @@ public final class SteinGameState {
     public static boolean light(int i) {
         try {
             return i < LIGHTS.length && (boolean) BOOL.invokeExact(LIGHTS[i]);
+        } catch (Throwable e) {
+            throw readFailed(e);
+        }
+    }
+
+    /** Bit 8 of {@link #lightSwitches}: GL_LIGHTING; bit 9: GL_COLOR_MATERIAL. */
+    public static final int SWITCH_LIGHTING = 1 << 8;
+
+    public static final int SWITCH_COLOR_MATERIAL = 1 << 9;
+
+    /**
+     * What glPushAttrib(GL_LIGHTING_BIT or GL_ENABLE_BIT) keeps of the switches the renderer reads
+     * from the cache: GL_LIGHT0..7 enabled (bits 0..7), GL_LIGHTING and GL_COLOR_MATERIAL.
+     */
+    public static int lightSwitches() {
+        int bits = 0;
+        for (int i = 0; i < LIGHTS.length; i++) {
+            if (light(i)) {
+                bits |= 1 << i;
+            }
+        }
+        if (lighting()) {
+            bits |= SWITCH_LIGHTING;
+        }
+        if (colorMaterial()) {
+            bits |= SWITCH_COLOR_MATERIAL;
+        }
+        return bits;
+    }
+
+    /**
+     * glPopAttrib: the switches back in the cache, as the driver puts them back in its own state.
+     * The game only writes the cache through GlStateManager, which calls the driver only when the
+     * cache changes, so the cache is the state here.
+     */
+    public static void setLightSwitches(int bits) {
+        try {
+            for (int i = 0; i < LIGHTS.length; i++) {
+                BOOL_SET.invokeExact(LIGHTS[i], (bits & 1 << i) != 0);
+            }
+            BOOL_SET.invokeExact(LIGHTING, (bits & SWITCH_LIGHTING) != 0);
+            BOOL_SET.invokeExact(COLOR_MATERIAL, (bits & SWITCH_COLOR_MATERIAL) != 0);
         } catch (Throwable e) {
             throw readFailed(e);
         }

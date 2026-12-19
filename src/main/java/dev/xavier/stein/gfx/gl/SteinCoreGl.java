@@ -10,6 +10,7 @@ package dev.xavier.stein.gfx.gl;
 
 import dev.xavier.stein.bridge.engine.GLMatrix;
 import dev.xavier.stein.bridge.engine.Mat4;
+import dev.xavier.stein.gfx.SteinGameState;
 import dev.xavier.stein.gfx.SteinGfxOptions;
 import dev.xavier.stein.gfx.SteinTessCapture;
 import dev.xavier.stein.gfx.game.SteinGameGl;
@@ -282,9 +283,64 @@ public final class SteinCoreGl {
 
     public static void glTexGenfv(int coord, int pname, FloatBuffer b) {}
 
-    public static void glPushAttrib(int mask) {}
+    // ---- attribute stack: the light state (the core has no glPushAttrib) ----
 
-    public static void glPopAttrib() {}
+    private static final int ATTRIB_BITS = GL11.GL_LIGHTING_BIT | GL11.GL_ENABLE_BIT;
+
+    /** The driver's minimum attribute stack depth. */
+    private static final int ATTRIB_DEPTH = 16;
+
+    private static final int[] ATTRIB_MASK = new int[ATTRIB_DEPTH];
+    private static final int[] ATTRIB_SWITCHES = new int[ATTRIB_DEPTH];
+    private static final float[][][] ATTRIB_LIGHTS = new float[ATTRIB_DEPTH][8][16];
+    private static final float[][] ATTRIB_AMBIENT = new float[ATTRIB_DEPTH][4];
+    private static int attribDepth;
+
+    /**
+     * Keeps the light state glPopAttrib gives back: with GL_LIGHTING_BIT the lights (eye-space
+     * position, colors) and the model ambient; with it or GL_ENABLE_BIT which lights, the lighting
+     * and the color material are on. The item frame draws its item between a push and a pop
+     * (RenderHelper.enableStandardItemLighting then disableStandardItemLighting): without the pop,
+     * lights 0 and 1 stayed off and everything after the first frame with an item was lit by the
+     * ambient alone, darker. The other enable switches are left as they are: in the game's only
+     * caller they end as they started.
+     */
+    public static void glPushAttrib(int mask) {
+        int d = attribDepth++;
+        if (d >= ATTRIB_DEPTH) {
+            return; // overflow: nothing kept, as the driver; the pop that matches it does nothing
+        }
+        ATTRIB_MASK[d] = mask;
+        if ((mask & ATTRIB_BITS) != 0) {
+            ATTRIB_SWITCHES[d] = SteinGameState.lightSwitches();
+        }
+        if ((mask & GL11.GL_LIGHTING_BIT) != 0) {
+            for (int i = 0; i < 8; i++) {
+                System.arraycopy(LIGHTS[i], 0, ATTRIB_LIGHTS[d][i], 0, 16);
+            }
+            System.arraycopy(MODEL_AMBIENT, 0, ATTRIB_AMBIENT[d], 0, 4);
+        }
+    }
+
+    public static void glPopAttrib() {
+        if (attribDepth == 0) {
+            return; // underflow: the driver does nothing either
+        }
+        int d = --attribDepth;
+        if (d >= ATTRIB_DEPTH) {
+            return;
+        }
+        int mask = ATTRIB_MASK[d];
+        if ((mask & GL11.GL_LIGHTING_BIT) != 0) {
+            for (int i = 0; i < 8; i++) {
+                System.arraycopy(ATTRIB_LIGHTS[d][i], 0, LIGHTS[i], 0, 16);
+            }
+            System.arraycopy(ATTRIB_AMBIENT[d], 0, MODEL_AMBIENT, 0, 4);
+        }
+        if ((mask & ATTRIB_BITS) != 0) {
+            SteinGameState.setLightSwitches(ATTRIB_SWITCHES[d]);
+        }
+    }
 
     public static void glMultiTexCoord2f(int unit, float s, float t) {}
 

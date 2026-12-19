@@ -112,6 +112,7 @@ listed at the end.
 - `-Dsteinbridge.diag.gearItems=item,item...`: items put in the hotbar from the second slot, then in the inventory (default: none).
 - `-Dsteinbridge.diag.packAtSec=S:name`: at second S, switches to the resource pack folder or zip `name` (empty: none) and reloads the resources, as the pack screen does (default: off).
 - `-Dsteinbridge.diag.singleplayerMode=N`: game type of a world the singleplayer scene creates (0 survival, 1 creative; default 0).
+- `-Dsteinbridge.diag.singleplayerCommands=true`: a world the singleplayer scene creates allows commands (for `chat` scenes that build with /setblock and /summon).
 - `-Dsteinbridge.diag.creativeTabs=S:tab|...`: at second S, the open creative inventory switches to that tab index (8 combat, 11 the player's inventory; default: none).
 - `-Dsteinbridge.diag.reloadChunksEverySec=N`: reloads the terrain every N seconds (default: off).
 - `-Dsteinbridge.diag.graphicsAtSec=S:1,S:0...`: switches Fancy (1) or Fast (0) graphics at second S (default: none).
