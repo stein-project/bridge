@@ -14,6 +14,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -32,9 +33,12 @@ import java.nio.file.StandardCopyOption;
  * saveOptions) flushes it, forces it to disk and moves it over options.txt in one atomic step, so
  * the file is always the old complete one or the new complete one. If a write failed, the temporary
  * file is dropped and options.txt is left as it was. The text written is the game's, byte for byte
- * (same lines, same default charset as FileWriter).
+ * (same lines, same default charset as FileWriter), plus the key lines of mods it did not know at
+ * that moment, kept from the old file ({@link KeepKeyLines}).
  */
 public final class OptionsWriter extends FileWriter {
+
+    private static final boolean VANILLA_KEYS = GuiFixOptions.VANILLA_KEY_LINES;
 
     private final FileOutputStream out;
     private final File target;
@@ -96,6 +100,34 @@ public final class OptionsWriter extends FileWriter {
         }
     }
 
+    /**
+     * Appends the key lines of the old options.txt that this save left out ({@link KeepKeyLines}):
+     * the keys of mods not registered yet, turned off or that failed to load. Read in the charset
+     * the writer used (FileWriter's default), so the lines go back byte for byte. A file that
+     * cannot be read leaves the save as the game wrote it.
+     */
+    private void keepKeys() throws IOException {
+        if (VANILLA_KEYS || !target.isFile()) {
+            return;
+        }
+        Charset cs = Charset.forName(getEncoding());
+        String written = new String(Files.readAllBytes(temp.toPath()), cs);
+        String old;
+        try {
+            old = new String(Files.readAllBytes(target.toPath()), cs);
+        } catch (IOException e) {
+            return;
+        }
+        String missing = KeepKeyLines.missing(written, old);
+        if (!missing.isEmpty()) {
+            if (!written.isEmpty() && !written.endsWith("\n")) {
+                super.write("\n", 0, 1);
+            }
+            super.write(missing, 0, missing.length());
+            super.flush();
+        }
+    }
+
     /** Flushes, forces to disk and moves the file over options.txt (or drops it on a failure). */
     @Override
     public void close() throws IOException {
@@ -106,6 +138,7 @@ public final class OptionsWriter extends FileWriter {
         try {
             if (!failed) {
                 super.flush();
+                keepKeys();
                 out.getFD().sync();
             }
         } catch (IOException e) {

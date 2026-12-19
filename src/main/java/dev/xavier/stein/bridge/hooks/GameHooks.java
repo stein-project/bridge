@@ -12,6 +12,7 @@ import dev.xavier.stein.bridge.bench.Bench;
 import dev.xavier.stein.bridge.bench.BenchZones;
 import dev.xavier.stein.bridge.core.Log;
 import dev.xavier.stein.bridge.engine.FrameTime;
+import dev.xavier.stein.bridge.engine.FullscreenSave;
 import dev.xavier.stein.bridge.engine.LoadingScreen;
 import dev.xavier.stein.bridge.showcase.Showcase;
 import dev.xavier.stein.gfx.SteinGfxSelfTest;
@@ -127,6 +128,7 @@ public final class GameHooks {
 
     /** After startGame. */
     public static void afterStartGame() {
+        FullscreenSave.gameStarted();
         LoadingScreen.startupEnd();
         SteinGfxSelfTest.runIfRequested();
         if (SINK != null) {

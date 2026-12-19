@@ -263,6 +263,7 @@ listed at the end.
 - `-Dsteinbridge.opt.vanillaChatClose=true`: a server closing a window also closes the chat being typed, and the message is lost (default: the chat stays open).
 - `-Dsteinbridge.opt.vanillaSidebarText=true`: the sidebar's text is drawn with an alpha of 1/8, so it fades whenever blending was left on before it (default: opaque).
 - `-Dsteinbridge.opt.vanillaFullscreenSave=true`: switching to and from fullscreen with the key is not written to options.txt (default: saved, so the next start opens the same way).
+- `-Dsteinbridge.opt.vanillaKeyLines=true`: saving the options drops the keys of mods not registered at that moment (still starting, turned off or failed), and they go back to their defaults (default: their lines are kept).
 - `-Dsteinbridge.opt.vanillaBookHover=true`: a book's hover text is drawn before its buttons, which cover it (default: after them).
 
 ## NetFixOptions
