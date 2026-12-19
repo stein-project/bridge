@@ -92,6 +92,10 @@ public final class Surface {
         GlStateManager.enableAlpha();
         GlStateManager.alphaFunc(GL11.GL_GREATER, 0.0F);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        // A background never hides what comes after it: without writing depth. The game draws the
+        // hotbar's frame behind its items (zLevel -90), and a background written at 0 covered the
+        // frame and left the slots dark gray, with only the items over it.
+        GlStateManager.depthMask(false);
         Tessellator tess = Tessellator.getInstance();
         WorldRenderer wr = tess.getWorldRenderer();
         wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
@@ -108,6 +112,7 @@ public final class Surface {
         // Middle.
         quad(wr, x1, y1, x2, y2, mid, mid, mid, mid);
         tess.draw();
+        GlStateManager.depthMask(true);
         GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
     }
 
