@@ -194,6 +194,7 @@ public final class VideoScreen extends GuiScreen {
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
+        VideoDrawing.focused = null;
         if (calibrating >= 0) {
             VideoCalibration.cancel(); // closed halfway
         }
@@ -294,6 +295,7 @@ public final class VideoScreen extends GuiScreen {
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
         VideoLayout.Hit hit = layout.hit(mouseX, mouseY);
+        VideoDrawing.focused = null; // a click on a slider takes it back below
         if (hidden && calibrating < 0 && (hit == null || hit.kind != VideoLayout.Kind.BACK)) {
             // anywhere but back, the hide button included: the menu comes back
             hidden = false;
@@ -376,6 +378,7 @@ public final class VideoScreen extends GuiScreen {
             return;
         }
         dragging = e;
+        VideoDrawing.focused = e; // the calibration's sliders too
         dragX = x;
         dragW = Math.max(1, w);
         fine = false;
@@ -463,7 +466,8 @@ public final class VideoScreen extends GuiScreen {
             return;
         }
         if (e.kind == VideoSettings.Kind.SLIDER) {
-            // only the track (and a little around it) grabs: a click on the name changes nothing
+            // a clicked slider takes the wheel; only the track (and a little around it) grabs
+            VideoDrawing.focused = e;
             if (mouseX >= hit.trackX - 6) {
                 drag(e, hit.trackX, hit.trackW, mouseX);
             }
@@ -498,11 +502,13 @@ public final class VideoScreen extends GuiScreen {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
         if (wheel != 0 && !hidden) {
-            // over a slider, the wheel moves it one value (up raises it); elsewhere it scrolls
+            // only over the slider clicked last does the wheel move it one value (up raises it):
+            // elsewhere it scrolls, so scrolling the list never gets caught on a slider
             VideoLayout.Hit hit = layout.hit(Ui.mouseX(this), Ui.mouseY(this));
-            if (hit != null && hit.entry != null && hit.entry.kind == VideoSettings.Kind.SLIDER) {
+            if (hit != null && hit.entry != null && hit.entry == VideoDrawing.focused) {
                 step(hit.entry, wheel > 0 ? 1 : -1, false);
             } else {
+                VideoDrawing.focused = null; // the list moves: a slider sliding under the mouse
                 layout.scroll(wheel > 0 ? -1 : 1);
             }
         }
