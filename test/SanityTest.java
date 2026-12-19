@@ -56,6 +56,32 @@ public class SanityTest {
                 }
             }
         }
+        // Any damage color and strength the player picks, with and without a tint over it.
+        float[][] damages = {{0.18f, 0.42f, 1f, 0.15f}, {1f, 1f, 1f, 0.3f}, {0.6f, 0f, 0f, 0f}};
+        int[] over = {0x00000000, 0x8000A0FF, 0xFF00FF00};
+        for (float[] d : damages) {
+            for (int tint : over) {
+                dev.xavier.stein.gfx.SteinOverDamage.overDamage(tint, d[0], d[1], d[2], d[3], out);
+                float s = (tint >>> 24) / 255f;
+                float[] t = {
+                    (tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f
+                };
+                for (float c : bases) {
+                    for (int k = 0; k < 3; k++) {
+                        check(
+                                "damageColor "
+                                        + d[3]
+                                        + "/"
+                                        + Integer.toHexString(tint)
+                                        + "["
+                                        + k
+                                        + "]",
+                                mix(mix(c, d[k], d[3]), t[k], s),
+                                mix(c, out[k], out[3]));
+                    }
+                }
+            }
+        }
     }
 
     /** The SRV lookup keeps only the IPv4 name servers, and leaves alone a list without IPv6. */

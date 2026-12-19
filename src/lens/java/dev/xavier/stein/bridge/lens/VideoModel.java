@@ -579,6 +579,7 @@ final class VideoModel implements VideoSettings.Source {
                         () -> c.armor,
                         () -> c.armor = !c.armor,
                         null));
+        damage();
         steps(
                 "steinlens.nametags",
                 NAMETAG_STEPS,
@@ -586,6 +587,34 @@ final class VideoModel implements VideoSettings.Source {
                 v -> c.nametagDistance = v,
                 v -> v > 0 ? tr("steinlens.nametags.blocks", v) : tr("steinlens.nametags.default"),
                 null);
+    }
+
+    /**
+     * The flash a player or mob takes when hit: its color and how strong it is, from none to the
+     * game's. The color only counts while the flash shows.
+     */
+    private void damage() {
+        int colors = LensConfig.DAMAGE_COLORS.length;
+        choice(
+                "steinlens.damageColor",
+                () -> tr("steinlens.damageColor." + c.damageColor),
+                () -> c.damageColor = (c.damageColor + 1) % colors,
+                () -> c.damageColor = (c.damageColor + colors - 1) % colors,
+                () -> c.damageStrength > 0);
+        entries.add(
+                Entry.slider(
+                        () -> tr("steinlens.damageStrength"),
+                        () ->
+                                c.damageStrength == 100
+                                        ? tr("steinlens.default")
+                                        : c.damageStrength == 0
+                                                ? tr("options.off")
+                                                : c.damageStrength + "%",
+                        () -> tr("steinlens.damageStrength.hint"),
+                        null,
+                        () -> c.damageStrength / 100.0,
+                        f -> c.damageStrength = (int) Math.round(f * 20) * 5,
+                        false));
     }
 
     /**

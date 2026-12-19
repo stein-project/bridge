@@ -25,6 +25,7 @@ import dev.xavier.stein.bridge.showcase.VideoSettings;
 import dev.xavier.stein.gfx.SteinChunkFade;
 import dev.xavier.stein.gfx.SteinHdr;
 import dev.xavier.stein.gfx.SteinMotionBlur;
+import dev.xavier.stein.gfx.SteinOverDamage;
 import dev.xavier.stein.gfx.SteinPostFx;
 import dev.xavier.stein.gfx.SteinRenderScale;
 import dev.xavier.stein.gfx.SteinTextureFilter;
@@ -394,6 +395,8 @@ public final class Lens implements HookSink {
         Visuals.setNametagDistance(config.nametagDistance);
         Visuals.setArmorVisible(config.armor);
         Visuals.setHurtShake(config.hurtShake / 100.0F);
+        SteinOverDamage.configure(
+                LensConfig.DAMAGE_COLORS[config.damageColor], config.damageStrength / 100.0F);
         CustomSky.setEnabled(config.customSky);
         // the bloom stays off until it is refined (the saved choice is kept for then)
         SteinPostFx.configure(SteinPostFx.BLOOM_OFF, config.smoothEdges, config.sharpen);

@@ -404,10 +404,11 @@ final class SteinPlayerPoseCollect {
             ovB = OVER[2];
             ovA = OVER[3];
         } else if (hurtNow) {
-            ovR = 1f;
-            ovG = 0f;
-            ovB = 0f;
-            ovA = 0.3f;
+            SteinOverDamage.damage(OVER); // the player's damage color (the game's red by default)
+            ovR = OVER[0];
+            ovG = OVER[1];
+            ovB = OVER[2];
+            ovA = OVER[3];
         } else if (tinted) {
             ovR = (tint >> 16 & 255) / 255f;
             ovG = (tint >> 8 & 255) / 255f;

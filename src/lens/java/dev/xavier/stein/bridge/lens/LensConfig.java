@@ -113,6 +113,20 @@ final class LensConfig {
     /** The camera's roll on taking damage, in percent of the game's (Visuals.setHurtShake). */
     int hurtShake = 100;
 
+    /**
+     * The colors a player or mob can flash when hit, RGB: the game's red first, then the ones the
+     * damage color option offers (steinlens.damageColor.N).
+     */
+    static final int[] DAMAGE_COLORS = {
+        0xFF0000, 0xA00000, 0xFF4F9A, 0xFF8000, 0x9A3CFF, 0x2F6BFF, 0xFFFFFF
+    };
+
+    /** The damage flash's color, an index into {@link #DAMAGE_COLORS} (0 = the game's red). */
+    int damageColor = 0;
+
+    /** The damage flash's strength, in percent of the game's (SteinOverDamage.configure). */
+    int damageStrength = 100;
+
     /** Bloom: 0 off, 1 low, 2 high (the SteinPostFx.BLOOM_*). */
     int bloom = 0;
 
@@ -276,6 +290,8 @@ final class LensConfig {
             nametagDistance = integer(o, "nametagDistance", nametagDistance, 0, 64);
             armor = bool(o, "armor", armor);
             hurtShake = integer(o, "hurtShake", hurtShake, 0, 100);
+            damageColor = integer(o, "damageColor", damageColor, 0, DAMAGE_COLORS.length - 1);
+            damageStrength = integer(o, "damageStrength", damageStrength, 0, 100);
             bloom = integer(o, "bloom", bloom, 0, 2);
             smoothEdges = bool(o, "smoothEdges", smoothEdges);
             anisotropy = integer(o, "anisotropy", anisotropy, 1, 16);
@@ -363,6 +379,8 @@ final class LensConfig {
         o.addProperty("nametagDistance", nametagDistance);
         o.addProperty("armor", armor);
         o.addProperty("hurtShake", hurtShake);
+        o.addProperty("damageColor", damageColor);
+        o.addProperty("damageStrength", damageStrength);
         o.addProperty("bloom", bloom);
         o.addProperty("smoothEdges", smoothEdges);
         o.addProperty("anisotropy", anisotropy);
