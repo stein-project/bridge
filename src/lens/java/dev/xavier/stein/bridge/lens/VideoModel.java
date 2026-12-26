@@ -150,7 +150,7 @@ final class VideoModel implements VideoSettings.Source {
         graphicsApi();
         game(GameSettings.Options.RENDER_DISTANCE, "renderDistance");
         game(GameSettings.Options.FRAMERATE_LIMIT, "framerate");
-        game(GameSettings.Options.ENABLE_VSYNC, "vsync");
+        LightEntries.vsync(entries, c);
         game(GameSettings.Options.USE_FULLSCREEN, "fullscreen");
         game(GameSettings.Options.GUI_SCALE, "guiScale");
         game(GameSettings.Options.GAMMA, "gamma");
@@ -657,6 +657,7 @@ final class VideoModel implements VideoSettings.Source {
     private void performance() {
         topic("performance");
         game(GameSettings.Options.USE_VBO, "vbo");
+        LightEntries.lowDetail(entries, c);
         toggle(
                 "steinlens.directRender",
                 () -> c.directRender,

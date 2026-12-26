@@ -1106,10 +1106,15 @@ public final class SteinVkDevice extends SteinDevice {
     }
 
     @Override
-    public void vsync(boolean on) {
+    public void vsync(boolean on, boolean fast) {
         if (swapchain != null) {
-            swapchain.vsync(on);
+            swapchain.vsync(on, fast);
         }
+    }
+
+    @Override
+    public boolean fastVsyncAvailable() {
+        return swapchain != null && swapchain.mailbox();
     }
 
     @Override

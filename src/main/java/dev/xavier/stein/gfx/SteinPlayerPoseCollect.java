@@ -15,6 +15,7 @@ import static dev.xavier.stein.gfx.SteinPlayerPoseJobs.*;
 import static dev.xavier.stein.gfx.SteinPlayerPoseModels.*;
 
 import dev.xavier.stein.bridge.engine.GLMatrix;
+import dev.xavier.stein.bridge.engine.LowDetail;
 import dev.xavier.stein.bridge.engine.ModelFixes;
 import dev.xavier.stein.bridge.engine.NameCache;
 import dev.xavier.stein.bridge.engine.OldAnimations;
@@ -354,7 +355,7 @@ final class SteinPlayerPoseCollect {
             helmetAny = false;
         }
         // the parts a mod leaves out (EntityLook): their layers do not run
-        hiddenParts = EntityLooks.of(e).hiddenParts;
+        hiddenParts = EntityLooks.of(e).hiddenParts | LowDetail.hiddenParts();
         if ((hiddenParts & EntityLook.PART_HELD_ITEM) != 0) {
             layers &= ~L_HELD;
         }

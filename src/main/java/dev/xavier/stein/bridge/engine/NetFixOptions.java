@@ -27,6 +27,20 @@ public final class NetFixOptions {
     static final boolean VANILLA_TEAMS = Opt.flag("steinbridge.opt.vanillaTeams");
 
     /**
+     * {@code -Dsteinbridge.opt.vanillaObjectives=true}: a scoreboard objective packet that creates
+     * one that exists, or removes or renames one that does not, throws and is lost (default: an
+     * update of the existing one, or ignored).
+     */
+    static final boolean VANILLA_OBJECTIVES = Opt.flag("steinbridge.opt.vanillaObjectives");
+
+    /**
+     * {@code -Dsteinbridge.opt.vanillaLateData=true}: a player spawned without data throws, and a
+     * dropped item whose data has not arrived writes an error line each time it is drawn (default:
+     * neither).
+     */
+    static final boolean VANILLA_LATE_DATA = Opt.flag("steinbridge.opt.vanillaLateData");
+
+    /**
      * {@code -Dsteinbridge.opt.vanillaWorldlessPackets=true}: play packets that need the world are
      * handled even while there is none, and throw (default: left out, with a log line).
      */

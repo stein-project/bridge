@@ -51,7 +51,7 @@ public final class NeighbourPos {
     /** More slots than offset calls in one updateVertexBrightness (15); a power of two. */
     private static final int CORNERS = 16;
 
-    private static final ThreadLocal<Slots> SLOTS = ThreadLocal.withInitial(Slots::new);
+    private static final ThreadSlot<Slots> SLOTS = new ThreadSlot<>(Slots::new);
 
     private NeighbourPos() {}
 

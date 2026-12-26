@@ -141,10 +141,19 @@ final class SteinVkSwapchain {
     private final long[] frameValue = new long[FRAMES];
     private int slot;
 
-    private boolean vsync = true;
+    private static final int VSYNC_OFF = 0;
+    private static final int VSYNC_ON = 1;
+
+    /** No tearing and no waiting: each refresh shows the newest finished frame (MAILBOX). */
+    private static final int VSYNC_FAST = 2;
+
+    private int vsync = VSYNC_ON;
 
     /** VSync as the render thread last asked (the presenting thread rebuilds when it differs). */
-    private volatile boolean vsyncWanted = true;
+    private volatile int vsyncWanted = VSYNC_ON;
+
+    /** The window has MAILBOX. */
+    private boolean mailbox;
 
     private boolean stale = true;
 
@@ -188,11 +197,18 @@ final class SteinVkSwapchain {
             // whether the window offers HDR, known from the start (a minimized window builds no
             // swapchain, and the option would stay unavailable)
             surfaceFormat(stack);
+            mailbox = has(presentModes(stack), VK_PRESENT_MODE_MAILBOX_KHR);
         }
     }
 
-    void vsync(boolean on) {
-        vsyncWanted = on; // the swapchain is rebuilt on the thread that presents
+    /** The swapchain is rebuilt on the thread that presents. */
+    void vsync(boolean on, boolean fast) {
+        vsyncWanted = !on ? VSYNC_OFF : fast ? VSYNC_FAST : VSYNC_ON;
+    }
+
+    /** Whether the window has MAILBOX, the fast VSync's mode. */
+    boolean mailbox() {
+        return mailbox;
     }
 
     /**
@@ -726,7 +742,7 @@ final class SteinVkSwapchain {
                         "vulkan: present mode "
                                 + modeName(mode)
                                 + " (vsync "
-                                + vsync
+                                + vsyncName(vsync)
                                 + ", "
                                 + count
                                 + " images)");
@@ -832,30 +848,45 @@ final class SteinVkSwapchain {
         return fallback;
     }
 
-    private int presentMode(MemoryStack stack) {
+    private IntBuffer presentModes(MemoryStack stack) {
         IntBuffer n = stack.mallocInt(1);
         vkGetPhysicalDeviceSurfacePresentModesKHR(device.physical(), surface, n, null);
         IntBuffer modes = stack.mallocInt(n.get(0));
         vkGetPhysicalDeviceSurfacePresentModesKHR(device.physical(), surface, n, modes);
-        int[] wanted =
-                vsync
-                        ? LATENCY_FIX ? new int[] {VK_PRESENT_MODE_FIFO_RELAXED_KHR} : new int[0]
-                        : SteinVkOptions.MAILBOX
-                                // no tearing, the newest frame replaces the waiting one
-                                ? new int[] {
-                                    VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR
-                                }
-                                : new int[] {
-                                    VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR
-                                };
-        for (int want : wanted) {
-            for (int i = 0; i < modes.capacity(); i++) {
-                if (modes.get(i) == want) {
-                    return want;
-                }
+        return modes;
+    }
+
+    private static boolean has(IntBuffer modes, int mode) {
+        for (int i = 0; i < modes.capacity(); i++) {
+            if (modes.get(i) == mode) {
+                return true;
             }
         }
-        return VK_PRESENT_MODE_FIFO_KHR; // the only one every driver has
+        return false;
+    }
+
+    private int presentMode(MemoryStack stack) {
+        IntBuffer modes = presentModes(stack);
+        // no tearing, the newest frame replaces the waiting one
+        if ((vsync == VSYNC_FAST || vsync == VSYNC_OFF && SteinVkOptions.MAILBOX)
+                && has(modes, VK_PRESENT_MODE_MAILBOX_KHR)) {
+            return VK_PRESENT_MODE_MAILBOX_KHR;
+        }
+        if (vsync != VSYNC_OFF) {
+            return LATENCY_FIX && has(modes, VK_PRESENT_MODE_FIFO_RELAXED_KHR)
+                    ? VK_PRESENT_MODE_FIFO_RELAXED_KHR
+                    : VK_PRESENT_MODE_FIFO_KHR;
+        }
+        if (has(modes, VK_PRESENT_MODE_IMMEDIATE_KHR)) {
+            return VK_PRESENT_MODE_IMMEDIATE_KHR;
+        }
+        return has(modes, VK_PRESENT_MODE_MAILBOX_KHR)
+                ? VK_PRESENT_MODE_MAILBOX_KHR
+                : VK_PRESENT_MODE_FIFO_KHR; // the only one every driver has
+    }
+
+    private static String vsyncName(int vsync) {
+        return vsync == VSYNC_FAST ? "fast" : vsync == VSYNC_ON ? "on" : "off";
     }
 
     private static String modeName(int mode) {

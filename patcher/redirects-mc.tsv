@@ -205,6 +205,12 @@ avh	a	()V	loadOptions	dev/xavier/stein/bridge/engine/FramerateScale	static	avh.<
 auo	e	(Ljava/lang/String;)Laul;	create	dev/xavier/stein/bridge/engine/TeamPackets	static	bcy.a(Lhr;)V
 auo	d	(Ljava/lang/String;)Laul;	team	dev/xavier/stein/bridge/engine/TeamPackets	static	bcy.a(Lhr;)V
 auo	a	(Ljava/lang/String;Laul;)V	removeMember	dev/xavier/stein/bridge/engine/TeamPackets	static	bcy.a(Lhr;)V
+# Scoreboard objective packets (engine/ObjectivePackets), the same for objectives.
+auo	a	(Ljava/lang/String;Lauu;)Lauk;	create	dev/xavier/stein/bridge/engine/ObjectivePackets	static	bcy.a(Lhq;)V
+auo	b	(Ljava/lang/String;)Lauk;	objective	dev/xavier/stein/bridge/engine/ObjectivePackets	static	bcy.a(Lhq;)V
+# A player spawned without data and an item whose data has not arrived (engine/LateData).
+pz	c	()Ljava/util/List;	watched	dev/xavier/stein/bridge/engine/LateData	static	fp.a()Ljava/util/List;
+org/apache/logging/log4j/Logger	error	(Ljava/lang/String;)V	noItem	dev/xavier/stein/bridge/engine/LateData	static	uz.l()Lzx;
 # No full garbage collection on the game thread at each world change (engine/WorldSwitch): the System.gc of
 # Minecraft.loadWorld and of launchIntegratedServer; and the title of the previous server cleared on each join
 # (before handleJoinGame's loadWorld).

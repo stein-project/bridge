@@ -426,3 +426,5 @@ bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a
 bfk	d	(F)V	hurtCamera	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.b(FI)V
 bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.a(FI)V
 bfk	e	(F)V	viewBobbing	dev/xavier/stein/bridge/hooks/GameHooksPoints	static	bfk.b(FI)V
+# TextureMap.updateAnimations in tick (LowDetail, the still textures option).
+bmh	d	()V	updateAnimations	dev/xavier/stein/bridge/engine/LowDetail	static	bmh.e()V

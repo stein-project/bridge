@@ -363,9 +363,6 @@ public final class SteinGameFramebuffers {
     public static void colorMask(boolean r, boolean g, boolean b, boolean a) {
         colorMaskAll = r && g && b && a;
         colorMaskNone = !r && !g && !b && !a;
-        if (!colorMaskAll && !colorMaskNone) {
-            warnPartialMask();
-        }
     }
 
     private static boolean warnedMask;
@@ -385,6 +382,9 @@ public final class SteinGameFramebuffers {
     /** glClear on the bound target, inside the scissor when it is on. */
     public static void clear(int mask, int[] scissor) {
         boolean color = (mask & GL11.GL_COLOR_BUFFER_BIT) != 0 && colorMaskAll;
+        if ((mask & GL11.GL_COLOR_BUFFER_BIT) != 0 && !colorMaskAll && !colorMaskNone) {
+            warnPartialMask();
+        }
         boolean depth = (mask & GL11.GL_DEPTH_BUFFER_BIT) != 0 && depthMask;
         if (!color && !depth) {
             return;
