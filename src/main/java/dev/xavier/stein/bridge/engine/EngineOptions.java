@@ -583,6 +583,19 @@ public final class EngineOptions {
     static final boolean VANILLA_FACINGS = Opt.flag("steinbridge.opt.vanillaFacings");
 
     /**
+     * {@code -Dsteinbridge.opt.vanillaEntityOcclusion=true}: entities wholly behind a wall are
+     * drawn, as the game does (default: their body is left out; see {@link EntityOcclusion}).
+     */
+    static final boolean VANILLA_ENTITY_OCCLUSION =
+            Opt.flag("steinbridge.opt.vanillaEntityOcclusion");
+
+    /**
+     * {@code -Dsteinbridge.diag.entityOcclusionStats=true}: logs every 5 s how many entity draws
+     * were left out for being behind a wall (default: off).
+     */
+    static final boolean ENTITY_OCCLUSION_STATS = Opt.flag("steinbridge.diag.entityOcclusionStats");
+
+    /**
      * {@code -Dsteinbridge.opt.vanillaIntCache=true}: the world generator's IntCache drops one
      * spare array on every reset, as the game does (default: keeps them; see {@link IntCachePool}).
      */

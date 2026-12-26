@@ -8,6 +8,7 @@
 
 package dev.xavier.stein.bridge.hooks;
 
+import dev.xavier.stein.bridge.engine.LowDetail;
 import dev.xavier.stein.gfx.SteinGameState;
 
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -267,7 +268,7 @@ final class GameHooksEntity {
         if (ghost(entity)) {
             return;
         }
-        int hidden = EntityLooks.of(entity).hiddenParts;
+        int hidden = EntityLooks.of(entity).hiddenParts | LowDetail.hiddenParts();
         if ((hidden & EntityLayers.LAYER_PARTS) != 0) {
             EntityLayers.render(
                     renderer,

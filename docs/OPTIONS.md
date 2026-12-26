@@ -217,6 +217,8 @@ listed at the end.
 - `-Dsteinbridge.opt.vanillaPendingTicks=true`: saving a chunk walks every scheduled block update of the world, as the game does (default: one index per save; see `PendingTicks`).
 - `-Dsteinbridge.opt.checkPendingTicks=true`: answers every chunk of a save both ways and compares the lists (default: off).
 - `-Dsteinbridge.opt.vanillaFacings=true`: the game's hot loops get a fresh copy of EnumFacing.values() on every call, as in 1.8.9 (default: one shared array; see `Facings`).
+- `-Dsteinbridge.opt.vanillaEntityOcclusion=true`: entities wholly behind a wall are drawn, as the game does (default: their body is left out; see `EntityOcclusion`).
+- `-Dsteinbridge.diag.entityOcclusionStats=true`: logs every 5 s how many entity draws were left out for being behind a wall (default: off).
 - `-Dsteinbridge.opt.vanillaIntCache=true`: the world generator's IntCache drops one spare array on every reset, as the game does (default: keeps them; see `IntCachePool`).
 - `-Dsteinbridge.opt.vanillaBiomeColors=true`: every grass, foliage and water tint of a chunk build reads the nine biomes around the block again (default: each position's colour computed once per build; see `BiomeColors`).
 - `-Dsteinbridge.opt.checkBiomeColors=true`: computes every tint both ways and compares (default: off).
@@ -274,6 +276,8 @@ listed at the end.
 `dev.xavier.stein.bridge.engine.NetFixOptions`
 
 - `-Dsteinbridge.opt.vanillaTeams=true`: a team packet for a team that already exists or that does not exist, or that removes a player from a team they are not on, throws and is lost whole (default: applied as later versions do).
+- `-Dsteinbridge.opt.vanillaObjectives=true`: a scoreboard objective packet that creates one that exists, or removes or renames one that does not, throws and is lost (default: an update of the existing one, or ignored).
+- `-Dsteinbridge.opt.vanillaLateData=true`: a player spawned without data throws, and a dropped item whose data has not arrived writes an error line each time it is drawn (default: neither).
 - `-Dsteinbridge.opt.vanillaWorldlessPackets=true`: play packets that need the world are handled even while there is none, and throw (default: left out, with a log line).
 - `-Dsteinbridge.opt.vanillaWorldGc=true`: every world change and every single player start asks for a full garbage collection on the game thread (default: left to the collector).
 - `-Dsteinbridge.opt.vanillaJoinTitles=true`: a title still on screen when joining a server (or the next server behind a proxy) stays on (default: cleared on each join).

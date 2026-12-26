@@ -15,6 +15,7 @@ import dev.xavier.stein.bridge.engine.ChunkKeep;
 import dev.xavier.stein.bridge.engine.ChunkPace;
 import dev.xavier.stein.bridge.engine.DirectRender;
 import dev.xavier.stein.bridge.engine.HitParticles;
+import dev.xavier.stein.bridge.engine.LowDetail;
 import dev.xavier.stein.bridge.engine.OldAnimations;
 import dev.xavier.stein.bridge.engine.Rain;
 import dev.xavier.stein.bridge.engine.Visuals;
@@ -51,6 +52,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
+
+import org.lwjgl.opengl.Display;
 
 import java.io.File;
 import java.io.IOException;
@@ -413,6 +416,12 @@ public final class Lens implements HookSink {
                 config.hdrLook,
                 config.hdrQuick);
         AngleTable.setCompact(config.compactAngles);
+        LowDetail.configure(
+                config.entityDistance,
+                config.tileDistance,
+                config.simplePlayers,
+                !config.animatedTextures);
+        Display.setFastVSync(config.fastVsync);
         Visuals.setFog(config.fog);
         Visuals.setCloudHeight(config.cloudHeight);
         DirectRender.setDirect(config.directRender);

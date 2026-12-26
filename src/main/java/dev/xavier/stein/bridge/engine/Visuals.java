@@ -241,6 +241,12 @@ public final class Visuals {
         }
         double outer = entityDistSquared;
         entityDistSquared = x * x + y * y + z * z;
+        if (LowDetail.entityTooFar(entity, entityDistSquared)
+                || EntityOcclusion.skip(render, entity, x, y, z)) {
+            entityDistSquared = outer; // behind a wall (only its name shows) or left out
+            return;
+        }
+        int outerParts = LowDetail.begin(entity, entityDistSquared);
         // A mod's visual scale (EntityLook): the whole draw grows about the entity's feet.
         float s = EntityLooks.active() ? EntityLooks.of(entity).scale : 1.0F;
         boolean scaled = s != 1.0F && s > 0.0F;
@@ -254,6 +260,7 @@ public final class Visuals {
             ((Render<Entity>) render).doRender((Entity) entity, x, y, z, yaw, partialTicks);
         } finally {
             entityDistSquared = outer;
+            LowDetail.end(outerParts);
             if (scaled) {
                 GLMatrix.popMatrix();
             }
@@ -363,7 +370,9 @@ public final class Visuals {
         if (armor
                 && (slot < 1
                         || slot > 4
-                        || !EntityLooks.of(entity).hides(EntityLook.PART_HELMET << 4 - slot))) {
+                        || ((EntityLooks.of(entity).hiddenParts | LowDetail.hiddenParts())
+                                        & EntityLook.PART_HELMET << 4 - slot)
+                                == 0)) {
             ((LayerArmorBase<ModelBase>) layer)
                     .renderLayer(
                             (EntityLivingBase) entity,

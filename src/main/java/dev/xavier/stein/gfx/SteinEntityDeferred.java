@@ -19,6 +19,7 @@ import static dev.xavier.stein.gfx.SteinInstanceWriter.*;
 import static dev.xavier.stein.gfx.SteinPassTiming.*;
 
 import dev.xavier.stein.bridge.engine.GLMatrix;
+import dev.xavier.stein.bridge.engine.LowDetail;
 
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.tileentity.TileEntity;
@@ -351,6 +352,10 @@ public final class SteinEntityDeferred {
      * out after what was already recorded.
      */
     public static void renderTile(Object dispatcher, Object tile, float partial, int stage) {
+        TileEntityRendererDispatcher from = (TileEntityRendererDispatcher) dispatcher;
+        if (LowDetail.tileTooFar(tile, from.entityX, from.entityY, from.entityZ)) {
+            return;
+        }
         if (!TILES || !dynamicReady || !capturing) {
             ((TileEntityRendererDispatcher) dispatcher)
                     .renderTileEntity((TileEntity) tile, partial, stage);

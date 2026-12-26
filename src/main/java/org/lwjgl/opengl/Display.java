@@ -115,6 +115,10 @@ public final class Display {
     private static String title = "Minecraft";
     private static boolean resizable;
     private static boolean vsync;
+
+    /** With VSync on, its fast kind (Stein): see {@link #setFastVSync}. */
+    private static boolean fastVsync;
+
     private static DisplayMode mode = new DisplayMode(854, 480);
     private static GLFWErrorCallback errorCallback;
 
@@ -533,7 +537,7 @@ public final class Display {
     }
 
     private static void limit(int fps) {
-        if (vsync && fps >= refreshRate()) {
+        if (vsync && !(fastVsync && fastVSyncAvailable()) && fps >= refreshRate()) {
             nextFrame = 0;
             return;
         }
@@ -628,12 +632,30 @@ public final class Display {
     }
 
     /**
+     * Whether VSync, when on, is the fast one: no tearing, but the game does not wait for the
+     * monitor (Stein). Without it in the window or on OpenGL, VSync stays the usual one.
+     */
+    public static void setFastVSync(boolean fast) {
+        if (fast != fastVsync) {
+            fastVsync = fast;
+            if (vsync && Win.isCreated()) {
+                applyInterval();
+            }
+        }
+    }
+
+    /** Whether the window can show the fast VSync (Stein). */
+    public static boolean fastVSyncAvailable() {
+        return Win.vulkan && Win.isCreated() && SteinDevice.get().fastVsyncAvailable();
+    }
+
+    /**
      * 0 without VSync; -1 adaptive (the card lets a late frame go out immediately); 1 the usual
      * one.
      */
     private static void applyInterval() {
         if (Win.vulkan) {
-            SteinDevice.get().vsync(vsync); // the swapchain's present mode
+            SteinDevice.get().vsync(vsync, fastVsync); // the swapchain's present mode
             return;
         }
         if (adaptive < 0) {

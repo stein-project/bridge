@@ -200,7 +200,7 @@ final class ZoomEntries {
     }
 
     /** An on/off option; its hint is the key + ".hint" unless one is given. */
-    private static Entry toggle(
+    static Entry toggle(
             String key,
             BooleanSupplier value,
             Runnable flip,
@@ -220,7 +220,7 @@ final class ZoomEntries {
      * A value from a fixed list on a track, one stop per value; a value from the file that is not
      * on the list shows at the nearest stop until the track is moved.
      */
-    private static Entry track(
+    static Entry track(
             String key,
             double[] stops,
             DoubleSupplier get,

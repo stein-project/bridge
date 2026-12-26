@@ -56,7 +56,7 @@ public final class AoScratch {
         }
     }
 
-    private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
+    private static final ThreadSlot<Scratch> SCRATCH = new ThreadSlot<>(Scratch::new);
 
     private AoScratch() {}
 

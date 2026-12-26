@@ -226,6 +226,23 @@ final class LensConfig {
      */
     boolean rain = true;
 
+    /** VSync, when on, is the fast one where the window has it (Display.setFastVSync). */
+    boolean fastVsync = false;
+
+    // What a weak computer can leave out (LowDetail): distances in blocks, 0 = as the game draws.
+
+    /** Farthest entities drawn (players, bosses and shots always are). */
+    int entityDistance = 0;
+
+    /** Farthest chests, signs, heads and the like drawn. */
+    int tileDistance = 0;
+
+    /** Past this, players are drawn without armor, held item and cape. */
+    int simplePlayers = 0;
+
+    /** Water, lava, fire and the like move. */
+    boolean animatedTextures = true;
+
     /** Chunks fade in from the fog the first time they appear (SteinChunkFade). */
     boolean chunkFade = true;
 
@@ -322,6 +339,11 @@ final class LensConfig {
             keepChunksMb = integer(o, "keepChunksMB", keepChunksMb, 64, 8192);
             rain = bool(o, "rain", rain);
             chunkFade = bool(o, "chunkFade", chunkFade);
+            fastVsync = bool(o, "fastVsync", fastVsync);
+            entityDistance = integer(o, "entityDistance", entityDistance, 0, 256);
+            tileDistance = integer(o, "tileDistance", tileDistance, 0, 256);
+            simplePlayers = integer(o, "simplePlayers", simplePlayers, 0, 256);
+            animatedTextures = bool(o, "animatedTextures", animatedTextures);
             oldAnimations = bool(o, "oldAnimations", oldAnimations);
             oldBlockHit = bool(o, "oldBlockHit", oldBlockHit);
             oldItems = bool(o, "oldItems", oldItems);
@@ -408,6 +430,11 @@ final class LensConfig {
         o.addProperty("keepChunksMB", keepChunksMb);
         o.addProperty("rain", rain);
         o.addProperty("chunkFade", chunkFade);
+        o.addProperty("fastVsync", fastVsync);
+        o.addProperty("entityDistance", entityDistance);
+        o.addProperty("tileDistance", tileDistance);
+        o.addProperty("simplePlayers", simplePlayers);
+        o.addProperty("animatedTextures", animatedTextures);
         o.addProperty("oldAnimations", oldAnimations);
         o.addProperty("oldBlockHit", oldBlockHit);
         o.addProperty("oldItems", oldItems);

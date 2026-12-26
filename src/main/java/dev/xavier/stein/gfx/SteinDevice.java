@@ -131,9 +131,15 @@ public abstract class SteinDevice {
 
     /**
      * VSync for the following frames. Vulkan picks the swapchain's present mode; OpenGL's swap
-     * interval belongs to Display.
+     * interval belongs to Display. {@code fast}: the picture still only changes at a refresh, but
+     * the game does not wait for it, and each refresh shows the newest finished frame.
      */
-    public void vsync(boolean on) {}
+    public void vsync(boolean on, boolean fast) {}
+
+    /** Whether the window can show frames with the fast VSync (Vulkan's MAILBOX). */
+    public boolean fastVsyncAvailable() {
+        return false;
+    }
 
     /** A fence at the current point of the GPU queue. */
     public abstract SteinFence fence();

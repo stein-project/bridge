@@ -55,7 +55,7 @@ public final class BiomeColors {
 
     private static final int CELLS = SIDE * SIDE * SIDE;
 
-    private static final ThreadLocal<Cache> CACHE = ThreadLocal.withInitial(Cache::new);
+    private static final ThreadSlot<Cache> CACHE = new ThreadSlot<>(Cache::new);
 
     private static final CheckReport REPORT = new CheckReport(5_000_000_000L);
 
