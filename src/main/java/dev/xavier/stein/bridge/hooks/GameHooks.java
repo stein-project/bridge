@@ -15,6 +15,8 @@ import dev.xavier.stein.bridge.engine.FrameTime;
 import dev.xavier.stein.bridge.engine.FullscreenSave;
 import dev.xavier.stein.bridge.engine.LoadingScreen;
 import dev.xavier.stein.bridge.showcase.Showcase;
+import dev.xavier.stein.bridge.trace.DiagBadge;
+import dev.xavier.stein.bridge.trace.SessionInfo;
 import dev.xavier.stein.gfx.SteinGfxSelfTest;
 
 import org.lwjgl.input.Keyboard;
@@ -129,6 +131,7 @@ public final class GameHooks {
     /** After startGame. */
     public static void afterStartGame() {
         FullscreenSave.gameStarted();
+        SessionInfo.started();
         LoadingScreen.startupEnd();
         SteinGfxSelfTest.runIfRequested();
         if (SINK != null) {
@@ -283,6 +286,18 @@ public final class GameHooks {
     /** See {@link GameHooksHud#overlay}. */
     public static void overlay() {
         GameHooksHud.overlay();
+    }
+
+    /**
+     * After GuiAchievement.updateAchievementWindow in runGameLoop: everything of the frame is
+     * drawn, the game's toasts included; the diagnostic badge goes on top.
+     */
+    public static void frameDrawn() {
+        try {
+            DiagBadge.draw();
+        } catch (Throwable e) {
+            fail("frameDrawn", e);
+        }
     }
 
     /** See {@link GameHooksHud#drawScreen}. */

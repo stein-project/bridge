@@ -236,6 +236,8 @@ listed at the end.
 - `-Dsteinbridge.watchdog.silenceSec=N`: seconds of silence before the watchdog reports a freeze (default: 20).
 - `-Dsteinbridge.watchdog.tickSec=N`: seconds between the watchdog's checks (default: 10).
 - `-Dsteinbridge.watchdog.frameMs=N`: milliseconds without a frame, in a world, before the watchdog writes the game thread's stack to the log (default: 2000; 0 turns it off).
+- `-Dsteinbridge.watchdog.hitchMs=N`: a frame longer than this, in a world, is a hitch: one line in the session log with its length, the garbage collection in it, the pipelines and textures created and the game thread's stack (default: 100; 0 turns it off).
+- `-Dsteinbridge.jfr=true`: starts the diagnostic flight recording (Java's JFR, the last minutes kept) with the game; it is saved to logs/stein/jfr/ after a hitch and when asked from the Loader's Log tab (the Stein Client's diagnostic mode; default: off).
 - `-Dsteinbridge.diag.sprintLog=true`: every second, prints the ground speed and whether it is sprinting (default: off).
 
 ## GuiFixOptions

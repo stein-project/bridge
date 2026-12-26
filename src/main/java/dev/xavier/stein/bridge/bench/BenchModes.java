@@ -301,7 +301,8 @@ final class BenchModes {
             if (a.startsWith("-Dsteinbridge.gfx.api=")
                     || a.startsWith("-Dsteinbridge.bench.session=")
                     || a.startsWith("-Dsteinbridge.bench.modesLeft=")
-                    || a.startsWith("-Dsteinbridge.bench.setByBench=")) {
+                    || a.startsWith("-Dsteinbridge.bench.setByBench=")
+                    || a.startsWith("-D" + BenchStatus.RESULTS_PROPERTY + "=")) {
                 continue;
             }
             cmd.add(a);
@@ -309,6 +310,7 @@ final class BenchModes {
         cmd.add("-Dsteinbridge.gfx.api=" + (VULKAN.equals(mode) ? "vulkan" : "opengl"));
         cmd.add("-Dsteinbridge.bench.session=" + session);
         cmd.add("-Dsteinbridge.bench.modesLeft=" + String.join(",", after));
+        cmd.add("-D" + BenchStatus.RESULTS_PROPERTY + "=" + BenchStatus.carried());
         cmd.add("-cp");
         cmd.add(System.getProperty("java.class.path"));
         cmd.add("dev.xavier.stein.bridge.launch.Main");

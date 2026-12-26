@@ -10,6 +10,8 @@ package dev.xavier.stein.bridge.engine;
 
 import dev.xavier.stein.bridge.core.SteinLog;
 import dev.xavier.stein.bridge.core.SteinLog.Topic;
+import dev.xavier.stein.bridge.trace.Hitches;
+import dev.xavier.stein.bridge.trace.SessionInfo;
 
 import net.minecraft.client.Minecraft;
 
@@ -117,6 +119,7 @@ public final class Watchdog {
         long now = System.nanoTime();
         long last = frameAt;
         frameAt = now;
+        Hitches.frame(now);
         if (last != 0L && FRAME_STALL_NS > 0 && now - last >= FRAME_STALL_NS) {
             stallEnded = now - last;
         }
@@ -191,6 +194,7 @@ public final class Watchdog {
             }
             try {
                 frames(now);
+                SessionInfo.poll();
             } catch (Throwable t) {
                 SteinLog.note("watchdog", "the frame check failed: " + t);
             }

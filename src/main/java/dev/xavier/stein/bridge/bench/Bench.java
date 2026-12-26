@@ -270,6 +270,7 @@ public final class Bench {
         environment.put("modes_on_this_machine", modes);
         environment.put("modes_still_to_run", plan);
         environment.put("session", session);
+        BenchStatus.begin(session, mode, plan, route.size());
         if (BenchOptions.JFR && ModuleLayer.boot().findModule("jdk.jfr").isPresent()) {
             BenchJfr.start();
             jfr = true;
@@ -731,6 +732,7 @@ public final class Bench {
                 I18n.format(
                         "steinbridge.bench.title", SEGMENTS.get(segment), index + 1, route.size()));
         event("part " + SEGMENTS.get(segment));
+        BenchStatus.part(SEGMENTS.get(segment), index + 1, route.size());
     }
 
     /**
@@ -824,6 +826,9 @@ public final class Bench {
             }
         }
         event(stopped ? "stopped" : "finished");
+        if (!stopped) {
+            BenchStatus.measured(BenchModes.current(), RESULTS);
+        }
         File recording = null;
         if (jfr) {
             recording = new File(out.getParentFile(), "recording.jfr");
@@ -898,6 +903,7 @@ public final class Bench {
             }
             if (BenchModes.relaunch(next, session, after)) {
                 event("reopening the game in " + next + (after.isEmpty() ? "" : ", then " + after));
+                BenchStatus.state("reopening");
                 mc.shutdown();
                 return;
             }
@@ -911,11 +917,13 @@ public final class Bench {
         }
         try {
             File done = BenchSessions.combine(mc.mcDataDir, session);
+            BenchStatus.done(done);
             if (done != null) {
                 message("steinbridge.bench.done", done.getAbsolutePath());
                 Log.info("bench", "session report: " + done.getAbsolutePath());
             }
         } catch (IOException e) {
+            BenchStatus.done(null);
             message("steinbridge.bench.failed", e.toString());
         }
         if (BenchOptions.QUIT) {
@@ -938,6 +946,7 @@ public final class Bench {
                 String.format(Locale.ROOT, "%8.2f s  %s", (System.nanoTime() - BOOT) / 1e9, e);
         EVENTS.add(line);
         Log.info("bench", e);
+        BenchStatus.event(e);
     }
 
     static synchronized List<String> events() {

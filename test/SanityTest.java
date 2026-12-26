@@ -28,6 +28,7 @@ public class SanityTest {
         testOverDamage();
         testSrvServers();
         testKeepKeyLines();
+        testRedact();
         System.out.println(failures == 0 ? "\nALL TESTS PASSED" : "\n" + failures + " FAILURE(S)");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -123,6 +124,26 @@ public class SanityTest {
         expect("keepKeyLines nothing missing", "", run.apply(written, written));
         expect("keepKeyLines no old file", "", run.apply(written, null));
         expect("keepKeyLines empty old", "", run.apply(written, ""));
+    }
+
+    /** What goes into a problem report loses the user name, e-mails and tokens. */
+    private static void testRedact() {
+        java.util.function.UnaryOperator<String> r = dev.xavier.stein.bridge.trace.Redact::text;
+        expect(
+                "redact windows path",
+                "C:\\Users\\<user>\\AppData\\Roaming",
+                r.apply("C:\\Users\\someone\\AppData\\Roaming"));
+        expect("redact linux path", "/home/<user>/.stein", r.apply("/home/someone/.stein"));
+        expect("redact e-mail", "mail <e-mail> ok", r.apply("mail a.b-c@example.com ok"));
+        expect(
+                "redact access token",
+                "--accessToken <token> --userType msa",
+                r.apply("--accessToken 0123456789abcdefABCDEF --userType msa"));
+        expect(
+                "redact jwt",
+                "Bearer <token>",
+                r.apply("Bearer eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3.SflKxwRJSMeKKF2QT4fw"));
+        expect("redact keeps the rest", "[gfx] Vulkan 1.3", r.apply("[gfx] Vulkan 1.3"));
     }
 
     private static void expect(String label, String want, String got) {
