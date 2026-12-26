@@ -140,6 +140,11 @@ final class BenchStats {
         s[1]++;
     }
 
+    /** This part's frame times (ns), in the order they came. */
+    long[] frameTimes() {
+        return Arrays.copyOf(frames, count);
+    }
+
     double seconds() {
         return (endNanos - startNanos) / 1e9;
     }

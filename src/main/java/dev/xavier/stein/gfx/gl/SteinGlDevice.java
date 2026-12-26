@@ -9,6 +9,7 @@
 package dev.xavier.stein.gfx.gl;
 
 import dev.xavier.stein.bridge.core.Log;
+import dev.xavier.stein.bridge.trace.TraceCounters;
 import dev.xavier.stein.gfx.SteinBuffer;
 import dev.xavier.stein.gfx.SteinCaps;
 import dev.xavier.stein.gfx.SteinCommands;
@@ -117,6 +118,7 @@ public final class SteinGlDevice extends SteinDevice {
 
     @Override
     public SteinTexture createTexture(SteinTexture.Desc desc) {
+        TraceCounters.texture();
         return new SteinGlTexture(this, desc);
     }
 
@@ -435,6 +437,7 @@ public final class SteinGlDevice extends SteinDevice {
 
     @Override
     public SteinPipeline createPipeline(SteinPipeline.Desc desc) {
+        TraceCounters.pipeline();
         return new SteinGlPipeline(this, desc);
     }
 

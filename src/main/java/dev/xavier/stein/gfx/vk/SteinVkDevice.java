@@ -50,6 +50,7 @@ import static org.lwjgl.vulkan.VK12.vkWaitSemaphores;
 
 import dev.xavier.stein.bridge.bench.BenchCounters;
 import dev.xavier.stein.bridge.core.Log;
+import dev.xavier.stein.bridge.trace.TraceCounters;
 import dev.xavier.stein.gfx.SteinBuffer;
 import dev.xavier.stein.gfx.SteinCaps;
 import dev.xavier.stein.gfx.SteinCommands;
@@ -982,6 +983,7 @@ public final class SteinVkDevice extends SteinDevice {
 
     @Override
     public SteinTexture createTexture(SteinTexture.Desc desc) {
+        TraceCounters.texture();
         return new SteinVkTexture(this, desc);
     }
 
@@ -1030,6 +1032,7 @@ public final class SteinVkDevice extends SteinDevice {
 
     @Override
     public SteinPipeline createPipeline(SteinPipeline.Desc desc) {
+        TraceCounters.pipeline();
         return new SteinVkPipeline(this, desc);
     }
 

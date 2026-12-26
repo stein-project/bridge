@@ -655,6 +655,11 @@ public final class Display {
         glfwSwapInterval(!vsync ? 0 : LATENCY_FIX && adaptive == 1 ? -1 : 1);
     }
 
+    /** The monitor's refresh rate, for the session log (Stein). */
+    public static int monitorHz() {
+        return refreshRate();
+    }
+
     /** Monitor frames per second; 60 when GLFW does not know. */
     private static int refreshRate() {
         if (refresh <= 0) {

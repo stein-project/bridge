@@ -704,6 +704,20 @@ public final class EngineOptions {
     static final long WATCHDOG_FRAME_MS = Opt.number("steinbridge.watchdog.frameMs", 2000L);
 
     /**
+     * {@code -Dsteinbridge.watchdog.hitchMs=N}: a frame longer than this, in a world, is a hitch:
+     * one line in the session log with its length, the garbage collection in it, the pipelines and
+     * textures created and the game thread's stack (default: 100; 0 turns it off).
+     */
+    public static final long WATCHDOG_HITCH_MS = Opt.number("steinbridge.watchdog.hitchMs", 100L);
+
+    /**
+     * {@code -Dsteinbridge.jfr=true}: starts the diagnostic flight recording (Java's JFR, the last
+     * minutes kept) with the game; it is saved to logs/stein/jfr/ after a hitch and when asked from
+     * the Loader's Log tab (the Stein Client's diagnostic mode; default: off).
+     */
+    public static final boolean JFR_AT_START = Opt.flag("steinbridge.jfr");
+
+    /**
      * {@code -Dsteinbridge.diag.sprintLog=true}: every second, prints the ground speed and whether
      * it is sprinting (default: off).
      */

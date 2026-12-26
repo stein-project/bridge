@@ -32,6 +32,11 @@ final class BenchJfr {
         try {
             recording = new Recording(Configuration.getConfiguration("profile"));
             recording.setName("Stein benchmark");
+            // the report is sent to other people: no command line (the access token), environment
+            // or process list in it
+            for (String event : dev.xavier.stein.bridge.trace.Flight.PRIVATE_EVENTS) {
+                recording.disable(event);
+            }
             recording.setToDisk(true);
             recording.setMaxSize(1L << 30);
             recording.start();

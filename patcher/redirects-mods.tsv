@@ -12,6 +12,9 @@ org/lwjgl/input/Keyboard	next	()Z	keyboardNext	dev/xavier/stein/bridge/hooks/Gam
 org/lwjgl/input/Mouse	next	()Z	mouseNext	dev/xavier/stein/bridge/hooks/GameHooks		ave.s
 # EntityRenderer.updateCameraAndRender (bfk.a(FJ)V): HUD and open screen.
 avo	a	(F)V	overlay	dev/xavier/stein/bridge/hooks/GameHooks	after	bfk.a(FJ)V
+# GuiAchievement.updateAchievementWindow (ayd.a()V) in Minecraft.runGameLoop: the last thing drawn into the frame (the
+# game's toasts), so the diagnostic badge (trace/DiagBadge) goes over everything.
+ayd	a	()V	frameDrawn	dev/xavier/stein/bridge/hooks/GameHooks	after	ave.av()V
 # New renderer (step 6): HUD and screens recorded. The end of the HUD session comes AFTER the mods' overlay (same key,
 # the order of the rules is the order of the hooks), so the mods' HUD is recorded too.
 avo	a	(F)V	hudBegin	dev/xavier/stein/gfx/SteinEntityDeferred	before	bfk.a(FJ)V
